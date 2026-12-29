@@ -1,0 +1,33 @@
+from RattleGenerated.Prelude use ThisTarget
+mod WeightedLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, ◌+◌, ◌-◌, ◌*◌, ◌≤◌, ◌≡◌
+from Rattle.exercises.crate.given use
+    weighted-prepare-given, weighted-pick_index-given, check_weighted-check-given, check_weighted-run-given
+from Rattle.exercises.specs.Weighted use Table, prefix, Bracket
+
+abbrev pub weighted-prepare {𝓁} : weighted-prepare-given {𝓁, _}
+weighted-prepare = record {
+  loop-i = λ l. Table l.weights.now l.i l.cuts × (l.total ≡ prefix l.weights.now l.i)
+      × (l.total ≤ 18446744073709551615 * l.i);
+}
+
+abbrev pub weighted-pick_index {𝓁} : weighted-pick_index-given {𝓁, _}
+weighted-pick_index = record {
+  loop-lo = λ l. Bracket l.cuts.now l.ticket l.lo l.hi;
+  loop-lo-measure = λ l. l.hi - l.lo;
+}
+
+abbrev pub check_weighted-check {𝓁} : check_weighted-check-given {𝓁, _}
+check_weighted-check = record {
+  loop-i = λ l. l.ticket ≤ 18446744073709551615 * l.i;
+  loop-j = λ l. l.ticket ≤ 18446744073709551615 * l.i + l.j;
+}
+
+abbrev pub check_weighted-run {𝓁} : check_weighted-run-given {𝓁, _}
+check_weighted-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. ⊤;
+  loop-k = λ l. ⊤;
+  loop-residual = λ l. ⊤;
+}

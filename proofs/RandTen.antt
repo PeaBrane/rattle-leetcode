@@ -1,0 +1,15 @@
+from RattleGenerated.Prelude use ThisTarget
+mod RandTen ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from Rattle.exercises.specs.RandTen use resume
+
+pub randten-rand10-returns-then-value-ne0-clause-resumed {𝓁}
+    : needs.randten-rand10-returns-then-value-ne0-clause-resumed-goal {𝓁}
+randten-rand10-returns-then-value-ne0-clause-resumed known more =
+  rw (resume known.args.tape.now more) grind
+
+pub randten-rand10-returns-clause-resumed {𝓁}
+    : needs.randten-rand10-returns-clause-resumed-goal {𝓁}
+randten-rand10-returns-clause-resumed known more =
+  rw (resume known.args.tape.now more) grind

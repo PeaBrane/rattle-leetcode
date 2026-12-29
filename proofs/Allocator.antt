@@ -1,0 +1,38 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Allocator ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use inl, inr, length, ℕ, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from native.List use drop-drop, length-take_of_le, length-drop, get_or-eq_default, get_elem?-eq-get_or
+
+pub allocator-impl-Allocator-allocate-returns-in-Some-clause-success {𝓁}
+    : needs.allocator-impl-Allocator-allocate-returns-in-Some-clause-success-goal {𝓁}
+allocator-impl-Allocator-allocate-returns-in-Some-clause-success k i hit =
+  let found = k.locate.ensures.first k.in-Some.field-0 k.in-Some.is in
+  (grind found, grind (found.0.0, drop-drop, length-take_of_le, length-drop))
+
+pub allocator-locate-loop-i-preserved {𝓁} : needs.allocator-locate-loop-i-preserved-goal {𝓁}
+allocator-locate-loop-i-preserved k =
+  let l = k.loop-i in
+  elim k.if-cells-ne0.branch [
+    inl used ↦
+      (grind, grind, λ j lo hi. absurd (grind), λ j before fit.
+        let cases : (j < l.start) ⊎ (l.start ≤ j) = omega in
+        elim cases [
+          inl earlier ↦ l.invariant.3 j earlier fit
+        | inr later ↦
+            let zero = fit.1 l.i (grind) (omega l.invariant.1) in
+            used.if-cells-ne0.is (grind get_elem?-eq-get_or)
+        ])
+  | inr free ↦ grind get_elem?-eq-get_or
+  ]
+
+pub allocator-release-returns-clause-owners {𝓁} : needs.allocator-release-returns-clause-owners-goal {𝓁}
+allocator-release-returns-clause-owners k j =
+  let n = length k.args.cells.old in
+  let cases : (j < n) ⊎ (n ≤ j) = omega in
+  elim cases [
+    inl inside ↦ rw k.end-cells (k.loop-i.invariant.3 j (omega k.len.ensures.value))
+  | inr outside ↦ grind (get_or-eq_default k.args.cells.old 0 outside,
+      get_or-eq_default k.args.cells.new 0 {n = j} omega)
+  ]

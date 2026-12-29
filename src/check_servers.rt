@@ -1,0 +1,74 @@
+// Scan all servers for the earliest start, then compare unencoded
+// weights at that time. Scanning in index order breaks ties.
+#[total]
+fn check(xs: &[u32], tasks: &[u32]) -> bool
+    requires { (0 < length xs.now) × (length xs.now ≤ 8) × (length tasks.now ≤ 16) }
+{
+    let actual = crate::servers::assign_tasks(xs, tasks);
+    if actual.len() != tasks.len() { return false; }
+    let mut free = [0u64; 8];
+    let mut time = 0u64;
+    for j in 0..tasks.len() {
+        let mut first = free[0];
+        for i in 1..xs.len() {
+            first = first.min(free[i]);
+        }
+        time = time.max(j as u64).max(first);
+        let mut best = 0;
+        for k in 0..xs.len() {
+            if free[k] <= time && (free[best] > time || xs[k] < xs[best]) {
+                best = k;
+            }
+        }
+        if actual[j] != best { return false; }
+        if time > u64::MAX - tasks[j] as u64 { return false; }
+        free[best] = time + tasks[j] as u64;
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1u32, 2, 4, 8, 16, 32];
+    for n in 1..6 {
+        for code in 0..powers[n] {
+            let mut xs = [1u32; 5];
+            let mut bits = code;
+            for i in 0..n {
+                xs[i] = 1 + bits % 2;
+                bits /= 2;
+            }
+            for mask in 0u32..256 {
+                let mut tasks = [1u32; 8];
+                let mut digits = mask;
+                for k in 0..8 {
+                    tasks[k] = 1 + 3 * (digits % 2);
+                    digits /= 2;
+                }
+                if !check(&xs[..n], &tasks) { return false; }
+            }
+        }
+    }
+    check(&[3, 3, 2], &[1, 2, 3, 2, 1, 2])
+        && check(&[5, 1, 4, 3, 2], &[2, 1, 2, 4, 5, 2, 1])
+        && check(&[7, 2, 1], &[5, 4, 3, 8, 2, 9, 1])
+        && check(&[u32::MAX, 1], &[u32::MAX, u32::MAX, u32::MAX, 1, 4])
+        && check(&[1], &[])
+        && full_size()
+}
+
+// No completion precedes the final arrival. Equal weights therefore
+// require assigning each server exactly once in ascending index order.
+#[total]
+fn full_size() -> bool {
+    let mut input = Vec::new();
+    for i in 0usize..200000 {
+        input.push(200000u32);
+    }
+    let out = crate::servers::assign_tasks(&input, &input);
+    if out.len() != 200000 { return false; }
+    for j in 0..out.len() {
+        if out[j] != j { return false; }
+    }
+    true
+}

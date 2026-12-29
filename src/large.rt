@@ -1,0 +1,105 @@
+//! #827. Reuse the original partition. Switching a tile on joins its
+//! component (a singleton for water) with the adjacent land components.
+ghost { from Rattle.exercises.specs.Islands use Exact };
+ghost { from Rattle.exercises.specs.Large use Counts, Pick, Credit, Sum, Center, Largest };
+ghost { from Traversal.Marks use cell };
+
+#[total]
+fn sizes(labels: &[usize]) -> Vec<usize>
+    requires size { length labels.now ≤ 250000 }
+    requires valid { (i : ℕ) → i < length labels.now → cell labels.now i < length labels.now }
+    ensures size { length result ≡ length labels.now }
+    ensures counts { Counts labels.now result (length labels.now) }
+{
+    let mut freq = Vec::new();
+    for k in 0..labels.len() {
+        freq.push(0usize);
+    }
+    for i in 0..labels.len() {
+        let r = labels[i];
+        freq[r] += 1;
+    }
+    freq
+}
+
+// A missing neighbor is supplied as x. A water neighbor also contributes
+// only the center label, which has already been counted.
+#[total]
+fn pick(grid: &[u8], labels: &[usize], x: usize, y: usize) -> usize
+    requires size { length labels.now ≡ length grid.now }
+    requires inside { (x < length grid.now) × (y < length grid.now) }
+    requires valid { (i : ℕ) → i < length grid.now → cell labels.now i < length grid.now }
+    ensures inside { result < length grid.now }
+    ensures pick { Pick grid.now labels.now x y result }
+{
+    if grid[y] == 1 { labels[y] } else { labels[x] }
+}
+
+#[total]
+fn credit(r: usize, size: usize, o: usize, a: usize, b: usize, c: usize) -> usize
+    ensures once { Credit o a b c r size result }
+    ensures bound { result ≤ size }
+{
+    if r == o || r == a || r == b || r == c { 0 } else { size }
+}
+
+#[total]
+fn sizes_sum(freq: &[usize], o: usize, a: usize, b: usize, c: usize, d: usize) -> usize
+    requires inside {
+        (o < length freq.now) × (a < length freq.now) × (b < length freq.now)
+        × (c < length freq.now) × (d < length freq.now)
+    }
+    requires sizes { (r : ℕ) → r < length freq.now → cell freq.now r ≤ 250000 }
+    ensures sum {
+        Sum o a b c d (cell freq.now o) (cell freq.now a) (cell freq.now b)
+            (cell freq.now c) (cell freq.now d) result
+    }
+{
+    let u = credit(a, freq[a], o, o, o, o);
+    let v = credit(b, freq[b], o, a, o, o);
+    let w = credit(c, freq[c], o, a, b, o);
+    let z = credit(d, freq[d], o, a, b, c);
+    freq[o] + u + v + w + z
+}
+
+#[total]
+fn area(grid: &[u8], cols: usize, labels: &[usize], freq: &[usize], x: usize) -> usize
+    requires size {
+        (length grid.now ≤ 250000)
+        × (length labels.now ≡ length grid.now) × (length freq.now ≡ length grid.now)
+    }
+    requires inside { (x < length grid.now) × (0 < cols) }
+    requires exact { Exact grid.now cols labels.now }
+    requires counts { Counts labels.now freq.now (length grid.now) }
+    ensures area { Center grid.now cols x result }
+{
+    let left = if x > 0 && x % cols != 0 { x - 1 } else { x };
+    let up = if x >= cols { x - cols } else { x };
+    let right = if x + 1 < grid.len() && (x + 1) % cols != 0 { x + 1 } else { x };
+    let down = if cols < grid.len() - x { x + cols } else { x };
+
+    let o = labels[x];
+    let a = pick(grid, labels, x, left);
+    let b = pick(grid, labels, x, up);
+    let c = pick(grid, labels, x, right);
+    let d = pick(grid, labels, x, down);
+    sizes_sum(freq, o, a, b, c, d)
+}
+
+#[total]
+pub fn largest_island(grid: &[u8], cols: usize) -> usize
+    requires size { length grid.now ≤ 250000 }
+    requires width { 0 < cols }
+    ensures largest { Largest grid.now cols result }
+{
+    let labels = crate::islands::partition(grid, cols);
+    let freq = sizes(&labels);
+    let mut best = 0;
+    for i in 0..grid.len() {
+        let score = area(grid, cols, &labels, &freq, i);
+        if score > best {
+            best = score;
+        }
+    }
+    best
+}

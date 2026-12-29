@@ -1,0 +1,35 @@
+from RattleGenerated.Prelude use ThisTarget
+mod OrderedLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, length, ◌≤◌, ◌≡◌, ◌<◌, ◌-◌
+from Rattle.exercises.specs.Ordered use StreamReady, Blank, Scanning
+from Rattle.exercises.crate.given use
+    ordered-flush-given, ordered-impl-OrderedStream-new-given,
+    check_ordered-trace-given, check_ordered-run-given
+
+abbrev pub ordered-impl-OrderedStream-new {𝓁} : ordered-impl-OrderedStream-new-given {𝓁, _}
+ordered-impl-OrderedStream-new = record {
+  loop-i = λ now. Blank now.slots now.i;
+}
+
+abbrev pub ordered-flush {𝓁} : ordered-flush-given {𝓁, _}
+ordered-flush = record {
+  loop-i = λ now. Scanning now.slots.now now.start now.i now.out;
+  loop-i-measure = λ now. length now.slots - now.i;
+}
+
+abbrev pub check_ordered-trace {𝓁} : check_ordered-trace-given {𝓁, _}
+check_ordered-trace = record {
+  loop-i = λ now. length now.ids ≡ 6;
+  loop-t = λ now. (length now.ids ≡ 6) × (length now.tokens ≡ 6)
+    × (length now.stream.slots ≡ 6) × StreamReady now.stream.slots now.stream.cursor;
+  loop-k = λ now. (now.expected ≤ now.k) × (length now.ids ≡ 6) × (length now.tokens ≡ 6);
+  loop-s = λ now. (now.k < 6) × (length now.ids ≡ 6);
+}
+
+abbrev pub check_ordered-run {𝓁} : check_ordered-run-given {𝓁, _}
+check_ordered-run = record {
+  loop-code = λ now. ⊤;
+  loop-i = λ now. (length now.stream.slots ≡ 1000) × StreamReady now.stream.slots now.stream.cursor;
+  loop-j = λ now. length now.got ≡ 1000;
+}

@@ -1,0 +1,70 @@
+//! #497. Reuse the #528 cuts, then unrank a ticket inside its rectangle.
+use crate::weighted;
+ghost { from Rattle.exercises.specs.Rectangles use span, area, Fits, weights, mass, Prepared };
+ghost { from Rattle.exercises.specs.Rectangles use cell, Decoded, Picked };
+ghost { from Rattle.exercises.specs.Weighted use prefix, Table };
+
+#[total]
+fn extent(lo: i32, hi: i32) -> u64
+    ensures size { result ≡ span lo hi }
+    ensures limit { result ≤ 4294967296 }
+{
+    if hi < lo { 0 } else { (hi as i64 - lo as i64 + 1) as u64 }
+}
+
+#[total]
+pub fn count(r: (i32, i32, i32, i32)) -> u128
+    ensures exact { result ≡ area r }
+{
+    extent(r.1, r.3) as u128 * extent(r.0, r.2) as u128
+}
+
+// Coordinates are (x_min, y_min, x_max, y_max), including both endpoints.
+#[total]
+pub fn prepare(rs: &[(i32, i32, i32, i32)]) -> (Vec<u128>, u128)
+    requires { Fits rs.now }
+    ensures cuts { Prepared rs.now result.0 }
+    ensures tickets { result.1 ≡ mass rs.now }
+{
+    let mut ws = Vec::new();
+    for i in 0..rs.len() {
+        ws.push(count(rs[i]) as u64);
+    }
+    prove! { ws ≡ weights rs.now };
+    weighted::prepare(&ws)
+}
+
+#[total]
+fn left(cuts: &[u128], i: usize) -> u128
+    requires { i < length cuts.now }
+    ensures start { (ws : List ℕ) → Table ws (length ws) cuts.now → result ≡ prefix ws i }
+{
+    if i == 0 { 0 } else { cuts[i - 1] }
+}
+
+#[total]
+fn decode(r: (i32, i32, i32, i32), k: u128) -> (i32, i32)
+    requires { k < area r }
+    ensures point { Decoded r k result }
+{
+    let w = extent(r.0, r.2) as u128;
+    prove! { 0 < w };
+    let dx = k % w;
+    let dy = k / w;
+    prove! { (dx < w) × (dy < span r.1 r.3) };
+    ((r.0 as i64 + dx as i64) as i32, (r.1 as i64 + dy as i64) as i32)
+}
+
+// Supply the cuts for these rectangles and a ticket below the returned total.
+#[total]
+pub fn pick(rs: &[(i32, i32, i32, i32)], cuts: &[u128], ticket: u128) -> (i32, i32)
+    requires table { Prepared rs.now cuts.now }
+    requires valid { ticket < mass rs.now }
+    ensures point { Picked rs.now ticket result }
+{
+    let i = weighted::pick_index(cuts, ticket);
+    prove! { i < length rs.now };
+    let base = left(cuts, i);
+    prove! { (base ≤ ticket) × (ticket < base + area (cell rs.now i)) };
+    decode(rs[i], ticket - base)
+}

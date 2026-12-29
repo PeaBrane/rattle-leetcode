@@ -141,6 +141,26 @@ pub mod close;
 mod check_close;
 pub mod span;
 mod check_span;
+pub mod weighted;
+mod check_weighted;
+pub mod islands;
+mod check_islands;
+pub mod ordered;
+mod check_ordered;
+pub mod allocator;
+mod check_allocator;
+pub mod rectangles;
+mod check_rectangles;
+pub mod randten;
+mod check_randten;
+pub mod crossing;
+mod check_crossing;
+pub mod servers;
+mod check_servers;
+pub mod large;
+mod check_large;
+pub mod lru;
+mod check_lru;
 
 use std::collections::HashMap;
 
@@ -467,6 +487,36 @@ fn main() -> u8 {
     }
     if !check_span::run() {
         return 80;
+    }
+    if !check_weighted::run() {
+        return 81;
+    }
+    if !check_islands::run() {
+        return 82;
+    }
+    if !check_ordered::run() {
+        return 83;
+    }
+    if !check_allocator::run() {
+        return 84;
+    }
+    if !check_rectangles::run() {
+        return 85;
+    }
+    if !check_randten::run() {
+        return 86;
+    }
+    if !check_crossing::run() {
+        return 87;
+    }
+    if !check_servers::run() {
+        return 88;
+    }
+    if !check_large::run() {
+        return 89;
+    }
+    if !check_lru::run() {
+        return 90;
     }
     checks::run()
 }

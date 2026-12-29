@@ -1,0 +1,33 @@
+from RattleGenerated.Prelude use ThisTarget
+mod AllocatorLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, length, ◌≡◌
+from Rattle.exercises.crate.given use allocator-locate-given, allocator-release-given,
+    check_allocator-reference-given, check_allocator-history-given, check_allocator-run-given
+from Rattle.exercises.specs.Allocator use Scan, Clearing
+
+abbrev pub allocator-locate {𝓁} : allocator-locate-given {𝓁, _}
+allocator-locate = record {
+  loop-i = λ l. Scan l.cells.now l.size l.i l.start;
+}
+
+abbrev pub allocator-release {𝓁} : allocator-release-given {𝓁, _}
+allocator-release = record {
+  loop-i = λ l. Clearing l.args.cells.old l.id l.i l.cells.old l.count;
+}
+
+abbrev pub check_allocator-reference {𝓁} : check_allocator-reference-given {𝓁, _}
+check_allocator-reference = record {
+  loop-start = λ l. ⊤;
+}
+
+abbrev pub check_allocator-history {𝓁} : check_allocator-history-given {𝓁, _}
+check_allocator-history = record {
+  loop-step = λ l. length l.owned ≡ 2;
+  loop-j = λ l. (length l.owned ≡ 2) × (length l.view.now ≡ 4);
+}
+
+abbrev pub check_allocator-run {𝓁} : check_allocator-run-given {𝓁, _}
+check_allocator-run = record {
+  loop-code = λ l. ⊤;
+}

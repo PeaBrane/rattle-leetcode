@@ -1,0 +1,72 @@
+// A row-major lookup table is independent of roll's rank and modulo code.
+#[total]
+fn face(i: usize) -> u8
+    requires { i < 49 }
+{
+    let faces = [1u8, 2, 3, 4, 5, 6, 7,
+                 8, 9,10, 1, 2, 3, 4,
+                 5, 6, 7, 8, 9,10, 1,
+                 2, 3, 4, 5, 6, 7, 8,
+                 9,10, 1, 2, 3, 4, 5,
+                 6, 7, 8, 9,10, 0, 0,
+                 0, 0, 0, 0, 0, 0, 0];
+    faces[i]
+}
+
+#[total]
+fn pair(i: usize) -> (u8, u8)
+    requires { i < 49 }
+{
+    ((i / 7 + 1) as u8, (i % 7 + 1) as u8)
+}
+
+#[total]
+fn frequency(wanted: u8) -> usize {
+    let mut count = 0;
+    for i in 0usize..49 {
+        for j in 0usize..49 {
+            let value = crate::randten::rand10(&[pair(i), pair(j)]);
+            if value.0 == wanted {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
+#[total]
+pub fn run() -> bool {
+    if frequency(0) != 81 {
+        return false;
+    }
+    for k in 1u8..11 {
+        if frequency(k) != 232 {
+            return false;
+        }
+    }
+    let empty = crate::randten::rand10(&[]);
+    if empty.0 != 0 || empty.1 != 0 {
+        return false;
+    }
+    for i in 0usize..49 {
+        let a = pair(i);
+        let first = crate::randten::rand10(&[a]);
+        if first.0 != face(i) || first.1 != 1 {
+            return false;
+        }
+        for j in 0usize..49 {
+            let b = pair(j);
+            let second = crate::randten::rand10(&[a, b]);
+            if face(i) == 0 {
+                if second.0 != face(j) || second.1 != 2 {
+                    return false;
+                }
+            } else if second.0 != face(i) || second.1 != 1 {
+                return false;
+            }
+        }
+    }
+    let extra = [(0u8, 7u8), (7, 8), (255, 255), (6, 6), (7, 7), (6, 5), (1, 1)];
+    let late = crate::randten::rand10(&extra);
+    late.0 == 10 && late.1 == 6
+}

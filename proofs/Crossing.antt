@@ -1,0 +1,75 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Crossing ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use inl, inr, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from native.List use length-append, take-suc, take-length, length-map, get_or-map_of_lt
+from Rattle.exercises.specs.Crossing use board, tile, day_zero, earlier, Reaches, from_minimum, to_minimum
+from Traversal.Marks use cell
+from Algorithms.Common use extend_absent
+
+pub crossing-latest_day_to_cross-loop-lo-init {𝓁}
+    : needs.crossing-latest_day_to_cross-loop-lo-init-goal {𝓁}
+crossing-latest_day_to_cross-loop-lo-init k =
+  (omega, omega, day_zero _ _ k.requires.width.0 k.requires.width.1, λ d path. omega path.0)
+
+pub crossing-dry_grid-loop-i-preserved {𝓁} : needs.crossing-dry_grid-loop-i-preserved-goal {𝓁}
+crossing-dry_grid-loop-i-preserved k =
+  let l = k.loop-i in
+  let days = k.args.days.now in
+  let d = k.args.day in
+  let g = board days d in
+  let len = length-map days (tile d) in
+  let next : k.if-day-days.value ≡ cell g l.i =
+      grind (with_elements, get_or-map_of_lt days 0 0 l.i (tile d) omega) in
+  (grind length-append, grind (take-suc g l.i 0 omega))
+
+pub crossing-dry_grid-returns-clause-tiles {𝓁}
+    : needs.crossing-dry_grid-returns-clause-tiles-goal {𝓁}
+crossing-dry_grid-returns-clause-tiles k =
+  let g = board k.args.days.now k.args.day in
+  grind (take-length g, length-map k.args.days.now (tile k.args.day))
+
+pub crossing-can_cross-returns-then-deref-cols-clause-found {𝓁}
+    : needs.crossing-can_cross-returns-then-deref-cols-clause-found-goal {𝓁}
+crossing-can_cross-returns-then-deref-cols-clause-found k _ =
+  let g = k.dry_grid-grid.result in
+  let m = k.partition-labels.result in
+  let j = k.loop-j.j in
+  rw (← k.dry_grid-grid.ensures.tiles)
+    (k.requires.horizon, (j, from_minimum g k.args.cols m j
+        (grind_qf only (k.partition-labels.ensures.partition, k.deref.ensures.value))
+        omega omega (grind with_elements) (grind with_elements)))
+
+pub crossing-latest_day_to_cross-loop-lo-preserved {𝓁}
+    : needs.crossing-latest_day_to_cross-loop-lo-preserved-goal {𝓁}
+crossing-latest_day_to_cross-loop-lo-preserved k =
+  let inv = k.loop-lo.invariant in
+  let mid = k.mid.result in
+  elim k.if-can_cross.branch [
+    inl way ↦
+      rw (way.lo-is, way.hi-is)
+        (omega, inv.1, k.can_cross.ensures.found way.if-can_cross.is, inv.3)
+  | inr way ↦
+      rw (way.lo-is, way.hi-is, way.hi.is)
+        (omega, omega, inv.2, λ d path.
+          let cases : (d < mid) ⊎ (mid ≤ d) = omega in
+          elim cases [
+            inl small ↦ omega
+          | inr late ↦ absurd (k.can_cross.ensures.absent way.if-can_cross.is
+              (earlier _ _ mid d k.requires.width.1 late path))
+          ])
+  ]
+
+pub crossing-can_cross-loop-j-preserved {𝓁} : needs.crossing-can_cross-loop-j-preserved-goal {𝓁}
+crossing-can_cross-loop-j-preserved k =
+  let g = k.dry_grid-grid.result in
+  let m = k.partition-labels.result in
+  let w = k.args.cols in
+  let j = k.loop-j.j in
+  let miss : Reaches g w j → ⊥ = λ h.
+      let hit = to_minimum g w m j
+            (grind_qf only (k.partition-labels.ensures.partition, k.deref.ensures.value)) omega h in
+      grind (with_elements, h.2, hit) in
+  grind_qf (extend_absent (Reaches g w) j k.loop-j.invariant miss)

@@ -1,0 +1,73 @@
+// Brute force every edit and flood every possible seed in the edited
+// board. Coordinates and repeated expansion avoid using labels or sums.
+#[total]
+fn oracle(g: &[u8]) -> usize
+    requires board { length g.now ≡ 9 }
+{
+    let mut best = 0usize;
+    for edit in 0usize..9 {
+        for seed in 0usize..9 {
+            if g[seed] == 1 || edit == seed {
+                let mut seen = [false; 9];
+                seen[seed] = true;
+                for round in 0usize..8 {
+                    for a in 0usize..9 {
+                        if seen[a] {
+                            for b in 0usize..9 {
+                                let r = a / 3;
+                                let c = a % 3;
+                                let u = b / 3;
+                                let v = b % 3;
+                                let across = r == u && (c + 1 == v || v + 1 == c);
+                                let down = c == v && (r + 1 == u || u + 1 == r);
+                                if (g[b] == 1 || b == edit) && (across || down) {
+                                    seen[b] = true;
+                                }
+                            }
+                        }
+                    }
+                }
+                let mut count = 0usize;
+                for j in 0usize..9 {
+                    if seen[j] {
+                        count += 1;
+                    }
+                }
+                if count > best {
+                    best = count;
+                }
+            }
+        }
+    }
+    best
+}
+
+#[total]
+pub fn run() -> bool {
+    for mask in 0usize..512 {
+        let mut grid = [0u8; 9];
+        let mut bits = mask;
+        for k in 0usize..9 {
+            grid[k] = (bits % 2) as u8;
+            bits /= 2;
+        }
+        if crate::large::largest_island(&grid, 3) != oracle(&grid) {
+            return false;
+        }
+    }
+
+    let mut g = Vec::new();
+    for i in 0usize..250000 {
+        g.push(((i / 500 + i % 500) % 2) as u8);
+    }
+    if crate::large::largest_island(&g, 500) != 5 {
+        return false;
+    }
+    for j in 0usize..250000 {
+        g[j] = 1;
+    }
+    crate::large::largest_island(&g, 500) == 250000
+        && crate::large::largest_island(&[0], 1) == 1
+        && crate::large::largest_island(&[1, 0, 1, 1], 1) == 4
+        && crate::large::largest_island(&[], 1) == 0
+}

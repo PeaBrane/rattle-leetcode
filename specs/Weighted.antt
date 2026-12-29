@@ -1,0 +1,54 @@
+from Algorithms.Extension use append_checked
+pub from Probability.Buckets use prefix, step, mono, Owns, Selected, Tickets, exact_mass
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, length, ℕ, inl, inr, ◌⊎◌, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌
+from native.List use get_or, length-append
+
+abbrev pub Table : List ℕ → ℕ → List ℕ → Type 0
+Table ws n cuts = (length cuts ≡ n)
+  × ((i : ℕ) → i < n → get_or cuts i 0 ≡ prefix ws (i + 1))
+
+pub extend : (ws cuts : List ℕ) (n v : ℕ) → Table ws n cuts → v ≡ prefix ws (n + 1)
+    → Table ws (n + 1) (cuts ++ [ v ])
+extend ws cuts n v old cell =
+  (grind only (length-append, old.0),
+   append_checked (λ i x. x ≡ prefix ws (i + 1)) 0 cuts n v old.0 old.1 cell)
+
+-- The lower endpoint of bucket lo and upper endpoint of bucket hi
+-- bracket the ticket. hi = n is the no-answer sentinel.
+abbrev pub Bracket : List ℕ → ℕ → ℕ → ℕ → Type 0
+Bracket cuts t lo hi = (lo ≤ hi) × (hi ≤ length cuts)
+  × ((ws : List ℕ) → Table ws (length ws) cuts →
+      (prefix ws lo ≤ t) × (hi < length ws → t < prefix ws (hi + 1)))
+
+unique : (ws : List ℕ) (t out i : ℕ)
+    → prefix ws out ≤ t → (out < length ws → t < prefix ws (out + 1))
+    → i < length ws → Owns ws i t → out ≡ i
+unique ws t out i low high valid hit =
+  let cases : (out < i) ⊎ (i ≤ out) = omega in
+  elim cases [
+    inl left ↦ absurd (omega (high omega, mono ws (out + 1) i omega, hit.0))
+  | inr right ↦
+      let cases' : (i < out) ⊎ (out ≡ i) = omega in
+      elim cases' [
+        inl later ↦ absurd (omega (mono ws (i + 1) out omega, hit.1))
+      | inr same ↦ same
+      ]
+  ]
+
+pub finish : (cuts : List ℕ) (t out : ℕ) → Bracket cuts t out out
+    → (ws : List ℕ) → Table ws (length ws) cuts → Selected ws t out
+finish cuts t out bracket ws table =
+  let bound : out ≤ length ws = omega (bracket.1, table.0) in
+  let ends = bracket.2 ws table in
+  (bound,
+   (λ valid. omega (ends.1 valid, mono ws (out + 1) (length ws) omega),
+    λ inside.
+      let cases : (out < length ws) ⊎ (out ≡ length ws) = omega in
+      elim cases [
+        inl earlier ↦ earlier
+      | inr end ↦ absurd (grind only (end, ends.0, inside))
+      ]),
+   λ i valid.
+     (λ eq. rw (← eq) (ends.0, ends.1 omega),
+      unique ws t out i ends.0 ends.1 valid))

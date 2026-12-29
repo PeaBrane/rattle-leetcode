@@ -1,0 +1,32 @@
+from Algorithms.Common use Absent
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use List, cond, length, ℕ, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌
+from native.Bool use eqb
+from native.List use drop, get_or, replicate, take
+from std.List use ◌++◌
+
+abbrev pub Empty : List ℕ → ℕ → ℕ → Type 0
+Empty xs start end = (j : ℕ) → start ≤ j → j < end → get_or xs j 0 ≡ 0
+
+abbrev pub Fits : List ℕ → ℕ → ℕ → Type 0
+Fits xs size start = (start + size ≤ length xs) × Empty xs start (start + size)
+
+abbrev pub placed : List ℕ → ℕ → ℕ → ℕ → List ℕ
+placed xs start size id = take start xs ++ (replicate size id ++ drop (start + size) xs)
+
+abbrev pub Scan : List ℕ → ℕ → ℕ → ℕ → Type 0
+Scan xs size i start = (start ≤ i) × (i < start + size)
+    × Empty xs start i × Absent (Fits xs size) start
+
+abbrev pub occurrences : List ℕ → ℕ → ℕ → ℕ
+occurrences xs id zero = 0
+occurrences xs id (suc i) = occurrences xs id i + cond (eqb (get_or xs i 0) id) 1 0
+
+abbrev pub released : ℕ → ℕ → ℕ
+released owner id = cond (eqb owner id) 0 owner
+
+abbrev pub Clearing : List ℕ → ℕ → ℕ → List ℕ → ℕ → Type 0
+Clearing xs id i ys count = (length ys ≡ length xs) × (count ≤ i)
+    × (count ≡ occurrences xs id i)
+    × ((j : ℕ) → j < i → get_or ys j 0 ≡ released (get_or xs j 0) id)
+    × ((j : ℕ) → i ≤ j → get_or ys j 0 ≡ get_or xs j 0)

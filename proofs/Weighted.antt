@@ -1,0 +1,23 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Weighted ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use ◌+◌, ◌≡◌
+from Rattle.exercises.specs.Weighted use prefix, extend, step, finish
+from native.List use get_elem?-eq-get_or
+
+pub weighted-prepare-loop-i-preserved {𝓁} : needs.weighted-prepare-loop-i-preserved-goal {𝓁}
+weighted-prepare-loop-i-preserved k =
+  let ws = k.args.weights.now in
+  let l = k.loop-i in
+  let cell : k.total.result ≡ prefix ws (l.i + 1) =
+        grind (step ws l.i, get_elem?-eq-get_or) in
+  let more = extend ws l.cuts l.i k.total.result l.invariant.0 cell in
+  grind (more, cell)
+
+pub weighted-pick_index-returns-clause-preimage {𝓁}
+    : needs.weighted-pick_index-returns-clause-preimage-goal {𝓁}
+weighted-pick_index-returns-clause-preimage k =
+  let l = k.loop-lo in
+  let same : l.lo ≡ l.hi = omega in
+  finish k.args.cuts.now k.args.ticket l.lo (grind only (same, l.invariant))

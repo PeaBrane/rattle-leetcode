@@ -1,0 +1,37 @@
+from RattleGenerated.Prelude use ThisTarget
+mod LargeLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use
+    large-sizes-given, large-largest_island-given, check_large-run-given, check_large-oracle-given
+from Rattle.exercises.specs.Large use Counts, Best
+from Traversal.Marks use cell
+from RattleGenerated.Prelude use ⊤, length, ℕ, ◌≡◌, ◌<◌, ◌≤◌
+
+abbrev pub large-sizes {𝓁} : large-sizes-given {𝓁, _}
+large-sizes = record {
+  loop-k = λ l. (length l.freq ≡ l.k) × ((i : ℕ) → i < l.k → cell l.freq i ≡ 0);
+  loop-i = λ l. (length l.freq ≡ length l.labels.now) × Counts l.labels.now l.freq l.i;
+}
+
+abbrev pub large-largest_island {𝓁} : large-largest_island-given {𝓁, _}
+large-largest_island = record {
+  loop-i = λ l. Best l.grid.now l.cols l.i l.best;
+}
+
+abbrev pub check_large-oracle {𝓁} : check_large-oracle-given {𝓁, _}
+check_large-oracle = record {
+  loop-edit = λ l. ⊤;
+  loop-seed = λ l. ⊤;
+  loop-round = λ l. ⊤;
+  loop-a = λ l. ⊤;
+  loop-b = λ l. ⊤;
+  loop-j = λ l. l.count ≤ l.j;
+}
+
+abbrev pub check_large-run {𝓁} : check_large-run-given {𝓁, _}
+check_large-run = record {
+  loop-mask = λ l. ⊤;
+  loop-k = λ l. ⊤;
+  loop-i = λ l. length l.g ≡ l.i;
+  loop-j = λ l. length l.g ≡ 250000;
+}

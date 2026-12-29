@@ -1,0 +1,85 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Servers ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use ◌∷◌, ◌≡◌, ◌≤◌, ◌⊎◌, inl, inr, length
+from Rattle.exercises.specs.Priority use recover, removed
+from Rattle.exercises.specs.Servers use begin, bounded, dispatch, member, stop, release, seed_one, stamp
+from native.List use get_elem?-eq-get_or
+
+pub servers-put-returns-clause-inserted {𝓁} : needs.servers-put-returns-clause-inserted-goal {𝓁}
+servers-put-returns-clause-inserted k =
+  recover k.args.heap.new (k.args.key ∷ k.args.heap.old) k.push.ensures.value
+
+pub servers-take-returns-clause-removed {𝓁} : needs.servers-take-returns-clause-removed-goal {𝓁}
+servers-take-returns-clause-removed k =
+  let h = k.args.heap in
+  let pop = k.pop.ensures in
+  elim k.match-pop.branch [
+    inl way ↦
+      let a = way.in-Some.field-0 in
+      rw way.value-is (removed h.old h.new a (grind only (pop.contents, way.in-Some.is))
+          (λ y. pop.greatest a y way.in-Some.is))
+  | inr way ↦ absurd (grind only (k.requires, pop.contents, way.in-None.is))
+  ]
+
+pub servers-seed-loop-i-preserved {𝓁} : needs.servers-seed-loop-i-preserved-goal {𝓁}
+servers-seed-loop-i-preserved k =
+  let it = k.loop-i in
+  let step = seed_one k.args.xs.now it.ready k.borrow-put.new it.i k.element-xs.value
+        it.invariant (grind) k.requires (grind (get_elem?-eq-get_or)) (omega)
+        (rw (← k.pack.ensures.value) k.put.ensures.inserted) in
+  grind (step)
+
+pub servers-wake-returns-then-len-gt0-clause-woke {𝓁}
+    : needs.servers-wake-returns-then-len-gt0-clause-woke-goal {𝓁}
+servers-wake-returns-then-len-gt0-clause-woke k =
+  let a = k.args in
+  let it = k.loop-busy in
+  rw k.end-ready (stop a.xs.now a.lower a.ready.old a.busy.old it.time it.ready it.busy
+    k.borrow-take.new a.busy.new k.take-key.result it.invariant k.take-key.ensures.removed
+    k.put.ensures.inserted (grind) (grind))
+
+pub servers-wake-in_bounds-xs {𝓁} : needs.servers-wake-in_bounds-xs-goal {𝓁}
+servers-wake-in_bounds-xs k =
+  rw k.server-i.ensures.value
+     (k.loop-busy.invariant.0.1 k.take-key.result (member k.take-key.ensures.removed))
+
+pub servers-wake-loop-busy-preserved {𝓁} : needs.servers-wake-loop-busy-preserved-goal {𝓁}
+servers-wake-loop-busy-preserved k =
+  let a = k.args in
+  let it = k.loop-busy in
+  let key = k.take-key.result in
+  let reason : (stamp key ≤ it.time) ⊎ (length it.ready ≡ 0) =
+    elim k.not-then-due-time.branch [ inl due ↦ inl (grind) | inr empty ↦ inr (grind) ] in
+  let push = rw (k.pack.ensures.value, k.server-i.ensures.value) at k.put-2.ensures.inserted in
+  let step = release a.xs.now a.lower a.ready.old a.busy.old it.time it.ready it.busy
+    k.borrow-take.new k.borrow-put-2.new key k.element-xs.value it.invariant
+    k.take-key.ensures.removed reason k.requires.size
+    (grind (get_elem?-eq-get_or, it.invariant.0.1 key (member k.take-key.ensures.removed))) (omega) push in
+  rw (k.max-time.ensures.value, k.finish-due.ensures.value) step
+
+pub servers-assign_tasks-loop-j-init {𝓁} : needs.servers-assign_tasks-loop-j-init-goal {𝓁}
+servers-assign_tasks-loop-j-init k =
+  rw (k.new-out.ensures.value, k.new-busy.ensures.value)
+    (begin k.args.xs.now k.args.tasks.now k.seed-ready.result k.requires.size.0 k.seed-ready.ensures.seeded)
+
+pub servers-assign_tasks-overflow_add-done {𝓁} : needs.servers-assign_tasks-overflow_add-done-goal {𝓁}
+servers-assign_tasks-overflow_add-done k =
+  let it = k.loop-j in
+  let now = bounded k.args.xs.now k.args.tasks.now it.j it.out it.time it.ready it.busy
+      k.wake-time.result k.borrow-wake.new k.borrow-wake-2.new k.requires.size.0 it.invariant
+      (rw (← k.max.ensures.value) k.wake-time.ensures.woke) in
+  omega (now)
+
+pub servers-assign_tasks-loop-j-preserved {𝓁} : needs.servers-assign_tasks-loop-j-preserved-goal {𝓁}
+servers-assign_tasks-loop-j-preserved k =
+  let a = k.args in
+  let it = k.loop-j in
+  let wake = rw k.max.ensures.value at k.wake-time.ensures.woke in
+  let put = rw (k.pack.ensures.value, k.server-i.ensures.value, k.done.is) at k.put.ensures.inserted in
+  let step = dispatch a.xs.now a.tasks.now it.j it.out it.time it.ready it.busy
+      k.wake-time.result k.borrow-wake.new k.borrow-wake-2.new k.borrow-take.new k.borrow-put.new
+      k.take.result k.element-tasks.value k.requires.size.0 (grind) k.requires.size.2
+      (grind (get_elem?-eq-get_or)) (omega) it.invariant wake k.take.ensures.removed put in
+  rw (k.push.ensures.value, k.server-i.ensures.value) (grind (step))

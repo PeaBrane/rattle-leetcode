@@ -1,0 +1,102 @@
+from Prim.Native.Nat use suc, zero
+from Probability.Distribution use
+    Dist, bind, condition, count, count_complement, count_condition, indicator, map, point, product, uniform
+from Probability.Uniform use power, power_positive
+from RattleGenerated.Prelude use
+    List, [], cond, eqb, false, length, ltb, refl, true, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌++◌,
+    ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌||◌, ◌∷◌
+from std.Bool use Bool
+from std.Path use ap, ◌∙◌
+
+abbrev pub Tape : Type 0
+Tape = List (ℕ × ℕ)
+
+abbrev pub ticket : (ℕ × ℕ) → ℕ
+ticket p =
+  let rank = (p.0 - 1) * 7 + (p.1 - 1) in
+  cond (eqb p.0 0 || ltb 7 p.0 || eqb p.1 0 || ltb 7 p.1) 0
+    (cond (ltb rank 40) (rank % 10 + 1) 0)
+
+abbrev pub sample : Tape → ℕ × ℕ
+sample [] = (0, 0)
+sample (p ∷ xs) =
+  cond (eqb (ticket p) 0) ((sample xs).0, (sample xs).1 + 1) (ticket p, 1)
+
+-- Appending a new batch only affects exhausted runs, and adds just the
+-- consumed part of the new batch to their cursor.
+abbrev pub extend : (ℕ × ℕ) → Tape → ℕ × ℕ
+extend r ys = cond (eqb r.0 0) ((sample ys).0, r.1 + (sample ys).1) r
+
+pub resume : (xs ys : Tape) → sample (xs ++ ys) ≡ extend (sample xs) ys
+resume [] ys = grind
+resume (p ∷ xs) ys = grind_qf (resume xs ys)
+
+-- Count every complete tape, including the suffix after an early return.
+abbrev pub seven : Dist ℕ 7
+seven = map suc (uniform 7 omega)
+
+abbrev pub tapes : (n : ℕ) → Dist Tape (power 49 n)
+tapes zero = point []
+tapes (suc n) = bind (tapes n) (λ xs. map (λ p. p ∷ xs) (product seven seven))
+
+abbrev pub outcomes : (n : ℕ) → Dist ℕ (power 49 n)
+outcomes n = map (λ xs. (sample xs).0) (tapes n)
+
+abbrev faces : (ℕ → ℕ) → ℕ
+faces f = f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 + f 8 + f 9 + f 10
+
+-- Exhaust the 7×7 product once with a symbolic suffix and payoff.
+head_count : (xs : Tape) (f : ℕ → ℕ)
+    → (product seven seven).sum (λ p. f (sample (p ∷ xs)).0)
+      ≡ 9 * f (sample xs).0 + 4 * faces f
+head_count xs f = omega
+
+step_count : (n : ℕ) (f : ℕ → ℕ)
+    → (outcomes (suc n)).sum f
+      ≡ 9 * (outcomes n).sum f + 4 * faces f * power 49 n
+step_count n f =
+  let t = tapes n in
+  let tail : Tape → ℕ = λ xs. f (sample xs).0 in
+  t.linear.0 (λ xs. (product seven seven).sum (λ p. f (sample (p ∷ xs)).0))
+    (λ xs. 9 * tail xs + 4 * faces f) (λ xs. head_count xs f)
+  ∙ t.linear.1 (λ xs. 9 * tail xs) (λ xs. 4 * faces f)
+  ∙ (rw (t.linear.2 9 tail, t.total (4 * faces f)) refl)
+
+abbrev pub fibre : ℕ → ℕ → ℕ
+fibre n k = count (outcomes n) (λ x. eqb x k)
+
+pub rejected : (n : ℕ) → fibre n 0 ≡ power 9 n
+rejected zero = refl
+rejected (suc n) = omega (step_count n (indicator (λ x. eqb x 0)), rejected n)
+
+one_face : (k : ℕ) → 0 < k → k ≤ 10 → faces (indicator (λ x. eqb x k)) ≡ 1
+one_face k lo hi = grind_qf
+
+pub equal_mass : (n k : ℕ) → 0 < k → k ≤ 10
+    → 10 * fibre n k + power 9 n ≡ power 49 n
+equal_mass zero k lo hi = grind_qf
+equal_mass (suc n) k lo hi =
+  omega (rw (one_face k lo hi) at (step_count n (indicator (λ x. eqb x k))), equal_mass n k lo hi)
+
+abbrev pub hit : ℕ → Bool
+hit x = cond (eqb x 0) false true
+
+pub success_mass : (n k : ℕ) → 0 < k → k ≤ 10
+    → 10 * fibre n k ≡ count (outcomes n) hit
+success_mass n k lo hi =
+  omega (equal_mass n k lo hi, rejected n, count_complement (outcomes n) (λ x. eqb x 0))
+
+pub possible : (n : ℕ) → 0 < count (outcomes (suc n)) hit
+possible n =
+  omega (success_mass (suc n) 1 omega omega, step_count n (indicator (λ x. eqb x 1)),
+         power_positive 49 n omega)
+
+pub uniform_given_success : (n k : ℕ) (pos : 0 < count (outcomes n) hit) → 0 < k → k ≤ 10
+    → 10 * count (condition (outcomes n) hit pos) (λ x. eqb x k) ≡ count (outcomes n) hit
+uniform_given_success n k pos lo hi =
+  let p = outcomes n in
+  let event : ℕ → Bool = λ x. eqb x k in
+  let e = count_condition p hit event pos
+        ∙ p.linear.0 (indicator (λ x. cond (hit x) (event x) false)) (indicator event)
+          (λ x. grind_qf) in
+  ap (λ m. 10 * m) e ∙ success_mass n k lo hi

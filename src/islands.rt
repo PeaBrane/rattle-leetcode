@@ -1,0 +1,82 @@
+//! #200. Row-major grid with numeric land tiles (1). Join left and above
+//! neighbors once. A missing neighbor is represented by the cell itself.
+ghost { from Rattle.exercises.specs.Islands use Forest, Found, Side, Joined, Exact, Tally };
+
+#[total]
+fn root(parent: &mut [usize], x: usize) -> usize
+    requires inside { x < length parent.old }
+    requires tree { Forest parent.old }
+    ensures tree { Forest parent.new }
+    ensures inside { result < length parent.old }
+    ensures found { Found parent.old parent.new x result }
+{
+    let mut i = x;
+    while i != parent[i] {
+        let p = parent[i];
+        // Path splitting preserves each component's least member.
+        parent[i] = parent[p];
+        i = p;
+    }
+    i
+}
+
+#[total]
+fn connect(grid: &[u8], cols: usize, parent: &mut [usize], x: usize, y: usize)
+    requires size { length parent.old ≡ length grid.now }
+    requires inside { (x < length grid.now) × (y < length grid.now) }
+    requires side { (x ≡ y) ⊎ Side cols x y }
+    requires tree { Forest parent.old }
+    ensures tree { Forest parent.new }
+    ensures joined { Joined grid.now cols parent.old parent.new x y }
+{
+    if x == y || grid[x] != 1 || grid[y] != 1 {
+        return;
+    }
+    let a = root(parent, x);
+    let b = root(parent, y);
+    let lo = if a < b { a } else { b };
+    let hi = if a < b { b } else { a };
+    parent[hi] = lo;
+}
+
+/// Every cell receives its component minimum. Water cells are singletons.
+#[total]
+pub fn partition(grid: &[u8], cols: usize) -> Vec<usize>
+    requires size { length grid.now ≤ 250000 }
+    requires width { 0 < cols }
+    ensures size { length result ≡ length grid.now }
+    ensures partition { Exact grid.now cols result }
+{
+    let mut parent = Vec::new();
+    for k in 0..grid.len() {
+        parent.push(k);
+    }
+    for i in 0..grid.len() {
+        let left = if i > 0 && i % cols != 0 { i - 1 } else { i };
+        let up = if i >= cols { i - cols } else { i };
+        connect(grid, cols, &mut parent, i, left);
+        connect(grid, cols, &mut parent, i, up);
+    }
+    // A non-root always points backwards, so its parent is already flat.
+    for j in 0..grid.len() {
+        let p = parent[j];
+        parent[j] = parent[p];
+    }
+    parent
+}
+
+#[total]
+pub fn num_islands(grid: &[u8], cols: usize) -> usize
+    requires size { length grid.now ≤ 250000 }
+    requires width { 0 < cols }
+    ensures count { Tally grid.now cols (length grid.now) result }
+{
+    let labels = partition(grid, cols);
+    let mut count = 0;
+    for i in 0..grid.len() {
+        if grid[i] == 1 && labels[i] == i {
+            count += 1;
+        }
+    }
+    count
+}

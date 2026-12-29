@@ -1,0 +1,43 @@
+from RattleGenerated.Prelude use ThisTarget
+mod ServersLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, length, ◌<◌, ◌≤◌, ◌≡◌
+from Rattle.exercises.crate.given use servers-seed-given, servers-wake-given, servers-assign_tasks-given,
+    check_servers-check-given, check_servers-run-given, check_servers-full_size-given
+from Rattle.exercises.specs.Servers use Initial, Waiting, Progress
+
+abbrev pub servers-seed {𝓁} : servers-seed-given {𝓁, _}
+servers-seed = record { loop-i = λ l. Initial l.xs.now l.i l.ready }
+
+abbrev pub servers-wake {𝓁} : servers-wake-given {𝓁, _}
+servers-wake = record {
+  loop-busy = λ l. Waiting l.xs.now l.lower l.args.ready.old l.args.busy.old l.time l.ready.old l.busy.old;
+  loop-busy-measure = λ l. length l.busy;
+}
+
+abbrev pub servers-assign_tasks {𝓁} : servers-assign_tasks-given {𝓁, _}
+servers-assign_tasks = record {
+  loop-j = λ l. Progress l.xs.now l.tasks.now l.j l.out l.time l.ready l.busy;
+}
+
+abbrev pub check_servers-check {𝓁} : check_servers-check-given {𝓁, _}
+check_servers-check = record {
+  loop-j = λ l. ⊤;
+  loop-i = λ l. ⊤;
+  loop-k = λ l. l.best < length l.xs.now;
+}
+
+abbrev pub check_servers-run {𝓁} : check_servers-run-given {𝓁, _}
+check_servers-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. (0 < l.n) × (l.n ≤ 5);
+  loop-i = λ l. (0 < l.n) × (l.n ≤ 5);
+  loop-mask = λ l. (0 < l.n) × (l.n ≤ 5);
+  loop-k = λ l. (0 < l.n) × (l.n ≤ 5);
+}
+
+abbrev pub check_servers-full_size {𝓁} : check_servers-full_size-given {𝓁, _}
+check_servers-full_size = record {
+  loop-i = λ l. length l.input ≡ l.i;
+  loop-j = λ l. ⊤;
+}

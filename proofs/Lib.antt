@@ -36,6 +36,16 @@ pub mod Ranking
 pub mod Enumeration
 pub mod Counts
 pub mod Span
+pub mod Weighted
+pub mod Islands
+pub mod Ordered
+pub mod Allocator
+pub mod Rectangles
+pub mod RandTen
+pub mod Crossing
+pub mod Servers
+pub mod Large
+pub mod Lru
 
 pub from Rattle.exercises.crate.proofs.Tree use *
 pub from Rattle.exercises.crate.proofs.Selection use *
@@ -60,6 +70,16 @@ pub from Rattle.exercises.crate.proofs.Ranking use *
 pub from Rattle.exercises.crate.proofs.Enumeration use *
 pub from Rattle.exercises.crate.proofs.Counts use *
 pub from Rattle.exercises.crate.proofs.Span use *
+pub from Rattle.exercises.crate.proofs.Weighted use *
+pub from Rattle.exercises.crate.proofs.Islands use *
+pub from Rattle.exercises.crate.proofs.Ordered use *
+pub from Rattle.exercises.crate.proofs.Allocator use *
+pub from Rattle.exercises.crate.proofs.Rectangles use *
+pub from Rattle.exercises.crate.proofs.RandTen use *
+pub from Rattle.exercises.crate.proofs.Crossing use *
+pub from Rattle.exercises.crate.proofs.Servers use *
+pub from Rattle.exercises.crate.proofs.Large use *
+pub from Rattle.exercises.crate.proofs.Lru use *
 from Rattle.exercises.crate.proofs.Move use rank_next, pay, empty_path, append_store, lower_bound
 from Rattle.exercises.crate.proofs.Container use drop_left, drop_right
 pub from Rattle.exercises.crate.proofs.Rob use *
