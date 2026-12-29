@@ -1,0 +1,30 @@
+//! #328. Collect one pair at a time in two reversed chains. Reuse every box.
+use core::mem::replace;
+use crate::middle::onto;
+use crate::reverse::{Chain, reverse_list};
+
+ghost { from Rattle.exercises.specs.OddEven use Grouped };
+
+#[total]
+pub fn odd_even_list(mut head: Chain) -> Chain
+    ensures order { Grouped head result }
+{
+    let mut odds = Chain::End;
+    let mut evens = Chain::End;
+    'pairs: loop {
+        match head {
+            Chain::End => return onto(odds, reverse_list(evens)),
+            Chain::Link(x, mut next) => {
+                let rest = replace(&mut *next, odds);
+                odds = Chain::Link(x, next);
+                match rest {
+                    Chain::End => return onto(odds, reverse_list(evens)),
+                    Chain::Link(y, mut tail) => {
+                        head = replace(&mut *tail, evens);
+                        evens = Chain::Link(y, tail);
+                    }
+                }
+            }
+        }
+    }
+}

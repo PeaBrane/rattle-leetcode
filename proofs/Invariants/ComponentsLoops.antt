@@ -1,0 +1,66 @@
+from RattleGenerated.Prelude use ThisTarget
+mod ComponentsLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use routes-min_reorder-given, check_routes-run-given, check_routes-exhaustive-given
+from Rattle.exercises.specs.Routes use Routing, Reading, roads
+from Rattle.exercises.crate.given use
+    provinces-join-given, provinces-find_circle_num-given, check_provinces-run-given
+from Rattle.exercises.specs.Marks use cell
+from Rattle.exercises.specs.Provinces use Painting, Scanned, Tally
+from RattleGenerated.Prelude use ⊤, length, ℕ, ◌+◌, ◌*◌, ◌≡◌, ◌<◌, ◌≤◌, ◌-◌
+
+abbrev pub provinces-join {𝓁} : provinces-join-given {𝓁, _}
+provinces-join = record {
+  loop-k = λ l. Painting l.g.now l.args.labels.old l.labels.old l.lo l.hi l.k;
+}
+
+abbrev pub provinces-find_circle_num {𝓁} : provinces-find_circle_num-given {𝓁, _}
+provinces-find_circle_num = record {
+  loop-k = λ l. (i : ℕ) → i < l.k → cell l.labels i ≡ i;
+  loop-i = λ l. Scanned l.g.now l.labels l.i 0;
+  loop-j = λ l. (l.i < length l.g.now) × Scanned l.g.now l.labels l.i l.j;
+  loop-p = λ l. (l.count ≤ l.p) × Tally l.g.now l.p l.count;
+}
+
+abbrev pub check_provinces-run {𝓁} : check_provinces-run-given {𝓁, _}
+check_provinces-run = record {
+  loop-code = λ l. ⊤;
+  loop-i = λ l. ⊤;
+  loop-j = λ l. ⊤;
+  loop-u = λ l. length l.g ≡ l.u;
+  loop-v = λ l. ⊤;
+  loop-k = λ l. ⊤;
+  loop-a = λ l. ⊤;
+  loop-b = λ l. ⊤;
+  loop-p = λ l. l.expected ≤ l.p;
+  loop-q = λ l. ⊤;
+  loop-city = λ l. length l.isolated ≡ l.city;
+}
+
+abbrev pub routes-min_reorder {𝓁} : routes-min_reorder-given {𝓁, _}
+routes-min_reorder = record {
+  loop-c = λ l. Routing l.g.now l.seen l.q l.t l.c l.changes;
+  loop-c-measure = λ l. length l.g - l.c;
+  loop-d = λ l. Reading l.g.now l.seen l.q l.t l.c l.changes l.i l.d;
+  loop-d-measure = λ l. length (roads l.g l.i) - l.d;
+}
+
+abbrev pub check_routes-exhaustive {𝓁} : check_routes-exhaustive-given {𝓁, _}
+check_routes-exhaustive = record {
+  loop-mask = λ l. ⊤;
+  loop-i = λ l. l.flipped ≤ 4 * l.i;
+  loop-j = λ l. (l.i < 4) × (l.flipped ≤ 4 * l.i + l.j);
+  loop-pass = λ l. ⊤;
+  loop-x = λ l. ⊤;
+  loop-y = λ l. ⊤;
+}
+
+abbrev pub check_routes-run {𝓁} : check_routes-run-given {𝓁, _}
+check_routes-run = record {
+  loop-code = λ l. l.checked ≤ l.code;
+  loop-i = λ l. l.edges ≤ 4 * l.i;
+  loop-j = λ l. (l.i < 4) × (l.edges ≤ 4 * l.i + l.j);
+  loop-x = λ l. length l.graph ≡ l.x;
+  loop-y = λ l. ⊤;
+  loop-k = λ l. length l.chain ≡ l.k;
+}

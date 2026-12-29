@@ -1,0 +1,22 @@
+// Subtract two neighboring defining equations to eliminate the middle terms.
+#[total]
+pub fn run() -> bool {
+    let mut table = [0u64; 38];
+    table[1] = 1;
+    table[2] = 1;
+    table[3] = 2;
+    for k in 4..38 {
+        let prev = table[k - 1];
+        let gone = table[k - 4];
+        if prev > 2147483647 || 2 * prev < gone {
+            return false;
+        }
+        table[k] = 2 * prev - gone;
+    }
+    for n in 0..38 {
+        if crate::tribonacci::tribonacci(n) != table[n] {
+            return false;
+        }
+    }
+    true
+}

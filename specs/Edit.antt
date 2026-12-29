@@ -1,0 +1,78 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use List, cond, eqb, max, min, ℕ, ◌+◌, ◌≤◌, ◌≡◌
+from native.List use get_or
+from Rattle.exercises.specs.Common use IsMinimum, choose_feasible
+
+abbrev pub charge : ℕ → ℕ → ℕ
+charge x y = cond (eqb x y) 0 1
+
+-- A script reads i source bytes and emits j target bytes, in order.
+-- Each column consumes a byte on one side or both. A match costs zero.
+pub data Script (xs ys : List ℕ) : ℕ → ℕ → ℕ → Type 0 where
+  blank : Script xs ys 0 0 0
+  erase : (i j s : ℕ) → Script xs ys i j s → Script xs ys (i + 1) j (s + 1)
+  emit : (i j s : ℕ) → Script xs ys i j s → Script xs ys i (j + 1) (s + 1)
+  align : (i j s : ℕ) → Script xs ys i j s
+      → Script xs ys (i + 1) (j + 1) (s + charge (get_or xs i 0) (get_or ys j 0))
+
+abbrev pub Distance : List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+Distance xs ys i j = IsMinimum (Script xs ys i j)
+
+-- The diagonal bound also proves that adding the next mismatch cannot overflow.
+abbrev pub Cell : List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+Cell xs ys i j d = Distance xs ys i j d × (d ≤ max i j)
+
+length_gap : (xs ys : List ℕ) (i j s : ℕ) → Script xs ys i j s
+    → (i ≤ j + s) × (j ≤ i + s)
+length_gap xs ys _ _ _ blank = (omega, omega)
+length_gap xs ys _ _ _ (erase i j s path) =
+  let ih = length_gap xs ys i j s path in (omega, omega)
+length_gap xs ys _ _ _ (emit i j s path) =
+  let ih = length_gap xs ys i j s path in (omega, omega)
+length_gap xs ys _ _ _ (align i j s path) =
+  let ih = length_gap xs ys i j s path in (omega, omega)
+
+pub insert_all : (xs ys : List ℕ) (j : ℕ) → Cell xs ys 0 j j
+insert_all xs ys zero = ((blank, λ s path. omega), omega)
+insert_all xs ys (suc j) =
+  let prev = insert_all xs ys j in
+  let witness : Script xs ys 0 (suc j) (suc j) = grind only (emit 0 j j prev.0.0) in
+  ((witness, λ s path. omega (length_gap xs ys 0 (suc j) s path)), omega)
+
+pub erase_all : (xs ys : List ℕ) (i : ℕ) → Cell xs ys i 0 i
+erase_all xs ys zero = ((blank, λ s path. omega), omega)
+erase_all xs ys (suc i) =
+  let prev = erase_all xs ys i in
+  let witness : Script xs ys (suc i) 0 (suc i) = grind only (erase i 0 i prev.0.0) in
+  ((witness, λ s path. omega (length_gap xs ys (suc i) 0 s path)), omega)
+
+-- Remove the final column of a competitor and compare the rest to the
+-- corresponding prefix optimum. The three cases cover every nonempty script.
+last_column : (xs ys : List ℕ) (i j d l u : ℕ)
+    → Distance xs ys i j d → Distance xs ys (i + 1) j l → Distance xs ys i (j + 1) u
+    → (m n s : ℕ) → Script xs ys m n s → m ≡ i + 1 → n ≡ j + 1
+    → min (d + charge (get_or xs i 0) (get_or ys j 0)) (min l u + 1) ≤ s
+last_column xs ys i j d l u diag left above _ _ _ blank hm hn = absurd omega
+last_column xs ys i j d l u diag left above _ _ _ (erase a b s path) hm hn =
+  let prev : Script xs ys i (j + 1) s = grind only (path, hm, hn) in
+  omega (above.1 s prev)
+last_column xs ys i j d l u diag left above _ _ _ (emit a b s path) hm hn =
+  let prev : Script xs ys (i + 1) j s = grind only (path, hm, hn) in
+  omega (left.1 s prev)
+last_column xs ys i j d l u diag left above _ _ _ (align a b s path) hm hn =
+  let prev : Script xs ys i j s = grind only (path, hm, hn) in
+  grind only (diag.1 s prev, hm, hn)
+
+pub edit_cell : (xs ys : List ℕ) (i j d l u : ℕ)
+    → Cell xs ys i j d → Cell xs ys (i + 1) j l → Cell xs ys i (j + 1) u
+    → Cell xs ys (i + 1) (j + 1)
+      (min (d + charge (get_or xs i 0) (get_or ys j 0)) (min l u + 1))
+edit_cell xs ys i j d l u diag left above =
+  let target = Script xs ys (i + 1) (j + 1) in
+  let gap = choose_feasible target (l + 1) (u + 1) (min l u + 1)
+        (emit (i + 1) j l left.0.0) (erase i (j + 1) u above.0.0) omega in
+  let paired = d + charge (get_or xs i 0) (get_or ys j 0) in
+  let path = choose_feasible target paired (min l u + 1) (min paired (min l u + 1))
+        (align i j d diag.0.0) gap omega in
+  let lower = last_column xs ys i j d l u diag.0 left.0 above.0 (i + 1) (j + 1) in
+  ((path, λ s e. lower s e omega omega), grind only (diag.1))

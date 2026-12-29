@@ -1,0 +1,49 @@
+from Rattle.exercises.specs.Bytes use lower_vowel
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    List, cond, eqb, inl, inr, pos, length, ℕ, ◌+◌, ◌-◌, ◌+ℤ◌, ◌≡◌, ◌≤◌, ◌<◌, ◌⊎◌, ◌||◌
+from Rattle.exercises.specs.Fixed use BestSpan, score
+from Rattle.exercises.specs.Common use IsMaximum
+from RattleIntegers.Proofs.Integer use integers
+from native.List use get_or
+from std.Path use ap
+
+abbrev pub weight : ℕ → ℕ
+weight c = cond (lower_vowel c) 1 0
+
+abbrev pub vowels : List ℕ → ℕ → ℕ
+vowels xs zero = 0
+vowels xs (suc i) = vowels xs i + weight (get_or xs i 0)
+
+abbrev pub Count : List ℕ → ℕ → ℕ → Type 0
+Count xs k count = (end : ℕ) × (k ≤ end) × (end ≤ length xs)
+    × (vowels xs end ≡ vowels xs (end - k) + count)
+
+pub vowels_next : (xs : List ℕ) (i : ℕ)
+    → pos (vowels xs (i + 1)) ≡ pos (vowels xs i) +ℤ pos (weight (get_or xs i 0))
+vowels_next xs i =
+  let step : i + 1 ≡ suc i = omega in
+  let eq = ap (vowels xs) step in grind (integers)
+
+pub vowels_mono : (xs : List ℕ) (a b : ℕ) → a ≤ b → vowels xs a ≤ vowels xs b
+vowels_mono xs a zero le = grind
+vowels_mono xs a (suc b) le =
+  let cases : (a ≤ b) ⊎ (a ≡ suc b) = omega in
+  elim cases [
+    inl lt ↦ grind only (vowels_mono xs a b lt)
+  | inr eq ↦ grind only eq
+  ]
+
+-- A positive-width window contains its outgoing byte, so subtraction is safe.
+pub outgoing : (xs : List ℕ) (k i count : ℕ) → 0 < k → k ≤ i
+    → pos count ≡ score (λ j. pos (vowels xs j)) k i
+    → weight (get_or xs (i - k) 0) ≤ count
+outgoing xs k i count positive fit current =
+  grind (integers, vowels_next xs (i - k), vowels_mono xs (i - k + 1) i omega)
+
+pub most_vowels : (xs : List ℕ) (k best : ℕ)
+    → BestSpan (λ i. pos (vowels xs i)) k (length xs) (pos best)
+    → IsMaximum (Count xs k) best
+most_vowels xs k best top =
+  ((top.0.0, top.0.1, top.0.2, grind only (integers, top.0.3)),
+   λ s other. grind only (integers, other.3, top.1 other.0 other.1 other.2))

@@ -1,0 +1,41 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, length, ℕ, cond, eqb, refl, ◌≡◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_take, drop_next
+from native.List use take, drop, get_or, get_elem?-eq-get_or
+from std.List use reverse
+
+-- Read backwards, prepending each non-space to its word. Only nonempty words
+-- enter the list, so an arbitrary run of spaces creates no empty fields.
+abbrev pub keep : List ℕ → List (List ℕ) → List (List ℕ)
+keep [] tail = tail
+keep (c ∷ word) tail = (c ∷ word) ∷ tail
+
+abbrev pub split : List ℕ → List ℕ → List (List ℕ)
+split [] word = keep word []
+split (c ∷ xs) word =
+  cond (eqb c 32) (keep word (split xs [])) (split xs (c ∷ word))
+
+abbrev pub join : List ℕ → List (List ℕ) → List ℕ
+join out [] = out
+join out (w ∷ ws) = join (cond (eqb (length out) 0) out (out ++ [ 32 ]) ++ w) ws
+
+abbrev pub reordered : List ℕ → List ℕ
+reordered xs = join [] (split (reverse xs) [])
+
+abbrev pub segment : List ℕ → ℕ → ℕ → List ℕ
+segment xs i end = drop i (take end xs)
+
+-- Moving the left boundary one step extends the pending word at its front.
+pub grow : (xs : List ℕ) (i end : ℕ) → 0 < i → i ≤ end → end ≤ length xs
+    → segment xs (i - 1) end ≡ get_or xs (i - 1) 0 ∷ segment xs i end
+grow xs i end pos bound fits =
+  let at = get_elem?-eq-get_or xs 0 {n = i - 1} omega in
+  let inside = at_take xs end (i - 1) omega in
+  let step = drop_next (take end xs) (i - 1) {x = get_or xs (i - 1) 0} (grind only (inside, at)) in
+  grind only (pos, step)
+
+-- Committing a word first is equivalent to rendering it along with the rest.
+pub flush : (out word : List ℕ) (tail : List (List ℕ))
+    → join out (keep word tail) ≡ join (join out (keep word [])) tail
+flush out [] tail = refl
+flush out (c ∷ word) tail = refl

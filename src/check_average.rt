@@ -1,0 +1,44 @@
+// Sum every candidate from scratch, including windows with negative sums.
+#[total]
+fn check(xs: &[i32], k: usize) -> bool
+    requires { (0 < k) × (k ≤ length xs.now) }
+{
+    let (num, den) = crate::average::find_max_average(xs, k);
+    let mut seen = false;
+    for start in 0..xs.len() - k + 1 {
+        let mut sum = 0i128;
+        for j in start..start + k {
+            sum += xs[j] as i128;
+        }
+        if sum > num {
+            return false;
+        }
+        if sum == num {
+            seen = true;
+        }
+    }
+    den == k && seen
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 3, 9, 27, 81, 243];
+    for n in 1..6 {
+        for code in 0..powers[n] {
+            let mut xs = [0i32; 5];
+            let mut rest = code;
+            for j in 0..n {
+                xs[j] = (rest % 3) as i32 - 1;
+                rest /= 3;
+            }
+            for k in 1..n + 1 {
+                if !check(&xs[..n], k) {
+                    return false;
+                }
+            }
+        }
+    }
+    check(&[-2147483648, -2147483648, 2147483647, 2147483647], 2)
+        && check(&[-2147483648, -2147483648], 2)
+        && check(&[1, 12, -5, -6, 50, 3], 4)
+}

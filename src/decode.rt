@@ -1,0 +1,58 @@
+//! #394. Each opening bracket suspends the prefix and its repetition count.
+ghost { from Rattle.exercises.specs.Decode use copies, finish, Expands };
+ghost { from std.List use ◌++◌, ◌∷◌ };
+
+#[total]
+fn repeat(mut out: Vec<u8>, part: &[u8], count: usize) -> Vec<u8>
+    ensures text { result ≡ out ++ copies part.now count }
+{
+    for i in 0..count {
+        out.extend_from_bytes(part);
+    }
+    out
+}
+
+#[total]
+fn advance(mut stack: Vec<(Vec<u8>, usize)>, mut out: Vec<u8>, n: usize, x: u8)
+    -> (Vec<(Vec<u8>, usize)>, Vec<u8>, usize)
+    requires { n ≤ 300 }
+    ensures bound { result.2 ≤ 300 }
+    ensures step { (tail : List ℕ) → finish (x ∷ tail) stack out n ≡ finish tail result.0 result.1 result.2 }
+{
+    if b'0' <= x && x <= b'9' {
+        let mut next = n * 10 + (x - b'0') as usize;
+        // All valid counts and their decimal prefixes are at most 300.
+        if next > 300 {
+            next = 300;
+        }
+        return (stack, out, next);
+    }
+    if x == b'[' {
+        stack.push((out, n));
+        return (stack, Vec::new(), 0);
+    }
+    if x == b']' {
+        if let Some((prefix, count)) = stack.pop() {
+            out = repeat(prefix, &out, count);
+        }
+        return (stack, out, 0);
+    }
+    out.push(x);
+    (stack, out, 0)
+}
+
+#[total]
+pub fn decode_string(encoded: &[u8]) -> Vec<u8>
+    ensures expansion { (text : List ℕ) → Expands encoded.now text → result ≡ text }
+{
+    let mut stack = Vec::new();
+    let mut out = Vec::new();
+    let mut count = 0;
+    for &x in encoded {
+        let (frames, bytes, n) = advance(stack, out, count, x);
+        stack = frames;
+        out = bytes;
+        count = n;
+    }
+    out
+}

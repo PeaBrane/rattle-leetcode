@@ -1,0 +1,17 @@
+//! #338. Dropping the last bit gives an index already in the table.
+ghost { from Rattle.exercises.specs.Bits use Counts };
+
+#[total]
+pub fn count_bits(n: u32) -> Vec<u32>
+    ensures table { Counts result (n + 1) }
+{
+    let mut counts = Vec::new();
+    counts.push(0u32);
+    let mut i = 1usize;
+    while i <= n as usize {
+        let total = counts[i / 2] + (i % 2) as u32;
+        counts.push(total);
+        i += 1;
+    }
+    counts
+}

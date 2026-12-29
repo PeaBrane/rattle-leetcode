@@ -1,0 +1,47 @@
+//! #933. The deque stores the live suffix of the ping history.
+use core::marker::Model;
+use std::collections::VecDeque;
+
+ghost { from Rattle.exercises.specs.Recent use History, Ping };
+ghost { from std.List use [] };
+
+#[derive(Drop)]
+#[total]
+pub struct RecentCounter {
+    times: VecDeque<u32>,
+}
+
+impl Model for RecentCounter {
+    ghost Value = { List ℕ };
+    ghost RecentCounter = { λ times. times };
+}
+
+impl RecentCounter {
+    #[total]
+    pub fn new() -> RecentCounter
+        ensures empty { History 0 [] result }
+    {
+        RecentCounter { times: VecDeque::new() }
+    }
+
+    #[total]
+    pub fn ping(&mut self, t: u32) -> usize
+        ensures window { Ping self.old t self.new result }
+    {
+        record(&mut self.times, t)
+    }
+}
+
+#[total]
+fn record(q: &mut VecDeque<u32>, t: u32) -> usize
+    ensures window { Ping q.old t q.new result }
+{
+    'expire: while q.len() > 0 {
+        if q[0] as u64 + 3000 >= t as u64 {
+            break;
+        }
+        q.pop_front();
+    }
+    q.push_back(t);
+    q.len()
+}

@@ -1,0 +1,39 @@
+from Prim.Native.Nat use suc
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, length, cond, ℕ, ◌++◌, ◌+◌, ◌-◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌<◌
+from native.Bool use ltb
+from native.List use get_or, set, take, take-suc, take-set_of_le, get_or-set_same, length-set
+from Rattle.core.specs.Numbers.Decimal use of_natural
+
+abbrev pub Same : List ℕ → ℕ → ℕ → Type 0
+Same xs i j = (k : ℕ) → i ≤ k → k < j → get_or xs k 0 ≡ get_or xs i 0
+
+abbrev pub Run : List ℕ → ℕ → ℕ → Type 0
+Run xs i j = (i < j) × (j ≤ length xs) × Same xs i j
+    × (j < length xs → get_or xs j 0 ≢ get_or xs i 0)
+
+abbrev pub code : ℕ → ℕ → List ℕ
+code x n = x ∷ cond (ltb n 2) [] (of_natural n)
+
+-- Partition a prefix into nonempty maximal runs and spell each one in order.
+pub data Encoded (xs : List ℕ) : ℕ → List ℕ → Type 0 where
+  blank : Encoded xs 0 []
+  group : (i j : ℕ) (out : List ℕ) → Encoded xs i out → Run xs i j
+      → Encoded xs j (out ++ code (get_or xs i 0) (j - i))
+
+abbrev pub Unread : List ℕ → List ℕ → ℕ → Type 0
+Unread xs ys i = (k : ℕ) → i ≤ k → get_or ys k 0 ≡ get_or xs k 0
+
+pub input_run : (xs ys : List ℕ) (i j : ℕ)
+    → length ys ≡ length xs → Unread xs ys i → Run ys i j → Run xs i j
+input_run xs ys i j size h r =
+  (r.0, omega, λ k lo hi. cc only (h k lo, h i omega, r.2 k lo hi),
+    λ lt eq. r.3 (omega) (cc only (h j omega, h i omega, eq)))
+
+pub written : (xs : List ℕ) (i x : ℕ) → i < length xs
+    → take (i + 1) (set xs i x) ≡ take i xs ++ [ x ]
+written xs i x fits =
+  let ys = set xs i x in
+  let step : i + 1 ≡ suc i = omega in
+  grind only (step, take-suc ys i 0 (omega (length-set xs i x)),
+              take-set_of_le i xs i x omega, get_or-set_same xs i x 0 fits)

@@ -1,7 +1,8 @@
 // Compare explicit subsequences for all pairs of selection masks.
 #[total]
-fn select(xs: &[u8], mask: usize) -> ([u8; 4], usize)
+pub fn select(xs: &[u8], mask: usize) -> ([u8; 4], usize)
     requires { length xs.now ≤ 4 }
+    ensures { result.1 ≤ length xs.now }
 {
     let mut out = [0u8; 4];
     let mut used = 0;

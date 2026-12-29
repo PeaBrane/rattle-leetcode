@@ -1,0 +1,49 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Edit ⦃this_target : ThisTarget⦄ where
+
+from native.List use get_elem?-eq-get_or
+
+from RattleGenerated.Prelude use length, ◌+◌
+from Rattle.exercises.specs.Edit use Cell, insert_all, erase_all, edit_cell
+from Rattle.exercises.specs.Rows use push_cell, move_boundary
+from native.List use length-append
+use Rattle.exercises.crate.needs as needs
+
+pub edit-min_distance-loop-k-preserved {𝓁}
+    : needs.edit-min_distance-loop-k-preserved-goal {𝓁}
+edit-min_distance-loop-k-preserved known =
+  let it = known.loop-k in
+  let xs = known.args.xs.now in
+  let ys = known.args.ys.now in
+  let next = push_cell (Cell xs ys) it.row it.k (it.k + 1)
+        it.invariant.0 it.invariant.1 (insert_all xs ys (it.k + 1)) in
+  grind (next, length-append)
+
+pub edit-min_distance-loop-i-init {𝓁} : needs.edit-min_distance-loop-i-init-goal {𝓁}
+edit-min_distance-loop-i-init known =
+  grind (insert_all known.args.xs.now known.args.ys.now (length known.args.ys.now))
+
+pub edit-min_distance-loop-j-init {𝓁} : needs.edit-min_distance-loop-j-init-goal {𝓁}
+edit-min_distance-loop-j-init known =
+  let xs = known.args.xs.now in
+  let ys = known.args.ys.now in
+  let i = known.loop-i.i in
+  grind (erase_all xs ys (i + 1), erase_all xs ys i)
+
+pub edit-min_distance-loop-j-preserved {𝓁}
+    : needs.edit-min_distance-loop-j-preserved-goal {𝓁}
+edit-min_distance-loop-j-preserved known =
+  let xs = known.args.xs.now in
+  let ys = known.args.ys.now in
+  let i = known.loop-i.i in
+  let it = known.loop-j in
+  let j = it.j in
+  let h = it.invariant in
+  let u = known.element-value.value in
+  let v = known.cost-left.result in
+  let above : Cell xs ys i (j + 1) u =
+        grind (get_elem?-eq-get_or, h.4 j (omega) (grind)) in
+  let cell : Cell xs ys (i + 1) (j + 1) v =
+        grind (get_elem?-eq-get_or, edit_cell xs ys i j it.diag it.left u h.6 h.5 above) in
+  let next = move_boundary (Cell xs ys) it.row i j (length ys) v (grind) h.3 h.4 cell in
+  grind (next, cell, above)

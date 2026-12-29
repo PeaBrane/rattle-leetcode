@@ -1,7 +1,6 @@
 from RattleGenerated.Prelude use
-    List, length, max, ℕ, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌, ◌≢◌, ◌⊎◌, inl, inr, [], ◌∷◌, ◌++◌
-from native.List use get_or, get_or-append, get_or-append_right,
-    set, get_or-set_same, get_or-set-ne
+    List, max, ℕ, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌, ◌≢◌, ◌⊎◌, inl, inr
+from native.List use get_or
 from Rattle.exercises.specs.Common use IsMaximum
 from Rattle.exercises.specs.Subseq use
     Alignment, empty_chain, pair_at, chain_length, extend_chain
@@ -49,39 +48,3 @@ skip_cell xs ys i j l u left above diff =
   | inr eq ↦ rw eq (extend_chain xs ys (i + 1) j (i + 1) (j + 1) l omega omega left.0)
   ] in
   (witness, bound_skip xs ys i j l u left above diff)
-
--- row[k] stores the column for k + 1 bytes. The zero column lives in registers.
-abbrev pub Cells : List ℕ → List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
-Cells xs ys row i a b =
-    (k : ℕ) → a ≤ k → k < b → Lcs xs ys i (k + 1) (get_or row k 0)
-
-pub add_zero : (xs ys row : List ℕ) (n : ℕ) → length row ≡ n
-    → Cells xs ys row 0 0 n → Cells xs ys (row ++ [ 0 ]) 0 0 (n + 1)
-add_zero xs ys row n len old k lo hi =
-  let split : (k < n) ⊎ (k ≡ n) = omega in
-  elim split [
-    inl prev ↦ grind only (old k lo prev, get_or-append row [ 0 ] 0 k (omega))
-  | inr last ↦
-      let at_end : get_or (row ++ [ 0 ]) (length row) 0 ≡ 0 =
-            grind only (get_or-append_right row [ 0 ] 0 (length row) omega) in
-      grind only (at_end, last, len, empty_left xs ys (k + 1))
-  ]
-
--- Crossing column j adds one optimum to the new row and keeps the old
--- row untouched strictly to its right.
-pub move_boundary : (xs ys row : List ℕ) (i j v : ℕ) → j < length row
-    → Cells xs ys row (i + 1) 0 j → Cells xs ys row i j (length ys)
-    → Lcs xs ys (i + 1) (j + 1) v
-    → Cells xs ys (set row j v) (i + 1) 0 (j + 1)
-      × Cells xs ys (set row j v) i (j + 1) (length ys)
-move_boundary xs ys row i j v valid done old cell = (new, rest)
-  where
-    new : Cells xs ys (set row j v) (i + 1) 0 (j + 1)
-    new k lo hi =
-      let split : (k < j) ⊎ (k ≡ j) = omega in
-      elim split [
-        inl prev ↦ grind only (done k lo prev, get_or-set-ne row j k v 0 (omega))
-      | inr last ↦ grind only (cell, last, get_or-set_same row j v 0 valid)
-      ]
-    rest : Cells xs ys (set row j v) i (j + 1) (length ys)
-    rest k lo hi = grind only (old k (omega) hi, get_or-set-ne row j k v 0 (omega))

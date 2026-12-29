@@ -1,0 +1,39 @@
+from RattleGenerated.Prelude use ThisTarget
+mod DivisionLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleOwnership.References use RefValue, MutValue
+from Rattle.exercises.crate.given use
+    division-known-given, division-visit-given, check_division-small-given, check_division-run-given
+from Rattle.exercises.specs.Division use Scan, Equation, edge, Legal
+from Rattle.exercises.specs.Common use Absent
+from Rattle.exercises.specs.Marks use marked
+from RattleGenerated.Prelude use ℕ, List, ⊤, ◌-◌
+
+abbrev pub division-known {𝓁} : division-known-given {𝓁, _}
+division-known = record {
+  loop-i = λ l. Absent (λ i. Legal (edge l.g.now l.x i)) l.i;
+}
+
+abbrev pub division-visit-size : RefValue (List Equation) → ℕ → ℕ → MutValue (List ℕ) → ℕ
+division-visit-size g x y m = 40 - marked m.old 40
+
+abbrev pub division-visit {𝓁} : division-visit-given {𝓁, _}
+division-visit = record {
+  loop-i = λ l. Scan l.g.now l.args.seen.old l.seen.old l.x l.y l.i;
+}
+
+abbrev pub check_division-small {𝓁} : check_division-small-given {𝓁, _}
+check_division-small = record {
+  loop-mask = λ l. ⊤;
+  loop-u = λ l. ⊤;
+  loop-v = λ l. ⊤;
+  loop-x = λ l. ⊤;
+  loop-y = λ l. ⊤;
+  loop-z = λ l. ⊤;
+}
+
+abbrev pub check_division-run {𝓁} : check_division-run-given {𝓁, _}
+check_division-run = record {
+  loop-i = λ l. ⊤;
+  loop-k = λ l. ⊤;
+}

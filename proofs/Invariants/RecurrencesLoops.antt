@@ -1,0 +1,50 @@
+from RattleGenerated.Prelude use ThisTarget
+mod RecurrencesLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, ◌^◌, ◌+◌, ◌*◌, ◌-◌, ◌≡◌, ◌≤◌
+from Rattle.exercises.crate.given use
+    tribonacci-tribonacci-given, paths-count-given, tiling-num_tilings-given,
+    check_tribonacci-run-given, check_paths-run-given, check_tiling-run-given
+from Rattle.exercises.specs.Triple use Triple
+from Rattle.exercises.specs.Tribonacci use trib, budget
+from Rattle.exercises.specs.Tiling use tilings
+from Rattle.exercises.specs.Paths use ways
+
+abbrev pub tribonacci-tribonacci {𝓁} : tribonacci-tribonacci-given {𝓁, _}
+tribonacci-tribonacci = record {
+  loop-i = λ l. (l.i ≤ l.n) × Triple trib l.i l.a l.b l.c
+    × (l.a + l.b + l.c ≤ budget l.i) × (l.a + l.b + l.c ≤ 2 ^ 38);
+  loop-i-measure = λ l. l.n - l.i;
+}
+
+abbrev pub check_tribonacci-run {𝓁} : check_tribonacci-run-given {𝓁, _}
+check_tribonacci-run = record {
+  loop-k = λ l. ⊤;
+  loop-n = λ l. ⊤;
+}
+
+abbrev pub paths-count {𝓁} : paths-count-given {𝓁, _}
+paths-count = record {
+  loop-i = λ l. (l.i ≤ l.steps) × (l.value ≤ 2000000000) × (l.value ≡ ways l.span l.i);
+  loop-i-measure = λ l. l.steps - l.i;
+}
+
+abbrev pub check_paths-run {𝓁} : check_paths-run-given {𝓁, _}
+check_paths-run = record {
+  loop-i = λ l. ⊤;
+  loop-j = λ l. l.i ≤ 99;
+}
+
+abbrev pub tiling-num_tilings {𝓁} : tiling-num_tilings-given {𝓁, _}
+tiling-num_tilings = record {
+  loop-i = λ l. (l.i ≤ l.n) × Triple tilings l.i l.a l.b l.c
+    × (l.a ≤ 1000000006) × (l.b ≤ 1000000006) × (l.c ≤ 1000000006);
+  loop-i-measure = λ l. l.n - l.i;
+}
+
+abbrev pub check_tiling-run {𝓁} : check_tiling-run-given {𝓁, _}
+check_tiling-run = record {
+  loop-k = λ l. ⊤;
+  loop-j = λ l. (l.k ≤ 1000) × (l.sum ≤ 8589934590 * (l.j + 1));
+  loop-n = λ l. ⊤;
+}

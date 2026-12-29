@@ -1,0 +1,16 @@
+//! #136. Cancel duplicate two's-complement words, in any order.
+ghost { from Rattle.exercises.specs.Single use Unpaired, parity };
+ghost { from Rattle.core.specs.Numbers.Int use signed };
+
+#[total]
+pub fn single_number(xs: &[i32]) -> i32
+    ensures word { result ≡ signed 32 (parity xs.now) }
+    ensures answer { Unpaired xs.now result }
+{
+    let mut acc = 0i32;
+    for &x in xs {
+        acc ^= x;
+    }
+    prove! { (acc ≡ signed 32 (parity xs.now)) × Unpaired xs.now acc };
+    acc
+}

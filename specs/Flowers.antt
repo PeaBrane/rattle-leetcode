@@ -1,0 +1,66 @@
+from Rattle.exercises.specs.Common use IsMaximum
+from RattleGenerated.Prelude use
+    Bool, false, List, inl, inr, length, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from native.List use get_or
+
+-- Test against the original bed, including the neighbor outside the prefix.
+abbrev pub Free : List Bool → ℕ → Type 0
+Free bed i =
+    (get_or bed i false ≡ false)
+  × ((i ≡ 0) ⊎ (get_or bed (i - 1) false ≡ false))
+  × ((i + 1 ≡ length bed) ⊎ (get_or bed (i + 1) false ≡ false))
+
+-- Each new planting names its largest site i. Earlier sites lie strictly
+-- before i - 1, so no two new flowers can be adjacent.
+pub data Planting (bed : List Bool) : ℕ → ℕ → Type 0 where
+  empty : (n : ℕ) → Planting bed n 0
+  plant : (n i s : ℕ) → i < n → Free bed i → Planting bed (i - 1) s → Planting bed n (s + 1)
+
+abbrev pub Capacity : List Bool → ℕ → ℕ → Type 0
+Capacity bed n = IsMaximum (Planting bed n)
+
+pub initial : (bed : List Bool) → Capacity bed 0 0
+initial bed = (empty 0, bound)
+  where
+    bound : (s : ℕ) → Planting bed 0 s → s ≤ 0
+    bound _ (empty _) = omega
+    bound _ (plant _ i s lt ok rest) = absurd omega
+
+widen : (bed : List Bool) (n m s : ℕ) → n ≤ m → Planting bed n s → Planting bed m s
+widen bed n m _ le (empty _) = empty m
+widen bed n m _ le (plant _ i s lt ok rest) = plant m i s omega ok rest
+
+-- Leave some sites unused to realize any smaller request exactly.
+pub trim : (bed : List Bool) (n s k : ℕ) → Planting bed n s → k ≤ s → Planting bed n k
+trim bed n _ k (empty _) le =
+  let z : k ≡ 0 = omega in rw z (empty n)
+trim bed n _ k (plant _ i s lt ok rest) le =
+  let cases : (k ≤ s) ⊎ (k ≡ s + 1) = omega in
+  elim cases [
+    inl fewer ↦ widen bed (i - 1) n k omega (trim bed (i - 1) s k rest fewer)
+  | inr all ↦ rw all (plant n i s lt ok rest)
+  ]
+
+-- Even a competitor choosing an earlier site spends one flower and
+-- leaves a valid planting for the prefix of length n - 1.
+pub clear_step : (bed : List Bool) (n p : ℕ) → Capacity bed (n - 1) p → Free bed n
+    → Capacity bed (n + 1) (p + 1)
+clear_step bed n p prev ok = (plant (n + 1) n p omega ok prev.0, bound)
+  where
+    bound : (s : ℕ) → Planting bed (n + 1) s → s ≤ p + 1
+    bound _ (empty _) = omega
+    bound _ (plant _ i s lt free rest) =
+      omega (prev.1 s (widen bed (i - 1) (n - 1) s omega rest))
+
+pub blocked_step : (bed : List Bool) (n b : ℕ) → Capacity bed n b → (Free bed n → ⊥)
+    → Capacity bed (n + 1) b
+blocked_step bed n b current blocked = (widen bed n (n + 1) b omega current.0, bound)
+  where
+    bound : (s : ℕ) → Planting bed (n + 1) s → s ≤ b
+    bound _ (empty _) = omega
+    bound _ (plant _ i s lt free rest) =
+      let cases : (i < n) ⊎ (i ≡ n) = omega in
+      elim cases [
+        inl old ↦ current.1 _ (plant n i s old free rest)
+      | inr last ↦ absurd (blocked (rw (← last) free))
+      ]

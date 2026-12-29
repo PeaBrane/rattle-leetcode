@@ -1,0 +1,280 @@
+from RattleGenerated.Prelude use
+    List, [], inl, inr, cond, eqb, length, refl, ℕ,
+    ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from Prim.Native.Nat use zero, suc
+from std.List use map
+from native.List use get_or, set, get_or-set_same, get_or-set-ne, length-set
+from native.List use get_or-map, length-map, set-get_or
+from Rattle.exercises.specs.Rooms use keys, Search, Row, seed, add_key, skip_key
+from Rattle.exercises.specs.Marks use cell, marked, free_slot, mark_one, no_marks
+from Rattle.exercises.specs.Common use IsMinimum
+
+-- Each road occurs at both ends. A positive flag points away from this end.
+abbrev pub Graph : Type 0
+Graph = List (List (ℕ × ℕ))
+
+abbrev pub roads : Graph → ℕ → List (ℕ × ℕ)
+roads g i = get_or g i []
+
+abbrev pub road : Graph → ℕ → ℕ → ℕ × ℕ
+road g i d = get_or (roads g i) d (0, 0)
+
+abbrev pub toll : ℕ → ℕ
+toll b = cond (eqb b 0) 0 1
+
+abbrev Edge : Graph → ℕ → ℕ → ℕ → Type 0
+Edge g i d j = (d < length (roads g i)) × (j < length g) × ((road g i d).0 ≡ j)
+
+-- A walk from zero avoiding x. Taking x = length g excludes no city.
+pub data Avoid (g : Graph) (x : ℕ) : ℕ → Type 0 where
+  origin : 0 < length g → 0 ≢ x → Avoid g x 0
+  visit : (i d j : ℕ) → Avoid g x i → Edge g i d j → j ≢ x → Avoid g x j
+
+abbrev Parent : Graph → ℕ → ℕ → ℕ → Type 0
+Parent g i d j = Avoid g j i × Edge g i d j
+
+-- Delete one road, omitting its forward slot and the reverse adjacency.
+pub data Without (g : Graph) (p d q : ℕ) : ℕ → Type 0 where
+  base : 0 < length g → Without g p d q 0
+  detour : (i e j : ℕ) → Without g p d q i → Edge g i e j
+      → (i ≡ p → e ≡ d → ⊥) → (i ≡ q → j ≡ p → ⊥) → Without g p d q j
+
+-- Connectivity and the bridge characterization of a tree. Deleting any
+-- road disconnects its endpoints. The flags play no part in this definition.
+abbrev Bridges : Graph → Type 0
+Bridges g = (p d q : ℕ) → Edge g p d q → Without g p d q p → Without g p d q q → ⊥
+
+abbrev pub Tree : Graph → Type 0
+Tree g = ((i : ℕ) → i < length g → Avoid g (length g) i) × Bridges g
+
+-- Index an edge's flip by its child. If the child is j, j → i must
+-- reverse an outward road. If the child is i, j → i needs the opposite bit.
+abbrev Open : Graph → List ℕ → ℕ → ℕ → ℕ → Type 0
+Open g f i d j =
+    (Parent g i d j × (cell f j ≡ toll (road g i d).1))
+  ⊎ ((e : ℕ) × Parent g j e i × (cell f i ≢ toll (road g j e).1))
+
+-- Arbitrarily long directed walks to zero are allowed, including detours.
+pub data Home (g : Graph) (f : List ℕ) : ℕ → Type 0 where
+  home : 0 < length g → Home g f 0
+  drive : (i d j : ℕ) → Home g f i → Edge g i d j → Open g f i d j → Home g f j
+
+abbrev pub Plan : Graph → ℕ → Type 0
+Plan g n = (f : List ℕ) × (cell f 0 ≡ 0) × (marked f (length g) ≡ n)
+  × ((i : ℕ) → i < length g → Home g f i)
+
+abbrev pub Minimum : Graph → ℕ → Type 0
+Minimum g = IsMinimum (Plan g)
+
+inside : (g : Graph) (x i : ℕ) → Avoid g x i → (i < length g) × (i ≢ x)
+inside g x _ (origin ok ne) = (ok, ne)
+inside g x _ (visit i d j walk edge ne) = (edge.1, ne)
+
+-- A walk missing either endpoint survives the deletion.
+untouched : (g : Graph) (p d q b x : ℕ) → Edge g p d q → (b ≡ p) ⊎ (b ≡ q)
+    → Avoid g b x → Without g p d q x
+untouched g p d q b _ edge side (origin ok ne) = base ok
+untouched g p d q b _ edge side (visit i e j walk step ne) =
+  let off = (inside g b i walk).1 in
+  detour i e j (untouched g p d q b i edge side walk) step
+    (λ a h. grind only (side, edge.2, step.2, off, ne, a, h))
+    (λ a h. grind only (side, off, ne, a, h))
+
+-- If two distinct roads first entered j, deleting one would leave its
+-- endpoints connected via the other and the two prefixes from zero.
+unique_entry : (g : Graph) (i d k e j : ℕ) → Bridges g → Parent g i d j → Parent g k e j
+    → (i ≡ k) × (d ≡ e)
+unique_entry g i d k e j cuts left right =
+  let a = untouched g i d j j i left.1 (inr refl) left.0 in
+  let b = untouched g i d j j k left.1 (inr refl) right.0 in
+  let split : ((i ≡ k) × (d ≡ e)) ⊎ ((i ≢ k) ⊎ (d ≢ e)) = omega in
+  elim split [
+    inl same ↦ same
+  | inr diff ↦ absurd (cuts i d j left.1 a (detour k e j b right.1
+        (λ x y. grind only (diff, x, y)) (λ x _. (inside g j k right.0).1 x)))
+  ]
+
+one_way : (g : Graph) (i d j : ℕ) → Bridges g → Parent g i d j → Avoid g i j → ⊥
+one_way g i d j cuts enter bypass =
+  cuts i d j enter.1 (untouched g i d j j i enter.1 (inr refl) enter.0)
+    (untouched g i d j i j enter.1 (inl refl) bypass)
+
+-- Read a directed walk backwards. On first entering x the road cannot be
+-- a detour from a child of x, because the prefix already avoids x.
+forced : (g : Graph) (f : List ℕ) (x i : ℕ) → Bridges g → 0 < x → Home g f i
+    → Avoid g x i ⊎ ((p d : ℕ) × Parent g p d x × (cell f x ≡ toll (road g p d).1))
+forced g f x _ cuts pos (home ok) = inl (origin ok omega)
+forced g f x _ cuts pos (drive i d j walk edge passage) =
+  elim (forced g f x i cuts pos walk) [
+    inl path ↦
+      let split : (j ≡ x) ⊎ (j ≢ x) = omega in
+      elim split [
+        inl hit ↦
+          let start : Parent g i d j = (rw hit path, edge) in
+          elim passage [
+            inl up ↦ inr (i, d, rw (← hit) start, grind only (up.1, hit))
+          | inr down ↦ absurd (one_way g i d j cuts start down.1.0)
+          ]
+      | inr miss ↦ inl (visit i d j path edge miss)
+      ]
+  | inr found ↦ inr found
+  ]
+
+forced_at : (g : Graph) (f : List ℕ) (x : ℕ) → Bridges g → 0 < x → Home g f x
+    → (p d : ℕ) × Parent g p d x × (cell f x ≡ toll (road g p d).1)
+forced_at g f x cuts pos path =
+  elim (forced g f x x cuts pos path) [
+    inl miss ↦ absurd ((inside g x x miss).1 refl)
+  | inr found ↦ found
+  ]
+
+same_cost : (f u : List ℕ) (n : ℕ) → ((i : ℕ) → i < n → cell f i ≡ cell u i)
+    → marked f n ≡ marked u n
+same_cost f u zero same = refl
+same_cost f u (suc n) same = grind (same n omega, same_cost f u n λ i h. same i omega)
+
+pub optimal : (g : Graph) (n : ℕ) → Bridges g → Plan g n → Minimum g n
+optimal g n cuts chosen =
+  (chosen, λ k rival.
+    let agree : (x : ℕ) → x < length g → cell chosen.0 x ≡ cell rival.0 x =
+          λ x ok.
+            let split : (x ≡ 0) ⊎ (0 < x) = omega in
+            elim split [
+              inl z ↦ grind only (z, chosen.1, rival.1)
+            | inr pos ↦
+                let a = forced_at g chosen.0 x cuts pos (chosen.3 x ok) in
+                let b = forced_at g rival.0 x cuts pos (rival.3 x ok) in
+                grind only (a.3, b.3, unique_entry g _ _ _ _ _ cuts a.2 b.2)
+            ] in
+    omega only (chosen.2, rival.2, same_cost chosen.0 rival.0 _ agree))
+
+-- Erase directions only for the queue argument. The existing Rooms proof
+-- supplies bounds, queue coverage and the two edge-scan transitions.
+abbrev destinations : List (ℕ × ℕ) → List ℕ
+destinations xs = map (λ p. p.0) xs
+
+abbrev pub graph : Graph → List (List ℕ)
+graph g = map destinations g
+
+pub cities : (g : Graph) → length (graph g) ≡ length g
+cities g = length-map g destinations
+
+pub degree : (g : Graph) (i : ℕ) → length (keys (graph g) i) ≡ length (roads g i)
+degree g i = grind only (get_or-map g [] i destinations, length-map (roads g i) (λ p. p.0))
+
+pub destination : (g : Graph) (i d : ℕ) → cell (keys (graph g) i) d ≡ (road g i d).0
+destination g i d = grind only (get_or-map g [] i destinations,
+    get_or-map (roads g i) (0, 0) d (λ p. p.0))
+
+abbrev Agrees : List ℕ → List ℕ → List ℕ → Type 0
+Agrees m f u = (i : ℕ) → 0 < cell m i → cell u i ≡ cell f i
+
+-- An unvisited vertex is absent from every discovery path. A route home
+-- survives any changes to the flip bits of vertices still unvisited.
+abbrev Built : Graph → List ℕ → ℕ → Type 0
+Built g m n =
+    (f : List ℕ) × (length g ≤ length f) × (marked f (length g) ≡ n) × (cell f 0 ≡ 0)
+  × ((i : ℕ) → i < length g → cell m i ≡ 0 → cell f i ≡ 0)
+  × ((i : ℕ) → i < length g → 0 < cell m i → (x : ℕ) → cell m x ≡ 0 → Avoid g x i)
+  × ((i : ℕ) → i < length g → 0 < cell m i → (u : List ℕ) → Agrees m f u → Home g u i)
+
+abbrev pub Routing : Graph → List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+Routing g m q t c n = Search (graph g) m q t c × (length (graph g) ≡ length g)
+  × (n ≤ t) × Built g m n
+
+abbrev pub Reading : Graph → List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+Reading g m q t c n i d = Row (graph g) m q t c i d × (length (graph g) ≡ length g)
+  × (n ≤ t) × Built g m n × (length (keys (graph g) i) ≡ length (roads g i))
+
+pub start : (g : Graph) (m q : List ℕ) → 0 < length g → length g ≤ length m
+    → cell q 0 ≡ 0 → ((i : ℕ) → i < length g → cell m i ≡ 0)
+    → Routing g (set m 0 1) q 1 0 0
+start g m q pos room zeroed empty =
+  let size = cities g in
+  let on : 0 < cell (set m 0 1) 0 = grind get_or-set_same in
+  let only_zero : (i : ℕ) → i < length g → 0 < cell (set m 0 1) i → i ≡ 0 =
+        λ i valid h. grind (empty i valid, get_or-set-ne) in
+  (seed _ _ _ omega omega zeroed (λ i h. empty i omega), size, omega,
+   (m, room, no_marks m _ empty, empty 0 pos, λ i h _. empty i h,
+    λ i ok h x free. rw (only_zero i ok h) (origin pos grind),
+    λ i ok h u same. rw (only_zero i ok h) (home pos)))
+
+charge : (f : List ℕ) (n j b : ℕ) → j < n → n ≤ length f → cell f j ≡ 0
+    → marked (set f j (toll b)) n ≡ marked f n + toll b
+charge f n j b ok room free =
+  let split : (b ≡ 0) ⊎ (0 < b) = omega in
+  elim split [
+    inl z ↦ grind only (z, free, set-get_or f j 0)
+  | inr pos ↦ grind (mark_one f n j 1 omega free omega)
+  ]
+
+extend : (g : Graph) (m : List ℕ) (n i d j : ℕ) → Built g m n → length g ≤ length m
+    → i < length g → 0 < cell m i → Edge g i d j → cell m j ≡ 0 → 0 < cell m 0
+    → Built g (set m j 1) (n + toll (road g i d).1)
+extend g m n i d j prev lm ok seen edge free root =
+  let f = prev.0 in
+  let cost = toll (road g i d).1 in
+  let on : 0 < cell (set m j 1) j = grind (get_or-set_same, edge.1) in
+  let old : (x : ℕ) → x ≢ j → 0 < cell (set m j 1) x → 0 < cell m x =
+        λ x ne hx. grind only (ne, hx, get_or-set-ne) in
+  let parent : Parent g i d j = (prev.5 i ok seen j free, edge) in
+  (set f j cost, grind length-set,
+   grind only (prev.2, charge f (length g) j (road g i d).1 edge.1 prev.1 (prev.4 j edge.1 free)),
+   grind (prev.3, get_or-set-ne),
+   λ x hx off. grind (prev.4 x hx, get_or-set-ne),
+   λ y hy active x off.
+     let unmarked : cell m x ≡ 0 = grind get_or-set-ne in
+     let cases : (y ≡ j) ⊎ (y ≢ j) = omega in
+     elim cases [
+       inl hit ↦ rw hit (visit i d j (prev.5 i ok seen x unmarked) edge grind)
+     | inr miss ↦ prev.5 y hy (old y miss active) x unmarked
+     ],
+   λ y hy active u same.
+     let agree : Agrees m f u = λ x kept. grind (same x, get_or-set-ne) in
+     let cases : (y ≡ j) ⊎ (y ≢ j) = omega in
+     elim cases [
+       inl hit ↦ rw hit (drive i d j (prev.6 i ok seen u agree) edge
+         (inl (parent, grind (same j on, get_or-set_same))))
+     | inr miss ↦ prev.6 y hy (old y miss active) u agree
+     ])
+
+pub discover : (g : Graph) (m q : List ℕ) (t c n i d j : ℕ)
+    → length g ≤ length m → length g ≤ length q → Reading g m q t c n i d
+    → d < length (roads g i) → j ≡ (road g i d).0 → j < length g → cell m j ≡ 0
+    → Reading g (set m j 1) (set q t j) (t + 1) c (n + toll (road g i d).1) i (d + 1)
+discover g m q t c n i d j lm lq prev next eq ok free =
+  let row = prev.0 in
+  let path = row.0.4 c row.1 in
+  let key : j ≡ cell (keys (graph g) i) d = grind only (eq, destination g i d) in
+  (add_key _ _ _ _ _ _ _ j omega omega row omega key omega free, prev.1, grind,
+   extend g m n i d j prev.3 lm omega (grind only (path.1, row.2)) (next, ok, grind only eq)
+     free row.0.3, prev.4)
+
+pub ignore : (g : Graph) (m q : List ℕ) (t c n i d j : ℕ)
+    → Reading g m q t c n i d → d < length (roads g i) → j ≡ (road g i d).0
+    → (j < length g → 0 < cell m j)
+    → Reading g m q t c n i (d + 1)
+ignore g m q t c n i d j prev next eq seen =
+  (skip_key _ _ _ _ _ _ _ j prev.0 omega (grind only (eq, destination g i d))
+    (λ h. seen omega), prev.1, prev.2, prev.3, prev.4)
+
+covered : (g : Graph) (m q : List ℕ) (t c n : ℕ) → Routing g m q t c n → t ≤ c
+    → (i : ℕ) → Avoid g (length g) i → 0 < cell m i
+covered g m q t c n done exit _ (origin pos ne) = done.0.3
+covered g m q t c n done exit _ (visit i d j path edge ne) =
+  let seen = covered g m q t c n done exit i path in
+  let slot = done.0.5 i (omega (inside g _ i path).0) seen in
+  let nxt : d < length (keys (graph g) (cell q slot.0)) =
+        grind only (degree g i, slot.2, edge.0) in
+  let hit : cell (keys (graph g) (cell q slot.0)) d ≡ j =
+        grind only (destination g i d, slot.2, edge.2) in
+  let scan = done.0.7 slot.0 (omega slot.1) d nxt (omega (hit, edge.1)) in
+  grind only (scan, hit)
+
+pub finish : (g : Graph) (m q : List ℕ) (t c n : ℕ) → Routing g m q t c n
+    → t ≤ c → Tree g → Minimum g n
+finish g m q t c n done exit tree =
+  let built = done.3 in
+  optimal g n tree.1 (built.0, built.3, built.2,
+    λ i ok. built.6 i ok (covered g m q t c n done exit i (tree.0 i ok))
+       built.0 (λ _ _. refl))

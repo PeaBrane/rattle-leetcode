@@ -1,0 +1,41 @@
+//! #649. Each senator bans the next opposing senator scheduled to act.
+//! True denotes Radiant. The timestamps jump by one full round on reentry.
+use std::collections::VecDeque;
+
+ghost { from Rattle.exercises.specs.Senate use Seating, Winner };
+
+#[total]
+fn seats(senate: &[bool]) -> (VecDeque<usize>, VecDeque<usize>)
+    ensures schedule { Seating senate.now (length senate.now) result.0 result.1 }
+{
+    let mut r = VecDeque::new();
+    let mut d = VecDeque::new();
+    for i in 0..senate.len() {
+        if senate[i] {
+            r.push_back(i);
+        } else {
+            d.push_back(i);
+        }
+    }
+    (r, d)
+}
+
+#[total]
+pub fn radiant_wins(senate: &[bool]) -> bool
+    requires size { (0 < length senate.now) × (length senate.now ≤ 10000) }
+    ensures strategy { Winner senate.now result }
+{
+    let (mut r, mut d) = seats(senate);
+    'ban: while r.len() > 0 && d.len() > 0 {
+        let a = r[0];
+        let b = d[0];
+        r.pop_front();
+        d.pop_front();
+        if a < b {
+            r.push_back(a + senate.len());
+        } else {
+            d.push_back(b + senate.len());
+        }
+    }
+    r.len() > 0
+}

@@ -1,0 +1,13 @@
+//! #1493. The longest window with at most one zero loses exactly one position, even on all ones.
+ghost { from Rattle.exercises.specs.Common use IsMaximum };
+ghost { from Rattle.exercises.specs.Deletion use Run };
+
+#[total]
+pub fn longest_subarray(bits: &[bool]) -> usize
+    requires { 0 < length bits.now }
+    ensures optimum { IsMaximum (Run bits.now) result }
+{
+    let (_, width) = crate::window::longest_ones(bits, 1);
+    prove! { IsMaximum (Run bits.now) (width - 1) };
+    width - 1
+}

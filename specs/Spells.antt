@@ -1,0 +1,93 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, length, ◌++◌, cond, ltb, inl, inr, refl, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from Rattle.exercises.specs.Common use Absent
+from Rattle.core.specs.Traits.Cmp use IsSorted, nat_cmp
+from std.List use Permᴰ
+use std.List.Permᴰ
+from native.List use get_or, get_elem?-eq-get_or, get_or-append, get_or-append_right, length-append
+from native.Nat use mul-le-mul_left
+from Prim.Native.Nat use zero, suc
+
+abbrev pub Sorted : List ℕ → Type 0
+Sorted = IsSorted nat_cmp
+
+abbrev pub Reordered : List ℕ → List ℕ → Type 0
+Reordered xs ys = Permᴰ xs ys × Sorted ys
+
+-- Count occurrences on the original input, including equal potions.
+abbrev pub count : ℕ → ℕ → List ℕ → ℕ
+count s t [] = 0
+count s t (p ∷ ps) = cond (ltb (s * p) t) 0 1 + count s t ps
+
+abbrev pub Answers : List ℕ → List ℕ → ℕ → ℕ → List ℕ → Type 0
+Answers spells ps t n out = (length out ≡ n)
+    × ((i : ℕ) → i < n → get_or out i 0 ≡ count (get_or spells i 0) t ps)
+
+count_moves : (s t : ℕ) {xs ys : List ℕ} → Permᴰ xs ys → count s t xs ≡ count s t ys
+count_moves s t Permᴰ.nil = refl
+count_moves s t (Permᴰ.cons eq rest) = grind only (eq, count_moves s t rest)
+count_moves s t (Permᴰ.swap e f) = grind only (e, f)
+count_moves s t (Permᴰ.trans left right) = grind only (count_moves s t left, count_moves s t right)
+
+pub original_counts : (spells xs ys out : List ℕ) (t n : ℕ)
+    → Permᴰ xs ys → Answers spells ys t n out → Answers spells xs t n out
+original_counts spells xs ys out t n moves results =
+  (results.0, λ i lt. grind only (results.1 i lt, count_moves (get_or spells i 0) t moves))
+
+pub append_count : (spells ps out : List ℕ) (t n v : ℕ) → Answers spells ps t n out
+    → v ≡ count (get_or spells n 0) t ps → Answers spells ps t (n + 1) (out ++ [ v ])
+append_count spells ps out t n v old result =
+  (grind only (old.0, length-append), λ i lt.
+    let cases : (i < n) ⊎ (i ≡ n) = omega in
+    elim cases [
+      inl before ↦ grind only (old.1 i before, before, old.0, get_or-append)
+    | inr last ↦ grind only (last, result, old.0, get_or-append_right out [ v ] 0 n (omega old.0))
+    ])
+
+abbrev Win : List ℕ → ℕ → ℕ → ℕ → Type 0
+Win ps s t i = t ≤ s * get_or ps i 0
+
+abbrev pub Partition : List ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+Partition ps s t lo hi = (lo ≤ hi) × (hi ≤ length ps)
+  × Absent (Win ps s t) lo
+  × ((i : ℕ) → hi ≤ i → i < length ps → Win ps s t i)
+
+monotone : (ps : List ℕ) (s i j : ℕ) → Sorted ps → i ≤ j → j < length ps
+    → s * get_or ps i 0 ≤ s * get_or ps j 0
+monotone ps s i j order le bound =
+  let cases : (i < j) ⊎ (i ≡ j) = omega in
+  elim cases [
+    inl before ↦
+      let sorted = order i j (get_or ps i 0) (get_or ps j 0) before
+          (grind (get_elem?-eq-get_or)) (grind (get_elem?-eq-get_or)) in
+      mul-le-mul_left s (grind only sorted)
+  | inr same ↦ grind only same
+  ]
+
+pub fails : (ps : List ℕ) (s t lo hi mid : ℕ) → Sorted ps → Partition ps s t lo hi
+    → mid < hi → s * get_or ps mid 0 < t → Partition ps s t (mid + 1) hi
+fails ps s t lo hi mid order old lt misses =
+  (omega, old.1, λ i left hit.
+    absurd (omega (monotone ps s i mid order omega (omega old.1))), old.3)
+
+pub succeeds : (ps : List ℕ) (s t lo hi mid : ℕ) → Sorted ps → Partition ps s t lo hi
+    → lo ≤ mid → mid < hi → t ≤ s * get_or ps mid 0 → Partition ps s t lo mid
+succeeds ps s t lo hi mid order old le lt hit =
+  (le, omega old.1, old.2, λ i right bound. omega (monotone ps s mid i order right bound))
+
+-- At convergence, deleting one head either consumes a failure or counts a hit.
+pub suffix_count : (ps : List ℕ) (s t i : ℕ) → Partition ps s t i i
+    → length ps - i ≡ count s t ps
+suffix_count [] s t i done = omega
+suffix_count (p ∷ ps) s t zero done =
+  let hit : t ≤ s * p = done.3 0 omega omega in
+  let tail : Partition ps s t 0 0 =
+      (omega, omega, λ j lt. absurd omega, λ j ge lt. done.3 (suc j) omega omega) in
+  grind only (hit, suffix_count ps s t 0 tail)
+suffix_count (p ∷ ps) s t (suc i) done =
+  let miss : s * p < t =
+    let cases : (s * p < t) ⊎ (t ≤ s * p) = omega in
+    elim cases [ inl below ↦ below | inr hit ↦ absurd (done.2 0 omega hit) ] in
+  let tail : Partition ps s t i i =
+      (omega, omega done.1, λ j lt. done.2 (suc j) omega, λ j ge lt. done.3 (suc j) omega omega) in
+  grind only (miss, suffix_count ps s t i tail)

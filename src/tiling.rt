@@ -1,0 +1,21 @@
+//! #790. Eliminate partially covered columns before taking residues.
+ghost { from Rattle.exercises.specs.Tiling use tilings };
+
+#[total]
+pub fn num_tilings(n: usize) -> u64
+    requires { n ≤ 1000 }
+    ensures count { result ≡ tilings n }
+{
+    let mut a = 1u64;
+    let mut b = 1u64;
+    let mut c = 2u64;
+    let mut i = 0;
+    while i < n {
+        let next = (2 * c + a) % 1000000007;
+        a = b;
+        b = c;
+        c = next;
+        i += 1;
+    }
+    a
+}

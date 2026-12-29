@@ -1,0 +1,33 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Span ⦃this_target : ThisTarget⦄ where
+
+from native.List use get_elem?-eq-get_or
+
+use Rattle.exercises.crate.needs as needs
+from Rattle.exercises.specs.Span use pop_day, push_price, optimal
+
+pub span-impl-StockSpanner-next-trim-preserved {𝓁} :
+    needs.span-impl-StockSpanner-next-trim-preserved-goal {𝓁}
+span-impl-StockSpanner-next-trim-preserved known =
+  let cur = known.trim in
+  let step = pop_day known.args.self.old.prices cur.self-days cur.self-pops known.args.price
+      cur.invariant.1 (grind) (grind (get_elem?-eq-get_or)) in
+  (omega cur.invariant.0, grind only (step, known.truncate.ensures.keeps, known.len-3.ensures.value))
+
+pub span-impl-StockSpanner-next-returns-clause-ready {𝓁} :
+    needs.span-impl-StockSpanner-next-returns-clause-ready-goal {𝓁}
+span-impl-StockSpanner-next-returns-clause-ready known =
+  let cur = known.trim in
+  let step = push_price known.args.self.old.prices cur.self-days cur.self-pops known.args.price
+      cur.invariant.1 (grind (get_elem?-eq-get_or)) in
+  grind only (step, known.push.ensures.value, known.push-2.ensures.value,
+              known.len-n.ensures.value, known.end-self)
+
+pub span-impl-StockSpanner-next-prove {𝓁} :
+    needs.span-impl-StockSpanner-next-prove-goal {𝓁}
+span-impl-StockSpanner-next-prove known =
+  let cur = known.trim in
+  let answer = optimal known.args.self.old.prices cur.self-days cur.self-pops known.args.price
+      known.if-len-gt0.start cur.invariant.1 (grind (get_elem?-eq-get_or))
+      (grind) (grind (get_elem?-eq-get_or)) in
+  grind only (answer, known.len-n.ensures.value)

@@ -1,0 +1,89 @@
+from Prim.Native.Nat use ◌∣◌, ◌%◌
+from RattleGenerated.Prelude use
+    List, length, refl, ℕ, inl, inr, ◌≡◌, ◌<◌, ◌≤◌, ◌⊎◌
+from Rattle.exercises.specs.Common use IsMaximum
+from native.Gcd use gcd, gcd-dvd_left, gcd-dvd_right, dvd-gcd
+from native.Nat use
+    dvd_antisymm, dvd-mod_iff, dvd-zero, dvd_refl, pos_of_dvd_of_pos,
+    le_of_dvd, mod-mod_of_dvd, mod-lt
+from native.List use get_or, take, get_or-take, length-take_of_le
+from std.Path use ◌∙◌
+
+abbrev pub Number : ℕ → ℕ → ℕ → Type 0
+Number m n g = (0 < g) × (g ≤ m) × (g ≡ gcd m n)
+
+pub euclid_step : (a b : ℕ) → gcd b (a % b) ≡ gcd a b
+euclid_step a b =
+    let d = gcd b (a % b) in
+    let e = gcd a b in
+    let p = gcd-dvd_left b (a % b) in
+    let q = gcd-dvd_right a b in
+    dvd_antisymm
+      (dvd-gcd d a b ((dvd-mod_iff d p).0 (gcd-dvd_right b (a % b))) p)
+      (dvd-gcd e b (a % b) q ((dvd-mod_iff e q).1 (gcd-dvd_left a b)))
+
+pub euclid_done : (m n a : ℕ) → 0 < m → gcd a 0 ≡ gcd m n → Number m n a
+euclid_done m n a pos same =
+    let equal = dvd_antisymm (dvd-gcd a a 0 (dvd_refl a) (dvd-zero a)) (gcd-dvd_left a 0) ∙ same in
+    let dvd = gcd-dvd_left m n in
+    (grind only (equal, pos_of_dvd_of_pos dvd pos), grind only (equal, le_of_dvd pos dvd), equal)
+
+-- Every byte comes from the corresponding position of the repeated block.
+abbrev pub Matches : List ℕ → List ℕ → ℕ → Type 0
+Matches xs block n = (i : ℕ) → i < n → get_or xs i 0 ≡ get_or block (i % length block) 0
+
+abbrev pub CommonBlock : List ℕ → List ℕ → List ℕ → Type 0
+CommonBlock xs ys block =
+    (0 < length block) × (length block ∣ length xs) × (length block ∣ length ys)
+  × Matches xs block (length xs) × Matches ys block (length ys)
+
+-- Length zero is the fallback. Every positive score must exhibit an actual block.
+abbrev pub Score : List ℕ → List ℕ → ℕ → Type 0
+Score xs ys n = (n ≡ 0) ⊎ ((block : List ℕ) × (length block ≡ n) × CommonBlock xs ys block)
+
+abbrev pub Answer : List ℕ → List ℕ → List ℕ → Type 0
+Answer xs ys block =
+    (0 < length block → CommonBlock xs ys block)
+  × IsMaximum (Score xs ys) (length block)
+
+-- If d divides g, the byte at i % g has the same offset in the d-byte block.
+lift_match : (xs word block : List ℕ) (g : ℕ) → 0 < g → g ≤ length xs
+    → length block ∣ g → Matches xs block (length xs) → Matches word block (length word)
+    → Matches word (take g xs) (length word)
+lift_match xs word block g pos fits divides left tiled i lt =
+    let bound = mod-lt i pos in
+    let at_g = left (i % g) (omega) in
+    grind only (tiled i lt, at_g, mod-mod_of_dvd (length block) i divides,
+                get_or-take g xs (i % g) 0 bound, length-take_of_le g xs fits)
+
+pub reject_block : (xs ys : List ℕ) (g : ℕ) → Number (length xs) (length ys) g
+    → (Matches xs (take g xs) (length xs) → Matches ys (take g xs) (length ys) → ⊥)
+    → Answer xs ys (take 0 xs)
+reject_block xs ys g num fail =
+    (λ pos. absurd omega, (inl refl, λ n score. elim score [
+        inl empty ↦ omega
+      | inr witness ↦
+        let b = witness.0 in
+        let common = witness.2 in
+        let dvd = dvd-gcd (length b) (length xs) (length ys) common.1 common.2 in
+        let divides : length b ∣ g = rw num.2 dvd in
+        let lift = λ (word : List ℕ). lift_match xs word b g num.0 num.1 divides common.3 in
+        absurd (fail (lift xs common.3) (lift ys common.4))
+    ]))
+
+pub accept_block : (xs ys : List ℕ) (g : ℕ) → Number (length xs) (length ys) g
+    → Matches xs (take g xs) (length xs) → Matches ys (take g xs) (length ys)
+    → Answer xs ys (take g xs)
+accept_block xs ys g num left right =
+    let block = take g xs in
+    let size = length-take_of_le g xs num.1 in
+    let same = size ∙ num.2 in
+    let valid : CommonBlock xs ys block =
+         (omega (num.0, size), rw same (gcd-dvd_left (length xs) (length ys)),
+          rw same (gcd-dvd_right (length xs) (length ys)), left, right) in
+    (λ _. valid, (inr (block, refl, valid), λ n score. elim score [
+       inl empty ↦ omega
+     | inr witness ↦
+       let dvd = dvd-gcd (length witness.0) (length xs) (length ys) witness.2.1 witness.2.2 in
+       omega (witness.1, le_of_dvd (grind only (num.0, num.2)) dvd, same)
+    ]))

@@ -1,0 +1,29 @@
+//! #2215. Filter each list of distinct keys against the opposite histogram.
+use std::collections::HashMap;
+use crate::frequency::{count, histogram};
+
+ghost { from Rattle.exercises.specs.Pairs use pending, freq };
+ghost { from Rattle.exercises.specs.Difference use Difference };
+
+#[total]
+fn outside(ks: &[i32], other: &HashMap<i32, usize>) -> Vec<i32>
+    ensures kept { (v : ℤ) → freq result v ≡ cond (eqb (pending other.now v) 0) (freq ks.now v) 0 }
+{
+    let mut out = Vec::new();
+    for &x in ks {
+        if count(other, x) == 0 {
+            out.push(x);
+        }
+    }
+    out
+}
+
+#[total]
+pub fn find_difference(xs: &[i32], ys: &[i32]) -> (Vec<i32>, Vec<i32>)
+    ensures left { Difference xs.now ys.now result.0 }
+    ensures right { Difference ys.now xs.now result.1 }
+{
+    let (a, ka) = histogram(xs);
+    let (b, kb) = histogram(ys);
+    (outside(&ka, &b), outside(&kb, &a))
+}

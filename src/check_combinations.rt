@@ -1,0 +1,39 @@
+// Descending masks put digit 1 in the high bit. For a fixed size this
+// enumerates subsets in lexicographic order, independently of the search.
+#[total]
+fn check(k: usize, n: usize) -> bool {
+    let rows = crate::combinations::combination_sum3(k, n);
+    let mut seen = 0;
+    for index in 0usize..512 {
+        let mask = 511 - index;
+        let mut bit = 256usize;
+        let mut row = Vec::new();
+        let mut total = 0usize;
+        for d in 1usize..10 {
+            if mask & bit != 0 {
+                row.push(d as u8);
+                total += d;
+            }
+            bit /= 2;
+        }
+        if row.len() == k && total == n {
+            if seen >= rows.len() || rows[seen] != row {
+                return false;
+            }
+            seen += 1;
+        }
+    }
+    seen == rows.len()
+}
+
+#[total]
+pub fn run() -> bool {
+    for k in 0usize..11 {
+        for n in 0usize..61 {
+            if !check(k, n) {
+                return false;
+            }
+        }
+    }
+    true
+}

@@ -1,0 +1,34 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, refl, length, ℕ, ℤ, ◌+◌, ◌/◌, ◌≡◌
+from native.List use take, drop, take_left, drop_left, length-reverse, drop-drop
+from std.List use reverse, reverse_aux, reverse-cons, append_assoc
+
+abbrev pub Half : List ℤ → List ℤ → List ℤ → Type 0
+Half xs front rest =
+    (length front ≡ length xs / 2) × (length front + length rest ≡ length xs)
+  × (reverse_aux front rest ≡ xs)
+
+abbrev pub Removed : List ℤ → List ℤ → Type 0
+Removed xs ys =
+  let i = length xs / 2 in
+  ys ≡ take i xs ++ drop (i + 1) xs
+
+pub onto_order : (front rest : List ℤ) → reverse_aux front rest ≡ reverse front ++ rest
+onto_order [] rest = refl
+onto_order (x ∷ front) rest = grind (onto_order front (x ∷ rest), reverse-cons, append_assoc)
+
+pub cut : (xs front rest : List ℤ) → Half xs front rest →
+    (take (length xs / 2) xs ≡ reverse front) × (drop (length xs / 2) xs ≡ rest)
+cut xs front rest h =
+  let order : reverse front ++ rest ≡ xs = grind only (h.2, onto_order front rest) in
+  let index : length (reverse front) ≡ length xs / 2 = grind only (length-reverse, h.0) in
+  (grind only (order, index, take_left (reverse front) rest),
+   grind only (order, index, drop_left (reverse front) rest))
+
+pub remove_node : (xs front : List ℤ) (x : ℤ) (tail : List ℤ) →
+    Half xs front (x ∷ tail) → Removed xs (reverse_aux front tail)
+remove_node xs front x tail h =
+  let halves = cut xs front (x ∷ tail) h in
+  let skip : drop (length xs / 2 + 1) xs ≡ tail =
+        grind only (halves.1, drop-drop 1 (length xs / 2) xs) in
+  grind only (halves.0, skip, onto_order front tail)

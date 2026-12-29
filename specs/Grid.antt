@@ -10,11 +10,11 @@ from native.List use get_or, get_or-set_same, get_or-set-ne, set
 abbrev pub dest : ℕ → ℕ → ℕ → ℕ
 dest w i d =
     cond (eqb d 0) (i + w)
-    (cond (eqb d 1) (cond (ltb i w) 100 (i - w))
-    (cond (eqb d 2) (cond (eqb (i % w + 1) w) 100 (i + 1))
-                    (cond (eqb i 0 || eqb (i % w) 0) 100 (i - 1))))
+    (cond (eqb d 1) (cond (ltb i w) 10000 (i - w))
+    (cond (eqb d 2) (cond (eqb (i % w + 1) w) 10000 (i + 1))
+                    (cond (eqb i 0 || eqb (i % w) 0) 10000 (i - 1))))
 
--- A path starts at a rotten orange and crosses only initially fresh oranges.
+-- A walk starts at a source (2) and continues through open cells (1).
 pub data Walk (g : List ℕ) (w : ℕ) : ℕ → ℕ → Type 0 where
   root : (i : ℕ) → i < length g → cell g i ≡ 2 → Walk g w i 0
   step : (i d s : ℕ) → Walk g w i s → d < 4 → dest w i d < length g
@@ -159,7 +159,7 @@ next_time g w m n b b′ sound opt before ok grown skip fresh =
 
 -- Scanning a new edge keeps all earlier labels fixed. Its new label is
 -- at least as large as any old label, and at most one beyond every pending
--- orange. Those two inequalities are the FIFO shortest-path invariant.
+-- cell. Those two inequalities are the FIFO shortest-path invariant.
 pub discover : (g : List ℕ) (w : ℕ) (m q : List ℕ) (t c i j : ℕ)
     → length g ≤ length m → length g ≤ length q
     → Search g w m q t c → c < 4 * t

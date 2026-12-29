@@ -1,0 +1,40 @@
+//! #72. Prefix edit distance in one row. The old row[j] becomes the
+//! next diagonal, while left holds the newly computed column.
+ghost { from Rattle.exercises.specs.Edit use Distance, charge };
+
+// Compare before adding one to avoid overflow on a losing candidate.
+#[total]
+fn cost(x: u8, y: u8, diag: usize, left: usize, above: usize) -> usize
+    requires { diag < 18446744073709551615 }
+    ensures step { result ≡ min (diag + charge x y) (min left above + 1) }
+{
+    let paired = if x == y { diag } else { diag + 1 };
+    let gap = if left < above { left } else { above };
+    if gap < paired { gap + 1 } else { paired }
+}
+
+#[total]
+pub fn min_distance(xs: &[u8], ys: &[u8]) -> usize
+    ensures optimum { Distance xs.now ys.now (length xs.now) (length ys.now) result }
+{
+    let mut row = Vec::new();
+    for k in 0..ys.len() {
+        row.push(k + 1);
+    }
+    let mut i = 0;
+    let mut left = ys.len();
+    while i < xs.len() {
+        let mut diag = i;
+        left = i + 1;
+        let mut j = 0;
+        while j < ys.len() {
+            let above = row[j];
+            left = cost(xs[i], ys[j], diag, left, above);
+            row[j] = left;
+            diag = above;
+            j += 1;
+        }
+        i += 1;
+    }
+    left
+}

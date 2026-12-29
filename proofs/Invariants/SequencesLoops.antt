@@ -7,7 +7,8 @@ from Rattle.exercises.crate.given use
     check_subseq-word-given, check_subseq-check-given, check_subseq-run-given,
     check_lcs-run-given, check_lcs-check-given, check_lcs-select-given
 from Rattle.exercises.specs.Subseq use Greedy
-from Rattle.exercises.specs.Lcs use Cells, Lcs
+from Rattle.exercises.specs.Lcs use Lcs
+from Rattle.exercises.specs.Rows use Cells
 
 abbrev pub subseq-is_subsequence {𝓁} : subseq-is_subsequence-given {𝓁, _}
 subseq-is_subsequence = record {
@@ -52,20 +53,20 @@ check_lcs-run = record {
 
 abbrev pub lcs-longest_common_subsequence {𝓁} : lcs-longest_common_subsequence-given {𝓁, _}
 lcs-longest_common_subsequence = record {
-  loop-k = λ now. (length now.row ≡ now.k) × Cells now.xs.now now.ys.now now.row 0 0 now.k;
+  loop-k = λ now. (length now.row ≡ now.k) × Cells (Lcs now.xs.now now.ys.now) now.row 0 0 now.k;
   loop-i = λ now.
     let xs = now.xs.now in
     let ys = now.ys.now in
     (now.i ≤ length xs) × (length now.row ≡ length ys)
-      × Cells xs ys now.row now.i 0 (length ys)
+      × Cells (Lcs xs ys) now.row now.i 0 (length ys)
       × Lcs xs ys now.i (length ys) now.left;
   loop-i-measure = λ now. length now.xs - now.i;
   loop-j = λ now.
     let xs = now.xs.now in
     let ys = now.ys.now in
     (now.i < length xs) × (now.j ≤ length ys) × (length now.row ≡ length ys)
-      × Cells xs ys now.row (now.i + 1) 0 now.j
-      × Cells xs ys now.row now.i now.j (length ys)
+      × Cells (Lcs xs ys) now.row (now.i + 1) 0 now.j
+      × Cells (Lcs xs ys) now.row now.i now.j (length ys)
       × Lcs xs ys (now.i + 1) now.j now.left × Lcs xs ys now.i now.j now.diag
       × (now.diag ≤ now.i);
   loop-j-measure = λ now. length now.ys - now.j;

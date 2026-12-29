@@ -1,0 +1,19 @@
+from RattleGenerated.Prelude use ℕ, ℤ, ◌+◌, ◌<◌, ◌≡◌, ◌⊎◌
+from Rattle.exercises.specs.Tree use Tree, empty, node
+from Rattle.exercises.specs.Pairs use hit
+
+abbrev pub occurrences : Tree → ℤ → ℕ
+occurrences empty p = 0
+occurrences (node x l r) p = hit x p + occurrences l p + occurrences r p
+
+abbrev pub Missing : Tree → ℤ → ℤ → Type 0
+Missing t p q = (occurrences t p ≡ 0) ⊎ (occurrences t q ≡ 0)
+
+-- Descend to a subtree whose root covers both labels and whose children
+-- each miss at least one. With distinct node labels this picks one node.
+pub data Lowest (p q : ℤ) : Tree → ℤ → Type 0 where
+  here : (x : ℤ) (l r : Tree) → 0 < occurrences (node x l r) p
+      → 0 < occurrences (node x l r) q → Missing l p q → Missing r p q
+      → Lowest p q (node x l r) x
+  left : (x : ℤ) (l r : Tree) (a : ℤ) → Lowest p q l a → Lowest p q (node x l r) a
+  right : (x : ℤ) (l r : Tree) (a : ℤ) → Lowest p q r a → Lowest p q (node x l r) a

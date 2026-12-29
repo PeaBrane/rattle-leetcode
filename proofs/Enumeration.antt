@@ -1,0 +1,72 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Enumeration ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use inl, inr, List, ℕ, ◌++◌, ◌≡◌, take, length, ◌-◌, [], ◌∷◌
+from native.List use take_left, length-append
+use Rattle.exercises.crate.needs as needs
+from Rattle.exercises.specs.Letters use no_prefix, product, emit_block
+from Rattle.exercises.specs.Combinations use quota_met, sums_eq, subsets, digits
+from Rattle.core.specs.Lemmas.Auto use with_lists
+from std.Path use ◌∙◌
+from std.List use append_assoc, append-nil
+
+-- Restoring the state after recursion is the same step in both searches.
+undo_push : (p : List ℕ) (x : ℕ) → take (length (p ++ [ x ]) - 1) (p ++ [ x ]) ≡ p
+undo_push p x = grind only (length-append p [ x ], take_left p [ x ])
+
+pub letters-visit-returns-then-len-eq0-clause-emitted {𝓁} :
+    needs.letters-visit-returns-then-len-eq0-clause-emitted-goal {𝓁}
+letters-visit-returns-then-len-eq0-clause-emitted k = grind (with_lists, append-nil)
+
+pub letters-letter_combinations-returns-clause-enumeration {𝓁} :
+    needs.letters-letter_combinations-returns-clause-enumeration-goal {𝓁}
+letters-letter_combinations-returns-clause-enumeration k =
+  elim k.if-len-gt0.branch [
+    inl way ↦ grind (with_lists, no_prefix (product k.args.digits.now))
+  | inr way ↦ grind with_lists
+  ]
+
+pub letters-visit-loop-c-preserved {𝓁} : needs.letters-visit-loop-c-preserved-goal {𝓁}
+letters-visit-loop-c-preserved k = grind (with_lists, append_assoc, undo_push, emit_block)
+
+pub letters-visit-returns-clause-emitted {𝓁} : needs.letters-visit-returns-clause-emitted-goal {𝓁}
+letters-visit-returns-clause-emitted k = grind (with_lists, append-nil)
+
+pub combinations-visit-returns-then-k-eq0-clause-emitted {𝓁} :
+    needs.combinations-visit-returns-then-k-eq0-clause-emitted-goal {𝓁}
+combinations-visit-returns-then-k-eq0-clause-emitted k =
+  let done = quota_met k.args.ds.now k.args.n k.args.prefix.old in
+  elim k.if-n-eq0.branch [
+    inl way ↦ grind with_lists
+  | inr way ↦ grind (with_lists, append-nil)
+  ]
+
+pub combinations-visit-returns-then-len-eq0-clause-emitted {𝓁} :
+    needs.combinations-visit-returns-then-len-eq0-clause-emitted-goal {𝓁}
+combinations-visit-returns-then-len-eq0-clause-emitted k = grind (with_lists, append-nil)
+
+pub combinations-visit-returns-clause-restored {𝓁} :
+    needs.combinations-visit-returns-clause-restored-goal {𝓁}
+combinations-visit-returns-clause-restored k =
+  elim k.if-d-n.branch [ inl way ↦ grind (with_lists, undo_push) | inr way ↦ grind_qf ]
+
+pub combinations-visit-returns-clause-emitted {𝓁} :
+    needs.combinations-visit-returns-clause-emitted-goal {𝓁}
+combinations-visit-returns-clause-emitted k =
+  elim k.if-d-n.branch [
+    inl way ↦ grind (with_lists, append_assoc, undo_push)
+  | inr way ↦ grind with_lists
+  ]
+
+-- Keep the digit list abstract while replacing the two empty buffers.
+start_empty : (ds : List ℕ) (k n : ℕ) (p : List ℕ) (out result : List (List ℕ))
+    → out ≡ [] → p ≡ [] → result ≡ out ++ subsets ds k n p
+    → result ≡ subsets ds k n []
+start_empty ds k n p out result no_rows no_digits run = grind_qf
+
+pub combinations-combination_sum3-returns-clause-enumeration {𝓁} :
+    needs.combinations-combination_sum3-returns-clause-enumeration-goal {𝓁}
+combinations-combination_sum3-returns-clause-enumeration k =
+  start_empty digits k.args.k k.args.n _ _ _
+    k.new-out.ensures.value k.new-prefix.ensures.value k.visit.ensures.emitted
+    ∙ sums_eq k.args.k k.args.n

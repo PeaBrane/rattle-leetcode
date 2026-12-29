@@ -1,0 +1,32 @@
+use crate::check_difference::{copies, word};
+
+// Compare every pair of unequal values by rescanning the original input.
+#[total]
+fn brute(xs: &[i32]) -> bool {
+    for &x in xs {
+        for &y in xs {
+            if x != y && copies(xs, x) == copies(xs, y) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+#[total]
+fn check(xs: &[i32]) -> bool {
+    brute(xs) == crate::unique::unique_occurrences(xs)
+}
+
+#[total]
+pub fn run() -> bool {
+    for a in 0usize..121 {
+        let (xs, n) = word(a);
+        if !check(&xs[..n]) {
+            return false;
+        }
+    }
+    check(&[-1000, 1000, -1000, 0, -1000, 1000])
+        && check(&[3, -2, 3, -2, 3, 0, 0])
+        && check(&[42i32; 1000])
+}

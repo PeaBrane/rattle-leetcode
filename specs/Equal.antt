@@ -1,0 +1,50 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    Bool, false, true, List, [], ◌∷◌, ◌++◌, cond, ℕ, ◌+◌, ◌*◌, ◌≤◌, ◌≡◌, None, Option, Some
+from native.List use get_or
+from Rattle.core.specs.Traits.Cmp use nat_cmp, is_eq, list_cmp
+from Rattle.std.specs.Collections.Hashed use Map, lookup
+from std.Path use ap
+
+abbrev pub line : List ℕ → ℕ → ℕ → Bool → ℕ → List ℕ
+line grid n index column zero = []
+line grid n index column (suc k) =
+  line grid n index column k ++ [ get_or grid (cond column (k * n + index) (index * n + k)) 0 ]
+
+abbrev pub same : List ℕ → List ℕ → Bool
+same a b = is_eq (list_cmp nat_cmp a b)
+
+-- Sum one indicator for every ordered pair of indices. No map in the spec.
+abbrev pub matches : List ℕ → ℕ → List ℕ → ℕ → ℕ
+matches grid n key zero = 0
+matches grid n key (suc i) =
+    matches grid n key i + cond (same key (line grid n i false n)) 1 0
+
+abbrev pub pairs : List ℕ → ℕ → ℕ → ℕ
+pairs grid n zero = 0
+pairs grid n (suc j) = pairs grid n j + matches grid n (line grid n j true n) n
+
+abbrev copies : Option ℕ → ℕ
+copies None = 0
+copies (Some n) = n
+
+abbrev pub frequency : Map (List ℕ) ℕ → List ℕ → ℕ
+frequency rows key = copies (lookup rows (same key))
+
+abbrev pub Histogram : List ℕ → ℕ → ℕ → Map (List ℕ) ℕ → Type 0
+Histogram grid n i rows = (key : List ℕ) → frequency rows key ≡ matches grid n key i
+
+pub next_matches : (grid : List ℕ) (n : ℕ) (key : List ℕ) (i : ℕ)
+    → matches grid n key (i + 1)
+      ≡ matches grid n key i + cond (same key (line grid n i false n)) 1 0
+next_matches grid n key i =
+  let step : i + 1 ≡ suc i = omega in ap (matches grid n key) step
+
+pub next_pairs : (grid : List ℕ) (n j : ℕ)
+    → pairs grid n (j + 1) ≡ pairs grid n j + matches grid n (line grid n j true n) n
+next_pairs grid n j =
+  let step : j + 1 ≡ suc j = omega in ap (pairs grid n) step
+
+pub bound : (grid : List ℕ) (n : ℕ) (key : List ℕ) (i : ℕ) → matches grid n key i ≤ i
+bound grid n key zero = omega
+bound grid n key (suc i) = grind only (bound grid n key i)

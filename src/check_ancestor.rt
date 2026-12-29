@@ -1,0 +1,47 @@
+use crate::check_tree::{sample, valid, build};
+use crate::ancestor::lowest_common_ancestor;
+
+// Move the larger heap index up to its parent until the paths meet.
+#[total]
+fn expected(slots: &[i32; 16], mut i: usize, mut j: usize) -> Option<i32>
+    requires { i < 8 }
+    requires { j < 8 }
+{
+    if slots[i] == 2 || slots[j] == 2 {
+        return None;
+    }
+    while i != j {
+        if i > j {
+            i /= 2;
+        } else {
+            j /= 2;
+        }
+    }
+    Some(slots[i])
+}
+
+#[total]
+pub fn run() -> bool {
+    for code in 0usize..128 {
+        // Set bits 7 through 14 so all fourth-level slots are absent.
+        let mut slots = sample(code + 32640, false);
+        if valid(&slots) {
+            // Distinct signed labels that avoid the sentinel 2.
+            for index in 1usize..8 {
+                if slots[index] != 2 {
+                    slots[index] = 1 - index as i32;
+                }
+            }
+            let t = build(&slots, 1);
+            for i in 1usize..8 {
+                for j in 1usize..8 {
+                    let result = lowest_common_ancestor(&t, 1 - i as i32, 1 - j as i32);
+                    if result != expected(&slots, i, j) {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    true
+}

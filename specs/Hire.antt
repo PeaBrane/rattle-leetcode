@@ -1,0 +1,153 @@
+from RattleGenerated.Prelude use List, [], ◌∷◌, inl, inr, refl, ℕ, length, max, ◌≡◌, ◌⊎◌, ◌<◌, ◌≤◌, ◌-◌, ◌+◌, ◌*◌, ◌%◌
+from Prim.Native.Nat use zero, suc
+from std.List use Memᴰ, Permᴰ, map
+use std.List.Permᴰ
+use std.List.Memᴰ
+from native.List use get_or
+from Rattle.core.specs.Lemmas.Unsafe.Elements use still_member
+from Rattle.exercises.specs.Priority use perm_length, Out
+
+abbrev pub cost : List ℕ → ℕ → ℕ
+cost xs i = get_or xs i 0
+
+-- A range of original indices. The eligible pool has no order of its own.
+abbrev pub batch : ℕ → ℕ → List ℕ → List ℕ
+batch start zero rest = rest
+batch start (suc n) rest = (start + n) ∷ batch start n rest
+
+abbrev pub boundary : List ℕ → ℕ → ℕ
+boundary xs c = max c (length xs - c)
+
+abbrev pub Cheapest : List ℕ → ℕ → List ℕ → Type 0
+Cheapest xs i others = (j : ℕ) → Memᴰ j others →
+    (cost xs i ≤ cost xs j) × (cost xs i ≡ cost xs j → i ≤ j)
+
+-- The untouched middle is [lo, hi). Removing a candidate from one side
+-- exposes precisely its nearest untouched neighbour, until the sides meet.
+abbrev pub Expose : ℕ → ℕ → ℕ → List ℕ → ℕ → ℕ → List ℕ → Type 0
+Expose lo hi i others a b next =
+    ((lo ≡ hi) × (a ≡ lo) × (b ≡ hi) × (next ≡ others))
+  ⊎ ((lo < hi) ×
+      (((i < lo) × (a ≡ lo + 1) × (b ≡ hi) × Permᴰ next (lo ∷ others))
+       ⊎ ((lo ≤ i) × (a ≡ lo) × (b ≡ hi - 1) × Permᴰ next ((hi - 1) ∷ others))))
+
+pub data Sessions (xs : List ℕ) (c : ℕ) : ℕ → ℕ → ℕ → ℕ → List ℕ → Type 0 where
+  begin : (workers : List ℕ)
+    → Permᴰ workers (batch (boundary xs c) (length xs - boundary xs c) (batch 0 c []))
+    → Sessions xs c 0 0 c (boundary xs c) workers
+  hire : (n s lo hi i a b : ℕ) (workers others next : List ℕ)
+    → Sessions xs c n s lo hi workers → Permᴰ workers (i ∷ others)
+    → Cheapest xs i others → Expose lo hi i others a b next
+    → Sessions xs c (n + 1) (s + cost xs i) a b next
+
+abbrev pub Charged : List ℕ → ℕ → ℕ → ℕ → Type 0
+Charged xs c k sum = (lo : ℕ) × (hi : ℕ) × (workers : List ℕ) × Sessions xs c k sum lo hi workers
+
+-- Encode both ordering decisions in one max-heap key.
+abbrev pub ticket : ℕ → ℕ → ℕ
+ticket price i = (4294967295 - price) * 4294967296 + (4294967295 - i)
+
+abbrev pub index : ℕ → ℕ
+index key = 4294967295 - (key % 4294967296)
+
+abbrev pub workers : List ℕ → List ℕ
+workers = map index
+
+abbrev pub Valid : List ℕ → List ℕ → Type 0
+Valid xs h = (key : ℕ) → Memᴰ key h →
+    (index key < length xs) × (cost xs (index key) ≤ 4294967295)
+  × (key ≡ ticket (cost xs (index key)) (index key))
+
+abbrev pub Added : List ℕ → List ℕ → List ℕ → ℕ → Type 0
+Added xs h g i = Valid xs g × Permᴰ (workers g) (i ∷ workers h) × (length g ≡ length h + 1)
+
+abbrev pub Picked : List ℕ → List ℕ → List ℕ → ℕ → Type 0
+Picked xs h g i = Valid xs g × (i < length xs) × Permᴰ (workers h) (i ∷ workers g)
+    × Cheapest xs i (workers g) × (length h ≡ length g + 1)
+
+pub added : (xs h g : List ℕ) (i price : ℕ)
+    → Valid xs h → i < length xs → length xs ≤ 4294967295
+    → price ≡ cost xs i → price ≤ 4294967295
+    → Permᴰ g (ticket price i ∷ h) → Added xs h g i
+added xs h g i price valid lt short value small moves =
+  let key = ticket price i in
+  let dec : index key ≡ i = omega only (lt, short) in
+  (λ y m. elim (Memᴰ.cases_cons (still_member moves m)) [
+      inl eq ↦ (grind only (eq, dec, lt), grind only (eq, dec, value, small), grind only (eq, dec, value))
+    | inr later ↦ valid y later
+    ],
+   Permᴰ.trans (Permᴰ.map index moves) (Permᴰ.cons dec (Permᴰ.refl _)),
+   omega only (perm_length moves))
+
+winner : (xs : List ℕ) (key : ℕ) (g : List ℕ)
+    → Valid xs (key ∷ g) → ((y : ℕ) → Memᴰ y g → y ≤ key)
+    → Cheapest xs (index key) (workers g)
+winner xs key [] valid highest j m = absurd (Memᴰ.not-nil m)
+winner xs key (y ∷ g) valid highest j m = elim (Memᴰ.cases_cons m) [
+  inl eq ↦
+    let top = valid key (Memᴰ.head refl) in
+    let rival = valid y (Memᴰ.tail (Memᴰ.head refl)) in
+    let le = highest y (Memᴰ.head refl) in
+    let cheaper : cost xs (index key) ≤ cost xs (index y) =
+          omega only (le, top.1, top.2, rival.1, rival.2) in
+    let first : cost xs (index key) ≡ cost xs (index y) → index key ≤ index y =
+          λ same. omega only (le, top.2, rival.2, same) in
+    (grind only (eq, cheaper), λ same. grind only (eq, first (grind only (eq, same))))
+ | inr later ↦ winner xs key g
+    (λ a p. valid a (elim (Memᴰ.cases_cons p) [
+         inl eq ↦ Memᴰ.head eq
+       | inr there ↦ Memᴰ.tail (Memᴰ.tail there)
+       ]))
+    (λ a p. highest a (Memᴰ.tail p)) j later
+]
+
+pub picked : (xs h g : List ℕ) (key : ℕ) → Valid xs h → Out h g key → Picked xs h g (index key)
+picked xs h g key valid out =
+  let good : Valid xs (key ∷ g) = λ y m. valid y (still_member out.0 m) in
+  (λ y m. good y (Memᴰ.tail m), (good key (Memᴰ.head refl)).0,
+    Permᴰ.map index (Permᴰ.symm out.0), winner xs key g good out.1, omega only (perm_length out.0))
+
+abbrev pub Filled : List ℕ → List ℕ → List ℕ → ℕ → ℕ → Type 0
+Filled xs h g start stop =
+    Valid xs g × (length g ≡ length h + (stop - start))
+  × Permᴰ (workers g) (batch start (stop - start) (workers h))
+
+pub fill_one : (xs h g u : List ℕ) (start i : ℕ)
+    → start ≤ i → Filled xs h g start i → Added xs g u i → Filled xs h u start (i + 1)
+fill_one xs h g u start i le state put =
+  let diff : i + 1 - start ≡ suc (i - start) = omega in
+  let eq : start + (i - start) ≡ i = omega in
+  (put.0, omega only (le, state.1, put.2),
+   rw diff (Permᴰ.trans put.1 (Permᴰ.cons (grind only eq) state.2)))
+
+batch_moves : (start n : ℕ) {xs ys : List ℕ} → Permᴰ xs ys → Permᴰ (batch start n xs) (batch start n ys)
+batch_moves start zero moves = moves
+batch_moves start (suc n) moves = Permᴰ.cons refl (batch_moves start n moves)
+
+abbrev pub Ready : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → List ℕ → Type 0
+Ready xs c n s lo hi h =
+    (lo ≤ hi) × (hi ≤ length xs) × (n + length h + (hi - lo) ≡ length xs)
+  × (lo < hi → 0 < length h) × (s ≤ n * 4294967295)
+  × Valid xs h × Sessions xs c n s lo hi (workers h)
+
+pub start : (xs : List ℕ) (c : ℕ) (g h : List ℕ) → 0 < c → c ≤ length xs
+    → Filled xs [] g 0 c → Filled xs g h (boundary xs c) (length xs)
+    → Ready xs c 0 0 c (boundary xs c) h
+start xs c g h pos enough left right =
+  let before : Permᴰ (workers g) (batch 0 c []) = grind only left.2 in
+  (omega, omega, omega only (left.1, right.1, enough), λ lt. omega only (pos, left.1, right.1),
+   omega, right.0, begin (workers h) (Permᴰ.trans right.2 (batch_moves _ _ before)))
+
+abbrev pub Refilled : List ℕ → List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+Refilled xs g u i lo hi a b =
+    Valid xs u × Expose lo hi i (workers g) a b (workers u)
+  × (a ≤ b) × (b ≤ length xs) × (length u + (b - a) ≡ length g + (hi - lo))
+  × (a < b → 0 < length u)
+
+pub next : (xs : List ℕ) (c n s lo hi : ℕ) (h g u : List ℕ) (i a b : ℕ)
+    → Ready xs c n s lo hi h → Picked xs h g i → Refilled xs g u i lo hi a b
+    → cost xs i ≤ 4294967295 → Ready xs c (n + 1) (s + cost xs i) a b u
+next xs c n s lo hi h g u i a b ready pick refill small =
+  (refill.2, refill.3, omega only (ready.2, pick.4, refill.4), refill.5,
+   omega only (small, ready.4), refill.0,
+   hire n s lo hi i a b (workers h) (workers g) (workers u) ready.6 pick.2 pick.3 refill.1)

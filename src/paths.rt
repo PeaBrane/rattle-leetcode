@@ -1,0 +1,33 @@
+//! #62. Multiply before dividing. Each quotient is an exact path count.
+ghost { from Rattle.exercises.specs.Paths use ways };
+
+#[total]
+fn count(span: usize, steps: usize) -> u64
+    requires { span ≤ 99 }
+    requires { steps ≤ 99 }
+    ensures paths { result ≡ min 2000000001 (ways span steps) }
+{
+    let mut value = 1u64;
+    let mut i = 0;
+    while i < steps {
+        value = value * ((span + i + 1) as u64) / ((i + 1) as u64);
+        if value > 2000000000 {
+            return 2000000001;
+        }
+        i += 1;
+    }
+    value
+}
+
+// The cap is strictly above the problem's guaranteed maximum answer.
+#[total]
+pub fn unique_paths(m: usize, n: usize) -> u64
+    requires { (0 < m) × (m ≤ 100) × (0 < n) × (n ≤ 100) }
+    ensures paths { result ≡ min 2000000001 (ways (m - 1) (n - 1)) }
+{
+    if m < n {
+        count(n - 1, m - 1)
+    } else {
+        count(m - 1, n - 1)
+    }
+}

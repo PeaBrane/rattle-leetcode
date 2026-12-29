@@ -1,0 +1,42 @@
+//! Slots are one-based. Slot 2i is the left child, slot 2i + 1 the right. The test harness uses 2 for absence.
+use crate::tree::Tree;
+ghost { from Rattle.exercises.specs.Tree use size };
+
+#[total]
+pub fn sample(mut code: usize, labels: bool) -> [i32; 16] {
+    let mut slots = [2i32; 16];
+    for i in 1..16 {
+        if labels {
+            slots[i] = 2 - (code % 4) as i32;
+            code /= 4;
+        } else {
+            slots[i] = (code % 2) as i32 + 1;
+            code /= 2;
+        }
+    }
+    slots
+}
+
+// Reject orphans so each tree has only one encoding.
+#[total]
+pub fn valid(slots: &[i32; 16]) -> bool {
+    for i in 2..16 {
+        if slots[i] != 2 && slots[i / 2] == 2 {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+pub fn build(slots: &[i32; 16], i: usize) -> Tree
+    requires root { 0 < i }
+    ensures bound { size result ≤ cond (ltb i 2) 15 (cond (ltb i 4) 7 (cond (ltb i 8) 3 (cond (ltb i 16) 1 0))) }
+{
+    if i >= 16 || slots[i] == 2 {
+        return Tree::Empty;
+    }
+    let l = build(slots, 2 * i);
+    let r = build(slots, 2 * i + 1);
+    Tree::Node(slots[i], Box::new(l), Box::new(r))
+}

@@ -1,0 +1,169 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Ranking ⦃this_target : ThisTarget⦄ where
+
+from native.List use get_elem?-eq-get_or
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use [], ◌∷◌, ◌≡◌, ◌≤◌, ◌-◌, inl, inr
+from Rattle.exercises.specs.Score use
+    State, decode, transport, initial, finish, advance, sum_moves, drop_bound, complete, lower_pool
+from Rattle.exercises.specs.Priority use recover, removed, perm_length
+use std.List.Permᴰ
+from std.Path use subst
+from Rattle.exercises.specs.Hire use Filled, added, picked, fill_one, start, next, workers, cost, boundary
+
+pub score-max_score-scan-requires-clause-ordered {𝓁}
+    : needs.score-max_score-scan-requires-clause-ordered-goal {𝓁}
+score-max_score-scan-requires-clause-ordered known =
+  known.sort_unstable_by_key.ensures.sorts (λ x. 4294967295 - x.1) (λ _ _ _ _ _ post. grind only post)
+
+pub score-max_score-returns-clause-optimum {𝓁}
+    : needs.score-max_score-returns-clause-optimum-goal {𝓁}
+score-max_score-returns-clause-optimum known =
+  transport (Permᴰ.symm known.sort_unstable_by_key.ensures.moves) known.args.k known.scan.result known.scan.ensures.optimum
+
+pub score-max_score-returns-clause-sorted {𝓁}
+    : needs.score-max_score-returns-clause-sorted-goal {𝓁}
+score-max_score-returns-clause-sorted known =
+  let sort = known.sort_unstable_by_key.ensures in
+  let sorted = sort.sorts (λ x. 4294967295 - x.1) (λ _ _ _ _ _ post. grind only post) in
+  rw known.end-xs (sort.moves, sorted)
+
+pub score-scan-loop-x-init {𝓁} : needs.score-scan-loop-x-init-goal {𝓁}
+score-scan-loop-x-init known =
+  let start = initial known.args.xs.now known.args.k known.requires.valid.0 known.requires.ordered in
+  grind (start)
+
+pub score-scan-returns-clause-optimum {𝓁} : needs.score-scan-returns-clause-optimum-goal {𝓁}
+score-scan-returns-clause-optimum known =
+  let it = known.loop-x in
+  let all = known.args.xs.now in
+  let done : it.x-iterator ≡ [] = grind in
+  finish all known.args.k it.heap it.sum it.best known.requires.valid.1
+    (subst (λ rest. State all rest known.args.k it.heap it.sum it.best) done it.invariant)
+
+pub score-insert-returns-clause-added {𝓁} : needs.score-insert-returns-clause-added-goal {𝓁}
+score-insert-returns-clause-added known =
+  let h = known.args.heap in
+  let a = known.args.a in
+  let key = 4294967295 - a in
+  let moves = recover h.new (key ∷ h.old) known.push.ensures.value in
+  let same : decode key ≡ (a, 0) = grind only known.ranges.a in
+  (Permᴰ.trans (Permᴰ.cons (grind only same) (Permᴰ.refl _))
+     (Permᴰ.map decode (Permᴰ.symm moves)), omega only (perm_length moves))
+
+pub score-remove-returns-clause-removed {𝓁} : needs.score-remove-returns-clause-removed-goal {𝓁}
+score-remove-returns-clause-removed known =
+  let h = known.args.heap in
+  let pop = known.pop.ensures in
+  elim known.match-pop.branch [
+    inl way ↦
+      let a = way.in-Some.field-0 in
+      let out = removed h.old h.new a (grind only (pop.contents, way.in-Some.is))
+          (λ y. pop.greatest a y way.in-Some.is) in
+      rw way.value-is (Permᴰ.map decode (Permᴰ.symm out.0), lower_pool h.new a out.1)
+  | inr way ↦ absurd (grind only (known.requires, pop.contents, way.in-None.is))
+  ]
+
+pub score-remove-returns-clause-bounded {𝓁} : needs.score-remove-returns-clause-bounded-goal {𝓁}
+score-remove-returns-clause-bounded known =
+  drop_bound known.args.heap.old known.args.heap.new known.match-pop.value
+    (score-remove-returns-clause-removed known)
+
+pub score-scan-overflow_sub-sum {𝓁} : needs.score-scan-overflow_sub-sum-goal {𝓁}
+score-scan-overflow_sub-sum known =
+  omega only (known.loop-x.invariant.8, sum_moves known.insert.ensures.added.0,
+    known.remove-removed.ensures.bounded, known.next-2.is)
+
+pub score-scan-loop-x-preserved {𝓁} : needs.score-scan-loop-x-preserved-goal {𝓁}
+score-scan-loop-x-preserved known =
+  let it = known.loop-x in
+  let x = known.in-Some.field-0.now in
+  let all = known.args.xs.now in
+  let k = known.args.k in
+  let rest = known.borrow-next.new in
+  let h = known.borrow-insert.new in
+  let put = known.insert.ensures.added in
+  let front : it.x-iterator ≡ x ∷ rest = grind in
+  let state = subst (λ zs. State all zs k it.heap it.sum it.best) front it.invariant in
+  let small : x.1 ≤ 4294967295 = omega only known.ranges-x.x-field-1 in
+  elim known.if-len-k.branch [
+    inl way ↦
+      let step = complete all rest x k it.heap h way.borrow-remove.new it.sum it.best
+           way.remove-removed.result state small put
+           (grind only (known.len.ensures.value, way.if-len-k.is)) way.remove-removed.ensures.removed in
+      rw (way.heap-is, way.sum-is, way.sum.is, way.best-is, way.max-best.ensures.value,
+          way.product.ensures.value, known.next-2.is) step
+  | inr way ↦
+      let step = advance all rest x k it.heap h it.sum it.best state small put
+           (grind only (known.len.ensures.value, way.if-len-k.is, put.1, state.1)) in
+      rw (way.heap-is, way.sum-is, way.best-is, known.next-2.is) step
+  ]
+
+pub hire-add-returns-clause-added {𝓁} : needs.hire-add-returns-clause-added-goal {𝓁}
+hire-add-returns-clause-added known =
+  let h = known.args.heap in
+  let key = known.priority-key.result in
+  let moves = recover h.new (key ∷ h.old) known.push.ensures.value in
+  added known.args.xs.now h.old h.new known.args.i known.element-xs.value
+    known.requires.valid known.requires.bounds.0 known.requires.bounds.1
+    (grind (get_elem?-eq-get_or)) (omega) (rw (← known.priority-key.ensures.value) moves)
+
+pub hire-take-returns-clause-removed {𝓁} : needs.hire-take-returns-clause-removed-goal {𝓁}
+hire-take-returns-clause-removed known =
+  let h = known.args.heap in
+  let pop = known.pop.ensures in
+  elim known.match-pop.branch [
+    inl way ↦
+      let a = way.in-Some.field-0 in
+      rw way.value-is (removed h.old h.new a (grind only (pop.contents, way.in-Some.is))
+          (λ y. pop.greatest a y way.in-Some.is))
+  | inr way ↦ absurd (grind only (known.requires, pop.contents, way.in-None.is))
+  ]
+
+pub hire-pick-returns-clause-picked {𝓁} : needs.hire-pick-returns-clause-picked-goal {𝓁}
+hire-pick-returns-clause-picked known =
+  picked known.args.xs.now known.args.heap.old known.args.heap.new known.take-key.result
+     known.requires.valid known.take-key.ensures.removed
+
+pub hire-fill-loop-i-init {𝓁} : needs.hire-fill-loop-i-init-goal {𝓁}
+hire-fill-loop-i-init known =
+  let diff : known.args.start - known.args.start ≡ 0 = omega in
+  (known.requires.valid, omega, rw diff (Permᴰ.refl _))
+
+pub hire-fill-loop-i-preserved {𝓁} : needs.hire-fill-loop-i-preserved-goal {𝓁}
+hire-fill-loop-i-preserved known =
+  let it = known.loop-i in
+  let step = fill_one known.args.xs.now known.args.heap.old it.heap known.borrow-add.new
+        known.args.start it.i it.is-between.0 it.invariant known.add.ensures.added in
+  grind (step)
+
+pub hire-total_cost-loop-hired-init {𝓁} : needs.hire-total_cost-loop-hired-init-goal {𝓁}
+hire-total_cost-loop-hired-init known =
+  let xs = known.args.xs.now in
+  let c = known.args.candidates in
+  let hi : known.max-hi.result ≡ boundary xs c = grind in
+  let step = start xs c known.borrow-fill.new known.borrow-fill-2.new
+      known.requires.windows.0 known.requires.windows.1
+      (subst (λ h. Filled xs h known.borrow-fill.new 0 c) known.new-heap.ensures.value known.fill.ensures.filled)
+      (grind only (hi, known.len-2.ensures.value, known.fill-2.ensures.filled)) in
+  rw hi step
+
+pub hire-total_cost-loop-hired-preserved {𝓁} : needs.hire-total_cost-loop-hired-preserved-goal {𝓁}
+hire-total_cost-loop-hired-preserved known =
+  let it = known.loop-hired in
+  let xs = known.args.xs.now in
+  let i = known.pick-i.result in
+  let new = known.refill-next.result in
+  let lookup : cost xs i ≡ known.element-xs.value = grind (get_elem?-eq-get_or) in
+  let step = next xs known.args.candidates it.hired it.sum it.lo it.hi it.heap
+    known.borrow-pick.new known.borrow-refill.new i new.0 new.1
+    it.invariant known.pick-i.ensures.picked known.refill-next.ensures.exposed
+    (omega only (lookup, known.ranges-xs.value)) in
+  grind (step)
+
+pub hire-total_cost-returns-clause-charged {𝓁} : needs.hire-total_cost-returns-clause-charged-goal {𝓁}
+hire-total_cost-returns-clause-charged known =
+  let it = known.loop-hired in
+  let done : known.args.k ≡ it.hired = omega in
+  (it.lo, it.hi, workers it.heap, rw done it.invariant.6)

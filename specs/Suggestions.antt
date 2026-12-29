@@ -1,0 +1,55 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    Bool, List, [], cond, eqb, length, ltb, refl, ℕ,
+    ◌+◌, ◌++◌, ◌∷◌, ◌≡◌, ◌<◌, ◌&&◌
+from RattleOwnership.References use RefValue
+from Rattle.core.specs.Traits.Cmp use IsSorted, text_cmp
+from Rattle.core.specs.Sequences.Search use starts_with
+from std.List use Permᴰ
+from native.List use take, take-suc, length-take_of_le, get_or
+
+abbrev pub Words : Type 0
+Words = List (RefValue (List ℕ))
+
+abbrev pub Lexical : Words → Words → Type 0
+Lexical original sorted = Permᴰ original sorted × IsSorted (λ x y. text_cmp x.now y.now) sorted
+
+-- Read each row directly from the entire catalogue, with no narrowing step.
+abbrev pub matching : Words → List ℕ → Words
+matching [] p = []
+matching (x ∷ xs) p =
+  cond (starts_with eqb x.now p) (x ∷ matching xs p) (matching xs p)
+
+abbrev pub rows : Words → List ℕ → ℕ → List Words
+rows xs q zero = []
+rows xs q (suc i) = rows xs q i ++ [ take 3 (matching xs (take (suc i) q)) ]
+
+abbrev pub at_byte : List ℕ → ℕ → ℕ → Bool
+at_byte w i x = ltb i (length w) && eqb (get_or w i 0) x
+
+abbrev pub narrow : Words → ℕ → ℕ → Words
+narrow [] i b = []
+narrow (w ∷ ws) i b =
+  cond (at_byte w.now i b) (w ∷ narrow ws i b) (narrow ws i b)
+
+pub start : (xs : Words) → matching xs [] ≡ xs
+start [] = refl
+start (x ∷ xs) = grind (start xs)
+
+-- Only an existing match can survive, and it must still have the new byte.
+pub extend : (w p : List ℕ) (x : ℕ) →
+    starts_with eqb w (p ++ [ x ]) ≡ (starts_with eqb w p && at_byte w (length p) x)
+extend [] [] x = refl
+extend [] (a ∷ p) x = refl
+extend (b ∷ w) [] x = grind
+extend (b ∷ w) (a ∷ p) x = grind (extend w p x)
+
+pub refine : (xs : Words) (p : List ℕ) (b : ℕ)
+    → narrow (matching xs p) (length p) b ≡ matching xs (p ++ [ b ])
+refine [] p b = refl
+refine (x ∷ xs) p b = grind (extend x.now p b, refine xs p b)
+
+pub next_row : (xs : Words) (q : List ℕ) (i : ℕ) → i < length q
+    → narrow (matching xs (take i q)) i (get_or q i 0) ≡ matching xs (take (i + 1) q)
+next_row xs q i ok = grind (refine xs (take i q) (get_or q i 0),
+    take-suc q i 0 ok, length-take_of_le i q omega)

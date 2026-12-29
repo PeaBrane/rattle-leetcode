@@ -1,0 +1,13 @@
+from RattleGenerated.Prelude use
+    List, length, ℕ, ℤ, ◌+◌, ◌≡◌, ◌≤ℤ◌, ◌++◌, ◌∷◌
+from Rattle.core.specs.Sequences.Slice use HasAt
+from std.List use Permᴰ
+
+-- Each occurrence belongs to one part. Exactly k - 1 entries follow the
+-- chosen occurrence, and equal values can be on either side.
+abbrev pub Rank : List ℤ → List ℤ → ℕ → ℤ → Type 0
+Rank xs ys k v =
+    (left right : List ℤ) × (ys ≡ left ++ v ∷ right)
+  × Permᴰ xs ys × (length right + 1 ≡ k)
+  × ((i : ℕ) (x : ℤ) → HasAt left i x → x ≤ℤ v)
+  × ((i : ℕ) (x : ℤ) → HasAt right i x → v ≤ℤ x)

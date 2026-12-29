@@ -1,0 +1,76 @@
+from RattleGenerated.Prelude use ThisTarget
+mod TrieLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleOwnership.References use RefValue
+from RattleGenerated.Prelude use List, Bool, ℕ, length, ⊤, ◌≤◌, ◌≡◌, ◌-◌, ◌++◌
+from native.List use take
+from Rattle.exercises.specs.Suggestions use matching, rows, narrow
+from Rattle.exercises.crate.given use suggestions-select-given, suggestions-first-given, suggestions-suggest-given
+from Rattle.exercises.crate.given use check_trie-decode-given, check_trie-covers-given, check_trie-run-given
+from Rattle.exercises.specs.Trie use Trie, size
+from Rattle.exercises.crate.given use
+    check_suggestions-before-given, check_suggestions-check-given, check_suggestions-run-given
+
+abbrev pub trie-Node-impl-Drop-drop-size : Trie → ℕ
+trie-Node-impl-Drop-drop-size = size
+
+abbrev pub trie-path-size : RefValue (List ℕ) → ℕ
+trie-path-size word = length word.now
+
+abbrev pub trie-add-size : Trie → RefValue (List ℕ) → ℕ
+trie-add-size t _ = size t
+
+abbrev pub trie-query-size : RefValue Trie → RefValue (List ℕ) → Bool → ℕ
+trie-query-size t _ _ = size t.now
+
+abbrev pub check_trie-decode {𝓁} : check_trie-decode-given {𝓁, _}
+check_trie-decode = record { loop-i = λ now. ⊤; }
+
+abbrev pub check_trie-covers {𝓁} : check_trie-covers-given {𝓁, _}
+check_trie-covers = record { loop-i = λ now. ⊤; }
+
+abbrev pub check_trie-run {𝓁} : check_trie-run-given {𝓁, _}
+check_trie-run = record {
+  loop-q = λ now. ⊤;
+  loop-a = λ now. ⊤;
+  loop-b = λ now. ⊤;
+  loop-c = λ now. ⊤;
+  loop-d = λ now. ⊤;
+}
+
+abbrev pub suggestions-select {𝓁} : suggestions-select-given {𝓁, _}
+suggestions-select = record {
+  loop-word = λ now. narrow now.words.now now.i now.byte ≡ now.kept ++ narrow now.word-iterator now.i now.byte;
+}
+
+abbrev pub suggestions-first {𝓁} : suggestions-first-given {𝓁, _}
+suggestions-first = record {
+  loop-j = λ now. (now.j ≤ now.count) × (now.j ≤ length now.words.now) × (now.out ≡ take now.j now.words.now);
+  loop-j-measure = λ now. now.count - now.j;
+}
+
+abbrev pub suggestions-suggest {𝓁} : suggestions-suggest-given {𝓁, _}
+suggestions-suggest = record {
+  loop-i = λ now. (now.answer ≡ rows now.words.now now.query.now now.i)
+      × (now.current ≡ matching now.words.now (take now.i now.query.now));
+}
+
+abbrev pub check_suggestions-before {𝓁} : check_suggestions-before-given {𝓁, _}
+check_suggestions-before = record { loop-i = λ now. now.i ≤ length now.b.now; }
+
+abbrev pub check_suggestions-check {𝓁} : check_suggestions-check-given {𝓁, _}
+check_suggestions-check = record {
+  loop-a = λ now. ⊤;
+  loop-b = λ now. now.position ≤ now.b;
+  loop-w = λ now. ⊤;
+  loop-i = λ now. ⊤;
+  loop-j = λ now. now.count ≤ now.j;
+  loop-k = λ now. now.rank ≤ now.k;
+}
+
+abbrev pub check_suggestions-run {𝓁} : check_suggestions-run-given {𝓁, _}
+check_suggestions-run = record {
+  loop-mask = λ now. ⊤;
+  loop-d = λ now. ⊤;
+  loop-n = λ now. ⊤;
+}

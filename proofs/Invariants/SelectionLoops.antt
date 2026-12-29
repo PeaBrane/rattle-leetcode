@@ -1,0 +1,42 @@
+from RattleGenerated.Prelude use ThisTarget
+mod SelectionLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, length, ◌-◌, ◌≤◌
+from Rattle.exercises.specs.Infinite use Skipped
+from Rattle.exercises.crate.given use
+    check_kth-check-given, check_kth-run-given, infinite-locate-given,
+    check_infinite-trace-given, check_infinite-run-given
+
+abbrev pub check_kth-check {𝓁} : check_kth-check-given {𝓁, _}
+check_kth-check = record {
+  loop-j = λ now. ⊤;
+  loop-i = λ now. (now.greater ≤ now.i) × (now.at_least ≤ now.i);
+}
+
+abbrev pub check_kth-run {𝓁} : check_kth-run-given {𝓁, _}
+check_kth-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. ⊤;
+  loop-j = λ now. ⊤;
+  loop-k = λ now. ⊤;
+  loop-rank = λ now. ⊤;
+}
+
+abbrev pub infinite-locate {𝓁} : infinite-locate-given {𝓁, _}
+infinite-locate = record {
+  loop-i = λ now. Skipped now.removed.now now.i;
+  loop-i-measure = λ now. length now.removed - now.i;
+}
+
+abbrev pub check_infinite-trace {𝓁} : check_infinite-trace-given {𝓁, _}
+check_infinite-trace = record {
+  loop-i = λ now. Skipped now.set.removed now.set.cursor;
+  loop-x = λ now. ⊤;
+  loop-j = λ now. ⊤;
+}
+
+abbrev pub check_infinite-run {𝓁} : check_infinite-run-given {𝓁, _}
+check_infinite-run = record {
+  loop-code = λ now. ⊤;
+  loop-i = λ now. Skipped now.set.removed now.set.cursor;
+}

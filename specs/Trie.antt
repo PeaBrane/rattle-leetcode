@@ -1,0 +1,62 @@
+from RattleGenerated.Prelude use
+    Bool, List, [], cond, eqb, false, refl, true, ℕ,
+    ◌+◌, ◌∷◌, ◌≡◌, ◌||◌
+from Rattle.core.specs.Traits.Cmp use list_eq
+from Rattle.core.specs.Sequences.Search use starts_with
+
+abbrev pub matches : List ℕ → List ℕ → Bool → Bool
+matches w q exact = cond exact (list_eq eqb q w) (starts_with eqb w q)
+
+pub data Trie : Type 0 where
+  empty : Trie
+  terminal : Trie → Trie
+  edge : ℕ → Trie → Trie → Trie
+
+abbrev pub size : Trie → ℕ
+size empty = 0
+size (terminal t) = size t + 1
+size (edge x down next) = size down + size next + 1
+
+-- An edge consumes a byte on descent. Its siblings still see the whole query.
+abbrev pub ask : Trie → List ℕ → Bool → Bool
+ask empty _ _ = false
+ask (terminal _) [] _ = true
+ask (terminal t) (x ∷ xs) b = ask t (x ∷ xs) b
+ask (edge k down next) [] b = cond b (ask next [] b) true
+ask (edge k down next) (x ∷ xs) b =
+  cond (eqb k x) (ask down xs b) (ask next (x ∷ xs) b)
+
+abbrev pub chain : List ℕ → Trie
+chain [] = terminal empty
+chain (x ∷ xs) = edge x (chain xs) empty
+
+abbrev pub put : Trie → List ℕ → Trie
+put empty w = chain w
+put (terminal t) [] = terminal t
+put (terminal t) (x ∷ xs) = terminal (put t (x ∷ xs))
+put (edge k down next) [] = terminal (edge k down next)
+put (edge k down next) (x ∷ xs) =
+  cond (eqb k x) (edge k (put down xs) next) (edge k down (put next (x ∷ xs)))
+
+-- The extensional contract quantifies over every query in both search modes.
+abbrev pub Added : Trie → Trie → List ℕ → Type 0
+Added old new w = (q : List ℕ) (exact : Bool) →
+    ask new q exact ≡ (ask old q exact || matches w q exact)
+
+pub singleton : (w q : List ℕ) (b : Bool) → ask (chain w) q b ≡ matches w q b
+singleton [] [] b = grind
+singleton [] (y ∷ ys) b = grind
+singleton (x ∷ xs) [] b = grind
+singleton (x ∷ xs) (y ∷ ys) b = grind (singleton xs ys b)
+
+pub added : (t : Trie) (w : List ℕ) → Added t (put t w) w
+added empty w q b = singleton w q b
+added (terminal t) [] [] b = refl
+added (terminal t) [] (y ∷ ys) b = grind
+added (terminal t) (x ∷ xs) [] b = refl
+added (terminal t) (x ∷ xs) (y ∷ ys) b = added t (x ∷ xs) (y ∷ ys) b
+added (edge k d n) [] [] b = grind
+added (edge k d n) [] (y ∷ ys) b = grind
+added (edge k d n) (x ∷ xs) [] b = grind (added n (x ∷ xs) [] b)
+added (edge k d n) (x ∷ xs) (y ∷ ys) b =
+  grind (added d xs ys b, added n (x ∷ xs) (y ∷ ys) b)

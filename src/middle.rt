@@ -1,0 +1,71 @@
+//! #2095. Count once, turn the first half around, then reattach it past the middle.
+use crate::reverse::Chain;
+use core::mem::replace;
+
+ghost { from Rattle.exercises.specs.Middle use Half, Removed };
+ghost { from std.List use reverse_aux };
+
+#[total]
+fn count(mut scan: &Chain) -> usize
+    requires { length scan.now ≤ 100000 }
+    ensures { result ≡ length scan.now }
+{
+    let mut n = 0;
+    'size: loop {
+        match scan {
+            Chain::End => return n,
+            Chain::Link(_, next) => {
+                n += 1;
+                scan = &**next;
+            }
+        }
+    }
+}
+
+// Keep the first half reversed. Its head and the head of the remaining
+// chain are neighbors in the input, ready for deletion or twin pairing.
+#[total]
+pub fn split_middle(mut head: Chain) -> (Chain, Chain)
+    requires { length head ≤ 100000 }
+    ensures halves { Half head result.0 result.1 }
+{
+    let n = count(&head);
+    let mut front = Chain::End;
+    for i in 0..n / 2 {
+        match head {
+            Chain::End => return (front, Chain::End),
+            Chain::Link(x, mut next) => {
+                head = replace(&mut *next, front);
+                front = Chain::Link(x, next);
+            }
+        }
+    }
+    (front, head)
+}
+
+#[total]
+pub fn onto(mut front: Chain, mut out: Chain) -> Chain
+    ensures order { result ≡ reverse_aux front out }
+{
+    'join: loop {
+        match front {
+            Chain::End => return out,
+            Chain::Link(x, mut next) => {
+                front = replace(&mut *next, out);
+                out = Chain::Link(x, next);
+            }
+        }
+    }
+}
+
+#[total]
+pub fn delete_middle(head: Chain) -> Chain
+    requires { length head ≤ 100000 }
+    ensures order { Removed head result }
+{
+    let (front, rest) = split_middle(head);
+    match rest {
+        Chain::End => front,
+        Chain::Link(_, next) => onto(front, *next),
+    }
+}

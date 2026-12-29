@@ -1,0 +1,19 @@
+from RattleGenerated.Prelude use
+    List, [], true, length, pos, ℕ, ℤ, ◌-◌, ◌<◌, ◌≤◌, ◌≤ℤ◌, ◌<ℤ◌
+from Rattle.exercises.specs.Tree use Tree
+from Rattle.exercises.specs.Right use at, row, tally
+
+abbrev pub score : Tree → ℕ → ℤ
+score t i = tally true (row t 0 i) (pos 0)
+
+-- The returned level is one-based. Only occupied rows compete.
+abbrev pub Wins : Tree → ℕ → Type 0
+Wins t k = (0 < k) × (0 < length (row t 0 (k - 1)))
+  × ((i : ℕ) → 0 < length (row t 0 i) → score t i ≤ℤ score t (k - 1))
+
+-- A zero-based winner in the processed prefix dominates every competitor.
+-- The strict inequality on earlier rows excludes a second, earlier winner.
+abbrev pub Best : List ℤ → ℕ → ℕ → Type 0
+Best xs n p = (p < n)
+  × ((j : ℕ) → j < n → at xs j ≤ℤ at xs p)
+  × ((j : ℕ) → j < p → at xs j <ℤ at xs p)

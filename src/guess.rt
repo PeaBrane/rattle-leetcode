@@ -1,0 +1,43 @@
+//! #374. Only the judge inspects the secret. Keep it inside [lo, hi].
+ghost { from Rattle.exercises.specs.Guess use LogBound };
+
+#[total]
+fn query(n: u32, pick: u32, candidate: u32, calls: &mut usize) -> i8
+    requires valid { (0 < candidate) × (candidate ≤ n) }
+    requires room { calls.old < n }
+    ensures charge { calls.new ≡ calls.old + 1 }
+    ensures lower { (result <ℤ pos 0) → pick < candidate }
+    ensures equal { (result ≡ pos 0) → pick ≡ candidate }
+    ensures higher { (pos 0 <ℤ result) → candidate < pick }
+{
+    *calls += 1;
+    if pick < candidate {
+        return -1;
+    }
+    if pick == candidate {
+        return 0;
+    }
+    1
+}
+
+#[total]
+pub fn guess_number(n: u32, pick: u32) -> (u32, usize)
+    requires { (0 < pick) × (pick ≤ n) }
+    ensures exact { result.0 ≡ pick }
+    ensures charged { 1 < n → 0 < result.1 }
+    ensures logarithmic { LogBound n result.1 }
+{
+    let mut lo = 1;
+    let mut hi = n;
+    let mut calls = 0;
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let answer = query(n, pick, mid, &mut calls);
+        if answer > 0 {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    (lo, calls)
+}

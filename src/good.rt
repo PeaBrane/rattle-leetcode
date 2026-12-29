@@ -1,0 +1,43 @@
+//! #1448. Each recursive call sees the largest strict ancestor.
+use crate::tree::Tree;
+ghost { from Rattle.exercises.specs.Tree use size };
+ghost { from Rattle.exercises.specs.Good use Count, Counts, Decision };
+
+#[total]
+fn classify(x: i32, high: i32) -> (i32, usize)
+    ensures decision { Decision x high result.0 result.1 }
+{
+    if x >= high { (x, 1) } else { (high, 0) }
+}
+
+#[total]
+fn visit(t: &Tree, high: i32) -> usize
+    requires fits { size t.now < 2 ^ 64 }
+    ensures count { Counts t.now high result }
+    ensures bound { result ≤ size t.now }
+{
+    match t {
+        Tree::Empty => 0,
+        Tree::Node(x, l, r) => {
+            let (next, here) = classify(*x, high);
+            let a = visit(l, next);
+            let b = visit(r, next);
+            a + b + here
+        }
+    }
+}
+
+#[total]
+pub fn good_nodes(t: &Tree) -> usize
+    requires fits { size t.now < 2 ^ 64 }
+    ensures count { Count [] t.now result }
+{
+    match t {
+        Tree::Empty => 0,
+        Tree::Node(x, l, r) => {
+            let a = visit(l, *x);
+            let b = visit(r, *x);
+            a + b + 1
+        }
+    }
+}

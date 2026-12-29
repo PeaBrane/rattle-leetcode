@@ -1,0 +1,47 @@
+// Exhaust every pair of three-bit outputs, measuring changes by long division.
+#[total]
+fn distance(mut x: u32, mut y: u32) -> u32
+    ensures { result ≤ 3 }
+{
+    let mut cost = 0;
+    for i in 0usize..3 {
+        if x % 2 != y % 2 {
+            cost += 1;
+        }
+        x /= 2;
+        y /= 2;
+    }
+    cost
+}
+
+#[total]
+fn best(a: u32, b: u32, c: u32) -> u32 {
+    let mut best = 7;
+    for x in 0..8 {
+        for y in 0..8 {
+            if (x | y) == c {
+                let cost = distance(a, x) + distance(b, y);
+                if cost < best {
+                    best = cost;
+                }
+            }
+        }
+    }
+    best
+}
+
+#[total]
+pub fn run() -> bool {
+    for a in 0..8 {
+        for b in 0..8 {
+            for c in 0..8 {
+                if crate::flips::min_flips(a, b, c) != best(a, b, c) {
+                    return false;
+                }
+            }
+        }
+    }
+    crate::flips::min_flips(u32::MAX, u32::MAX, 0) == 64
+        && crate::flips::min_flips(0, 0, u32::MAX) == 32
+        && crate::flips::min_flips(2147483648, 0, 2147483648) == 0
+}

@@ -1,0 +1,42 @@
+// Direct comparison checks ordered index pairs, without building keys.
+#[total]
+fn check(grid: &[u32], n: usize) -> bool
+    requires { length grid.now ≡ n * n }
+{
+    let mut expected = 0;
+    for i in 0..n {
+        for j in 0..n {
+            let mut same = true;
+            for k in 0..n {
+                if grid[i * n + k] != grid[k * n + j] {
+                    same = false;
+                }
+            }
+            if same {
+                expected += 1;
+            }
+        }
+    }
+    expected == crate::equal::equal_pairs(grid, n)
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 2, 16, 512];
+    for n in 0..4 {
+        for code in 0..powers[n] {
+            let mut rest = code;
+            let mut grid = [0u32; 9];
+            for k in 0..n * n {
+                grid[k] = (rest % 2) as u32 + 1;
+                rest /= 2;
+            }
+            if !check(&grid[..n * n], n) {
+                return false;
+            }
+        }
+    }
+    check(&[3, 2, 1, 1, 7, 6, 2, 7, 7], 3)
+        && check(&[3, 1, 2, 2, 1, 4, 4, 5, 2, 4, 2, 2, 2, 4, 2, 2], 4)
+        && crate::equal::equal_pairs(&[4294967295; 40000], 200) == 40000
+}

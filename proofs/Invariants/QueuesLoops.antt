@@ -1,0 +1,48 @@
+from RattleGenerated.Prelude use ThisTarget
+mod QueuesLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, length, ◌+◌, ◌*◌, ◌≤◌, ◌<◌, ◌≡◌
+from Rattle.exercises.crate.given use recent-record-given, check_recent-run-given
+from Rattle.exercises.specs.Recent use Expiring
+from Rattle.exercises.crate.given use senate-seats-given, senate-radiant_wins-given, check_senate-check-given, check_senate-run-given
+from Rattle.exercises.specs.Senate use Seating, Match
+
+abbrev pub recent-record {𝓁} : recent-record-given {𝓁, _}
+recent-record = record {
+  expire = λ now. Expiring now.args.q.old now.t now.q.old;
+  expire-measure = λ now. length now.q;
+}
+
+abbrev pub check_recent-run {𝓁} : check_recent-run-given {𝓁, _}
+check_recent-run = record {
+  loop-code = λ now. ⊤;
+  loop-i = λ now. (length now.times ≡ 6) × (now.t ≤ 1 + 3001 * now.i);
+  loop-j = λ now. (now.i < 6) × (length now.times ≡ 6) × (now.expected ≤ now.j);
+  loop-t = λ now. ⊤;
+}
+
+abbrev pub senate-seats {𝓁} : senate-seats-given {𝓁, _}
+senate-seats = record {
+  loop-i = λ now. Seating now.senate.now now.i now.r now.d;
+}
+
+abbrev pub senate-radiant_wins {𝓁} : senate-radiant_wins-given {𝓁, _}
+senate-radiant_wins = record {
+  ban = λ now. Match now.senate.now now.r now.d;
+  ban-measure = λ now. length now.r + length now.d;
+}
+
+abbrev pub check_senate-check {𝓁} : check_senate-check-given {𝓁, _}
+check_senate-check = record {
+  loop-round = λ now. length now.alive ≡ 9;
+  loop-i = λ now. length now.alive ≡ 9;
+  loop-offset = λ now. (length now.alive ≡ 9) × (now.i < length now.xs.now);
+}
+
+abbrev pub check_senate-run {𝓁} : check_senate-run-given {𝓁, _}
+check_senate-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. (0 < now.n) × (now.n ≤ 9);
+  loop-i = λ now. (0 < now.n) × (now.n ≤ 9) × (length now.xs ≡ 9);
+  loop-i-2 = λ now. length now.long ≡ now.i;
+}

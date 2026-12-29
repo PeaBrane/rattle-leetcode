@@ -1,0 +1,17 @@
+//! A box owns each child. The logical tree forgets allocation and keeps shape and values.
+use core::marker::Model;
+
+ghost { from Rattle.exercises.specs.Tree use Tree, empty, node };
+
+#[derive(Drop)]
+#[total]
+pub enum Tree {
+    Empty,
+    Node(i32, Box<Tree>, Box<Tree>),
+}
+
+impl Model for Tree {
+    ghost Value = { Tree };
+    ghost Empty = { empty };
+    ghost Node = { λ x l r. node x l r };
+}

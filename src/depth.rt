@@ -1,0 +1,28 @@
+//! #104. Count nodes on a longest root-to-leaf path.
+use crate::tree::Tree;
+ghost { from Rattle.exercises.specs.Tree use size };
+ghost { from Rattle.exercises.specs.Depth use height, Deepest };
+
+#[total]
+fn visit(t: &Tree) -> usize
+    requires fits { size t.now < 2 ^ 64 }
+    ensures computed_depth { result ≡ height t.now }
+    ensures bound { result ≤ size t.now }
+{
+    match t {
+        Tree::Empty => 0,
+        Tree::Node(_, l, r) => {
+            let a = visit(l);
+            let b = visit(r);
+            if a > b { a + 1 } else { b + 1 }
+        }
+    }
+}
+
+#[total]
+pub fn max_depth(t: &Tree) -> usize
+    requires fits { size t.now < 2 ^ 64 }
+    ensures optimum { Deepest t.now result }
+{
+    visit(t)
+}

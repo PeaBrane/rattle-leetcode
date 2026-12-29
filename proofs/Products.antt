@@ -1,0 +1,86 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Products ⦃this_target : ThisTarget⦄ where
+
+from native.List use get_elem?-eq-get_or, length-set
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use refl, ◌+◌, ◌≡◌
+from Rattle.exercises.specs.Gcd use euclid_step, euclid_done, accept_block, reject_block
+from Rattle.exercises.specs.Products use except, split_except, left_step, right_step, extend_prefixes, finish_one
+from native.List use length-append
+
+pub gcd-block_size-loop-b-preserved {𝓁} : needs.gcd-block_size-loop-b-preserved-goal {𝓁}
+gcd-block_size-loop-b-preserved k = grind (euclid_step k.loop-b.a k.loop-b.b)
+
+pub gcd-block_size-returns {𝓁} : needs.gcd-block_size-returns-goal {𝓁}
+gcd-block_size-returns k = euclid_done k.args.a k.args.b k.loop-b.a k.requires (grind)
+
+pub gcd-gcd_of_strings-returns-then-not-tiles-clause-greatest {𝓁}
+    : needs.gcd-gcd_of_strings-returns-then-not-tiles-clause-greatest-goal {𝓁}
+gcd-gcd_of_strings-returns-then-not-tiles-clause-greatest k =
+    let empty = reject_block k.args.xs.now k.args.ys.now k.block_size-g.result grind
+          (λ left right. k.tiles.ensures.no k.if-not-tiles.is (grind)) in
+    grind only (empty, k.index.ensures.value)
+
+pub gcd-gcd_of_strings-returns-then-not-tiles-2-clause-greatest {𝓁}
+    : needs.gcd-gcd_of_strings-returns-then-not-tiles-2-clause-greatest-goal {𝓁}
+gcd-gcd_of_strings-returns-then-not-tiles-2-clause-greatest k =
+    let empty = reject_block k.args.xs.now k.args.ys.now k.block_size-g.result grind
+          (λ left right. k.tiles-2.ensures.no k.if-not-tiles-2.is (grind)) in
+    grind only (empty, k.index-then-not-tiles.ensures.value)
+
+pub gcd-gcd_of_strings-returns-clause-greatest {𝓁}
+    : needs.gcd-gcd_of_strings-returns-clause-greatest-goal {𝓁}
+gcd-gcd_of_strings-returns-clause-greatest k =
+    let win = accept_block k.args.xs.now k.args.ys.now k.block_size-g.result grind
+          (grind (k.tiles.ensures.yes k.if-not-tiles.is))
+          (grind (k.tiles-2.ensures.yes k.if-not-tiles-2.is)) in
+    grind only (win, k.index-block.ensures.value)
+
+pub products-product_except_self-returns-else-checked_mul-clause-complete {𝓁}
+    : needs.products-product_except_self-returns-else-checked_mul-clause-complete-goal {𝓁}
+products-product_except_self-returns-else-checked_mul-clause-complete k bounds =
+    let i = k.loop-i.i in
+    let step = left_step k.args.xs.now i omega in
+    grind (get_elem?-eq-get_or, step, bounds.0 (i + 1) omega)
+
+pub products-product_except_self-loop-i-preserved {𝓁}
+    : needs.products-product_except_self-loop-i-preserved-goal {𝓁}
+products-product_except_self-loop-i-preserved k =
+    let l = k.loop-i in
+    let inv = l.invariant in
+    let xs = k.args.xs.now in
+    let added = extend_prefixes xs l.out l.i l.left inv.1 inv.2 inv.3 in
+    grind (added, left_step xs l.i omega, get_elem?-eq-get_or, length-append)
+
+pub products-product_except_self-returns-else-checked_mul-2-clause-complete {𝓁}
+    : needs.products-product_except_self-returns-else-checked_mul-2-clause-complete-goal {𝓁}
+products-product_except_self-returns-else-checked_mul-2-clause-complete k bounds =
+    let j = k.j.result in
+    let split = split_except k.args.xs.now j in
+    grind (get_elem?-eq-get_or, split, k.loop-j.invariant.3 j omega, bounds.2 j omega)
+
+pub products-product_except_self-returns-else-checked_mul-3-clause-complete {𝓁}
+    : needs.products-product_except_self-returns-else-checked_mul-3-clause-complete-goal {𝓁}
+products-product_except_self-returns-else-checked_mul-3-clause-complete k bounds =
+    let j = k.j.result in
+    let step = right_step k.args.xs.now j omega in
+    grind (get_elem?-eq-get_or, step, bounds.1 j omega)
+
+pub products-product_except_self-loop-j-preserved {𝓁}
+    : needs.products-product_except_self-loop-j-preserved-goal {𝓁}
+products-product_except_self-loop-j-preserved k =
+    let l = k.loop-j in
+    let inv = l.invariant in
+    let j = k.j.result in
+    let xs = k.args.xs.now in
+    let v = k.in-Some-checked_mul.field-0 in
+    let exact : v ≡ except xs j = grind (inv.3 j omega, get_elem?-eq-get_or, split_except xs j) in
+    let finished = finish_one xs l.out j v omega exact (grind) (grind) in
+    grind (finished, right_step xs j omega, get_elem?-eq-get_or, length-set)
+
+pub products-product_except_self-returns-clause-complete {𝓁}
+    : needs.products-product_except_self-returns-clause-complete-goal {𝓁}
+products-product_except_self-returns-clause-complete k bounds =
+    let l = k.loop-j in
+    (l.out, refl, (l.invariant.1, λ i lt. l.invariant.4 i omega lt))

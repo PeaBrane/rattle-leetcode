@@ -1,0 +1,124 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, true, false, List, [], ◌∷◌, ◌++◌, length, ltb, ℕ, ◌+◌, ◌*◌,
+    ◌<◌, ◌≤◌, ◌≡◌, ◌≢◌, ◌⊎◌, inl, inr
+from native.List use
+    get_or, get_or-append, get_or-append_right, length-append, drop
+from Rattle.exercises.specs.Timeline use Ordered, widen, stamp
+
+-- A timestamp is a seat number plus n times the round number. Initially
+-- the two schedules partition the original seats, in their input order.
+pub data Roster (xs : List Bool) : ℕ → List ℕ → List ℕ → Type 0 where
+  empty : Roster xs 0 [] []
+  seat_r : (i : ℕ) (r d : List ℕ) → Roster xs i r d → get_or xs i false ≡ true
+    → Roster xs (i + 1) (r ++ [ i ]) d
+  seat_d : (i : ℕ) (r d : List ℕ) → Roster xs i r d → get_or xs i false ≡ false
+    → Roster xs (i + 1) r (d ++ [ i ])
+
+-- Only the earliest live opponent is banned. A surviving senator may
+-- next act exactly one round later. There is no rule for a tied turn.
+pub data Turns (n : ℕ) : List ℕ → List ℕ → Bool → Type 0 where
+  radiant : (a : ℕ) (rs : List ℕ) → Turns n (a ∷ rs) [] true
+  dire : (b : ℕ) (ds : List ℕ) → Turns n [] (b ∷ ds) false
+  ban_d : (a b : ℕ) (rs ds : List ℕ) (w : Bool) → a < b
+    → Turns n (rs ++ [ a + n ]) ds w → Turns n (a ∷ rs) (b ∷ ds) w
+  ban_r : (a b : ℕ) (rs ds : List ℕ) (w : Bool) → b < a
+    → Turns n rs (ds ++ [ b + n ]) w → Turns n (a ∷ rs) (b ∷ ds) w
+
+abbrev pub Winner : List Bool → Bool → Type 0
+Winner xs w = (r d : List ℕ) × Roster xs (length xs) r d × Turns (length xs) r d w
+
+abbrev Apart : List ℕ → List ℕ → Type 0
+Apart r d = (i j : ℕ) → i < length r → j < length d → get_or r i 0 ≢ get_or d j 0
+
+abbrev pub Seating : List Bool → ℕ → List ℕ → List ℕ → Type 0
+Seating xs i r d = Roster xs i r d × (length r + length d ≡ i)
+    × Ordered 0 i r × Ordered 0 i d × Apart r d
+
+-- All live turns fit in one revolution starting at t. Each ban buys up
+-- to 10000 ticks of clock advance by removing one live senator.
+abbrev pub Match : List Bool → List ℕ → List ℕ → Type 0
+Match xs r d = (t : ℕ) × (0 < length r + length d)
+    × (t + 10000 * (length r + length d) ≤ 100000000)
+    × Ordered t (t + length xs) r × Ordered t (t + length xs) d × Apart r d
+    × ((w : Bool) → Turns (length xs) r d w → Winner xs w)
+
+before : (lo hi : ℕ) (xs : List ℕ) → Ordered lo hi xs →
+    (i : ℕ) → i < length xs → get_or xs i 0 < hi
+before lo hi [] order i pos = absurd omega
+before lo hi (x ∷ xs) order zero pos = order.1
+before lo hi (x ∷ xs) order (suc i) pos = before (x + 1) hi xs order.2 i omega
+
+flip : (r d : List ℕ) → Apart r d → Apart d r
+flip r d apart i j hi hj eq = apart j i hj hi (grind only eq)
+
+fresh : (r d : List ℕ) (lo t : ℕ) → Apart r d → Ordered lo t d → Apart (r ++ [ t ]) d
+fresh r d lo t apart order i j hi hj eq =
+  let cases : (i < length r) ⊎ (i ≡ length r) = grind only (hi, length-append) in
+  elim cases [
+    inl old ↦ apart i j old hj (grind only (get_or-append, old, eq))
+  | inr last ↦ absurd (grind only (last, eq, before lo t d order j hj,
+       get_or-append_right r [ t ] 0 (length r) omega))
+  ]
+
+pub seat : (xs : List Bool) (i : ℕ) (r d : List ℕ)
+    → Seating xs i r d → get_or xs i false ≡ true → Seating xs (i + 1) (r ++ [ i ]) d
+seat xs i r d s side =
+  (seat_r i r d s.0 side, grind only (s.1, length-append),
+   stamp 0 i r omega s.2, widen 0 (i + 1) 0 i d omega omega s.3,
+   fresh r d 0 i s.4 s.3)
+
+pub seat_other : (xs : List Bool) (i : ℕ) (r d : List ℕ)
+    → Seating xs i r d → get_or xs i false ≡ false → Seating xs (i + 1) r (d ++ [ i ])
+seat_other xs i r d s side =
+  (seat_d i r d s.0 side, grind only (s.1, length-append),
+   widen 0 (i + 1) 0 i r omega omega s.2, stamp 0 i d omega s.3,
+   flip _ _ (fresh d r 0 i (flip r d s.4) s.2))
+
+pub begin : (xs : List Bool) (r d : List ℕ)
+    → 0 < length xs → length xs ≤ 10000 → Seating xs (length xs) r d → Match xs r d
+begin xs r d pos size s =
+  (0, omega s.1, omega s.1, grind only (s.2), grind only (s.3), s.4, λ w turns. (r, d, s.0, turns))
+
+-- Both queues lose their head. The earlier one gains the first timestamp
+-- beyond the old revolution, so it cannot collide with any remaining turn.
+advance : (n t a b : ℕ) (r d : List ℕ)
+    → a < b → Ordered t (t + n) (a ∷ r) → Ordered t (t + n) (b ∷ d) → Apart (a ∷ r) (b ∷ d)
+    → Ordered (a + 1) (a + 1 + n) (r ++ [ a + n ])
+    × Ordered (a + 1) (a + 1 + n) d × Apart (r ++ [ a + n ]) d
+advance n t a b r d first ra db apart =
+  let rs = widen (a + 1) (a + n) (a + 1) (t + n) r omega (omega ra.0) ra.2 in
+  let ds = widen (a + 1) (a + n) (b + 1) (t + n) d omega (omega ra.0) db.2 in
+  let tails : Apart r d = λ i j hi hj. apart (suc i) (suc j) omega omega in
+  let next = stamp (a + 1) (a + n) r (omega (ra.0, ra.1)) rs in
+  (grind only next, widen _ _ _ _ d omega omega ds, fresh r d _ _ tails ds)
+
+pub moves_r : (xs : List Bool) (r d : List ℕ)
+    → length xs ≤ 10000 → Match xs r d → 0 < length r → 0 < length d
+    → get_or r 0 0 < get_or d 0 0
+    → Match xs (drop 1 r ++ [ get_or r 0 0 + length xs ]) (drop 1 d)
+moves_r xs [] d size game hr hd first = absurd omega
+moves_r xs (a ∷ r) [] size game hr hd first = absurd omega
+moves_r xs (a ∷ r) (b ∷ d) size game hr hd first =
+  let step = advance (length xs) game.0 a b r d first game.3 game.4 game.5 in
+  (a + 1, grind only length-append, grind only (game.2, game.3.1, size, length-append),
+   step.0, step.1, step.2, λ w turns. game.6 w (ban_d a b r d w first turns))
+
+pub moves_d : (xs : List Bool) (r d : List ℕ)
+    → length xs ≤ 10000 → Match xs r d → 0 < length r → 0 < length d
+    → get_or d 0 0 ≤ get_or r 0 0
+    → Match xs (drop 1 r) (drop 1 d ++ [ get_or d 0 0 + length xs ])
+moves_d xs [] d size game hr hd le = absurd omega
+moves_d xs (a ∷ r) [] size game hr hd le = absurd omega
+moves_d xs (a ∷ r) (b ∷ d) size game hr hd le =
+  let first : b < a = omega (game.5 0 0 hr hd) in
+  let step = advance (length xs) game.0 b a d r first game.4 game.3 (flip (a ∷ r) (b ∷ d) game.5) in
+  (b + 1, grind only length-append, grind only (game.2, game.4.1, size, length-append),
+   step.1, step.0, flip (d ++ [ b + length xs ]) r step.2, λ w turns. game.6 w (ban_r a b r d w first turns))
+
+pub decide : (xs : List Bool) (r d : List ℕ)
+    → Match xs r d → (0 < length r → length d ≤ 0) → Winner xs (ltb 0 (length r))
+decide xs [] [] game stop = absurd (omega game.1)
+decide xs [] (b ∷ d) game stop = game.6 false (dire b d)
+decide xs (a ∷ r) [] game stop = grind only (game.6 true (radiant a r))
+decide xs (a ∷ r) (b ∷ d) game stop = absurd (omega (stop omega))

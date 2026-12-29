@@ -1,0 +1,118 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Order ⦃this_target : ThisTarget⦄ where
+
+from RattleIntegers.Proofs.Integer use integers
+from native.List use get_elem?-eq-get_or
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use [], ◌∷◌, inl, inr, length, ◌+◌, ◌-◌
+from Rattle.exercises.specs.Arrows use original, fire, skip, finish, Progress
+from Rattle.exercises.specs.Guess use halve
+from Rattle.exercises.specs.Spells use fails, succeeds, suffix_count, append_count, original_counts
+
+pub arrows-find_min_arrow_shots-scan-requires {𝓁}
+    : needs.arrows-find_min_arrow_shots-scan-requires-goal {𝓁}
+arrows-find_min_arrow_shots-scan-requires known =
+  known.sort_unstable_by_key.ensures.sorts (λ x. x.1) (λ _ _ _ _ _ post. grind only post)
+
+pub arrows-find_min_arrow_shots-returns-clause-optimum {𝓁}
+    : needs.arrows-find_min_arrow_shots-returns-clause-optimum-goal {𝓁}
+arrows-find_min_arrow_shots-returns-clause-optimum known =
+  original known.args.xs.old known.borrow-sort_unstable_by_key.new known.scan.result
+    known.sort_unstable_by_key.ensures.moves known.scan.ensures.optimum
+
+pub arrows-scan-returns-clause-optimum {𝓁} : needs.arrows-scan-returns-clause-optimum-goal {𝓁}
+arrows-scan-returns-clause-optimum known =
+  let loop = known.loop-x in
+  finish known.args.xs.now loop.last loop.shots
+    (grind only (loop.invariant, known.next.ensures.value, known.in-None.is))
+
+pub arrows-scan-loop-x-preserved {𝓁} : needs.arrows-scan-loop-x-preserved-goal {𝓁}
+arrows-scan-loop-x-preserved known =
+  let all = known.args.xs.now in
+  let loop = known.loop-x in
+  let x = known.in-Some.field-0.now in
+  let xs = known.borrow-next.new in
+  let state : Progress all (x ∷ xs) loop.last loop.shots =
+        grind only (loop.invariant, known.next.ensures.value, known.in-Some.is) in
+  let checked = known.needs_shot.ensures in
+  elim known.if-needs_shot.branch [
+    inl way ↦
+      let step = fire all x xs loop.last loop.shots state (checked.fire way.if-needs_shot.is) in
+      grind only (step, way.last-is, way.shots-is, way.shots.is)
+  | inr way ↦
+      let step = skip all x xs loop.last loop.shots state
+          (λ need. grind only (way.if-needs_shot.is, checked.skip need)) in
+      grind only (step, way.last-is, way.shots-is)
+  ]
+
+pub arrows-find_min_arrow_shots-returns-clause-reordered {𝓁}
+    : needs.arrows-find_min_arrow_shots-returns-clause-reordered-goal {𝓁}
+arrows-find_min_arrow_shots-returns-clause-reordered known =
+  let sort = known.sort_unstable_by_key.ensures in
+  let sorted = sort.sorts (λ x. x.1) (λ _ _ _ _ _ post. grind only post) in
+  rw known.end-xs (sort.moves, sorted)
+
+pub guess-guess_number-loop-lo-preserved {𝓁}
+    : needs.guess-guess_number-loop-lo-preserved-goal {𝓁}
+guess-guess_number-loop-lo-preserved k =
+  let loop = k.loop-lo in
+  let step = halve k.args.n (loop.hi - loop.lo) loop.calls in
+  elim k.if-answer-gt0.branch [
+    inl way ↦
+      let budget = step (loop.hi - (k.mid.result + 1)) loop.invariant.4 omega omega in
+      grind (budget, integers)
+  | inr way ↦
+      let budget = step (k.mid.result - loop.lo) loop.invariant.4 omega omega in
+      grind (budget, integers)
+  ]
+
+pub spells-count_pairs-loop-lo-preserved {𝓁}
+    : needs.spells-count_pairs-loop-lo-preserved-goal {𝓁}
+spells-count_pairs-loop-lo-preserved k =
+  let ps = k.args.potions.now in
+  let s = k.args.spell in
+  let t = k.args.success in
+  let mid = k.mid.result in
+  let loop = k.loop-lo in
+  elim k.if-product-success.branch [
+    inl way ↦
+      let step = fails ps s t loop.lo loop.hi mid k.requires loop.invariant
+          (omega) (grind (get_elem?-eq-get_or)) in
+      grind only (way.lo-is, way.hi-is, way.lo.is, step)
+  | inr way ↦
+      let step = succeeds ps s t loop.lo loop.hi mid k.requires loop.invariant
+          (omega) (omega) (grind (get_elem?-eq-get_or)) in
+      grind only (way.lo-is, way.hi-is, step)
+  ]
+
+pub spells-count_pairs-returns-clause-count {𝓁}
+    : needs.spells-count_pairs-returns-clause-count-goal {𝓁}
+spells-count_pairs-returns-clause-count k =
+  let step = suffix_count k.args.potions.now k.args.spell k.args.success k.loop-lo.lo (grind) in
+  grind (step)
+
+pub spells-evaluate-loop-i-preserved {𝓁} : needs.spells-evaluate-loop-i-preserved-goal {𝓁}
+spells-evaluate-loop-i-preserved k =
+  let step = append_count k.args.spells.now k.args.potions.now k.loop-i.out
+      k.args.success k.loop-i.i k.count_pairs.result k.loop-i.invariant (grind (get_elem?-eq-get_or)) in
+  grind (step)
+
+pub spells-successful_pairs-evaluate-requires {𝓁}
+    : needs.spells-successful_pairs-evaluate-requires-goal {𝓁}
+spells-successful_pairs-evaluate-requires k =
+  k.sort_unstable_by_key.ensures.sorts (λ p. p) (λ _ _ _ _ _ post. grind only post)
+
+pub spells-successful_pairs-returns-clause-counts {𝓁}
+    : needs.spells-successful_pairs-returns-clause-counts-goal {𝓁}
+spells-successful_pairs-returns-clause-counts k =
+  original_counts k.args.spells.now k.args.potions.old k.borrow-sort_unstable_by_key.new
+    k.evaluate.result k.args.success (length k.args.spells.now)
+    k.sort_unstable_by_key.ensures.moves k.evaluate.ensures.counts
+
+pub spells-successful_pairs-returns-clause-reordered {𝓁}
+    : needs.spells-successful_pairs-returns-clause-reordered-goal {𝓁}
+spells-successful_pairs-returns-clause-reordered k =
+  let sort = k.sort_unstable_by_key.ensures in
+  let sorted = sort.sorts (λ p. p) (λ _ _ _ _ _ post. grind only post) in
+  rw k.end-potions (sort.moves, sorted)

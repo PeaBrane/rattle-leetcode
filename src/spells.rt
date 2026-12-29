@@ -1,0 +1,42 @@
+//! #2300. Sort once, then binary search for the successful suffix per spell.
+ghost { from Rattle.exercises.specs.Spells use Sorted, Reordered, Answers, count };
+
+#[total]
+pub fn successful_pairs(spells: &[u32], potions: &mut [u32], success: u64) -> Vec<usize>
+    ensures counts { Answers spells.now potions.old success (length spells.now) result }
+    ensures reordered { Reordered potions.old potions.new }
+{
+    potions.sort_unstable_by_key(|p: &u32| *p);
+    evaluate(spells, potions, success)
+}
+
+#[total]
+fn evaluate(spells: &[u32], potions: &[u32], success: u64) -> Vec<usize>
+    requires { Sorted potions.now }
+    ensures counts { Answers spells.now potions.now success (length spells.now) result }
+{
+    let mut out = Vec::new();
+    for i in 0..spells.len() {
+        out.push(count_pairs(spells[i], potions, success));
+    }
+    out
+}
+
+#[total]
+fn count_pairs(spell: u32, potions: &[u32], success: u64) -> usize
+    requires { Sorted potions.now }
+    ensures count { result ≡ count spell success potions.now }
+{
+    let mut lo = 0;
+    let mut hi = potions.len();
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let product = spell as u64 * potions[mid] as u64;
+        if product < success {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    potions.len() - lo
+}

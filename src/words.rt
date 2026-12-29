@@ -1,0 +1,37 @@
+//! #151. Scan right to left and copy each maximal non-space run forwards.
+ghost { from Rattle.exercises.specs.Words use reordered, keep, join };
+
+#[total]
+fn append_word(out: &mut Vec<u8>, word: &[u8])
+    ensures text { out.new ≡ join out.old (keep word.now []) }
+{
+    if word.len() == 0 {
+        return;
+    }
+    if out.len() != 0 {
+        out.push(32);
+    }
+    for &c in word {
+        out.push(c);
+    }
+}
+
+#[total]
+pub fn reverse_words(xs: &[u8]) -> Vec<u8>
+    ensures order { result ≡ reordered xs.now }
+{
+    let mut out = Vec::new();
+    let mut end = xs.len();
+    while end > 0 {
+        let mut i = end;
+        while i > 0 && xs[i - 1] != 32 {
+            i -= 1;
+        }
+        append_word(&mut out, &xs[i..end]);
+        if i == 0 {
+            break;
+        }
+        end = i - 1;
+    }
+    out
+}

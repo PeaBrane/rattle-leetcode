@@ -1,0 +1,25 @@
+//! #1926. In the flat row-major maze, mark the entrance 2 and open
+//! squares 1. An entrance never counts as an exit, even on the border.
+ghost { from Rattle.exercises.specs.Common use IsMinimum };
+ghost { from Rattle.exercises.specs.Maze use Escape };
+
+#[total]
+pub fn nearest_exit(grid: &[u8], cols: usize) -> Option<usize>
+    requires size { length grid.now ≤ 10000 }
+    requires width { (0 < cols) × (cols ≤ 100) }
+    ensures nearest { (s : ℕ) → result ≡ Some s → IsMinimum (Escape grid.now cols (length grid.now)) s }
+    ensures impossible { result ≡ None → (s : ℕ) → Escape grid.now cols (length grid.now) s → ⊥ }
+{
+    let label = crate::grid::distances(grid, cols);
+    // Keep the smallest positive exit label. Zero means none has been reached.
+    let mut best = 0;
+    let mut k = 0;
+    while k < grid.len() {
+        let border = k < cols || k + cols >= grid.len() || k % cols == 0 || k % cols + 1 == cols;
+        if border && grid[k] == 1 && label[k] > 0 && (best == 0 || label[k] < best) {
+            best = label[k];
+        }
+        k += 1;
+    }
+    if best == 0 { None } else { Some(best - 1) }
+}

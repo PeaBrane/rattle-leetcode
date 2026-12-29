@@ -1,0 +1,82 @@
+from RattleGenerated.Prelude use ℕ, ◌+◌, ◌≤◌, ◌≡◌, ◌/◌, ◌%◌, ◌^◌
+from Prim.Native.Nat use bit_or, bit_and, bit_xor, zero, suc
+from native.Bits use test_bit, test_bit_def, digit_laws, eq_of_test_bit-eq
+from std.Bool use Bool, cond, beq, not, ◌||◌, ◌&&◌
+from Rattle.core.specs.Numbers.Bits use count_ones
+from Rattle.exercises.specs.Common use IsMinimum
+
+-- A plan records two final words. An XOR counts the changed bits in each.
+abbrev pub Repair : ℕ → ℕ → ℕ → ℕ → Type 0
+Repair a b c cost = (x y : ℕ) × (bit_or x y ≡ c)
+  × (cost ≡ count_ones 32 (bit_xor a x) + count_ones 32 (bit_xor b y))
+
+abbrev pub Cheapest : ℕ → ℕ → ℕ → ℕ → Type 0
+Cheapest a b c = IsMinimum (Repair a b c)
+
+abbrev mismatch : ℕ → ℕ → ℕ → ℕ
+mismatch a b c = bit_xor (bit_or a b) c
+
+abbrev twice : ℕ → ℕ → ℕ → ℕ
+twice a b c = bit_and (bit_and a b) (mismatch a b c)
+
+-- Keep every allowed one. Turn on the second input when both were off.
+abbrev left : ℕ → ℕ → ℕ
+left a c = bit_and a c
+
+abbrev right : ℕ → ℕ → ℕ → ℕ
+right a b c = bit_or (bit_and b c) (bit_xor c (left a c))
+
+abbrev change : Bool → Bool → ℕ
+change x y = cond (not (beq x y)) 1 0
+
+abbrev price : Bool → Bool → Bool → ℕ
+price a b c = change (a || b) c + cond ((a && b) && not (beq (a || b) c)) 1 0
+
+local_bound : (a b x y : Bool) → price a b (x || y) ≤ change a x + change b y
+local_bound a b x y = grind_qf
+
+local_plan : (a b c : Bool) →
+    price a b c ≡ change a (a && c) + change b ((b && c) || not (beq c (a && c)))
+local_plan a b c = grind_qf
+
+abbrev digit : ℕ → ℕ → ℕ
+digit n w = n / 2 ^ w % 2
+
+read_digit : (n w : ℕ) → digit n w ≡ cond (test_bit n w) 1 0
+read_digit n w = grind only (test_bit_def n w)
+
+abbrev pub quote : ℕ → ℕ → ℕ → ℕ → ℕ
+quote a b c w = count_ones w (mismatch a b c) + count_ones w (twice a b c)
+
+abbrev cost : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+cost a b x y w = count_ones w (bit_xor a x) + count_ones w (bit_xor b y)
+
+quote_next : (a b c w : ℕ) → quote a b c (suc w)
+    ≡ quote a b c w + price (test_bit a w) (test_bit b w) (test_bit c w)
+quote_next a b c w =
+  grind only (read_digit (mismatch a b c) w, read_digit (twice a b c) w, digit_laws)
+
+cost_next : (a b x y w : ℕ) → cost a b x y (suc w)
+    ≡ cost a b x y w + (change (test_bit a w) (test_bit x w) + change (test_bit b w) (test_bit y w))
+cost_next a b x y w =
+  grind only (read_digit (bit_xor a x) w, read_digit (bit_xor b y) w, digit_laws)
+
+lower : (a b c x y w : ℕ) → bit_or x y ≡ c → quote a b c w ≤ cost a b x y w
+lower a b c x y zero ok = omega
+lower a b c x y (suc w) ok =
+  let h = local_bound (test_bit a w) (test_bit b w) (test_bit x w) (test_bit y w) in
+  grind only (ok, quote_next a b c w, cost_next a b x y w, lower a b c x y w ok, h, digit_laws)
+
+achieve : (a b c w : ℕ) → quote a b c w ≡ cost a b (left a c) (right a b c) w
+achieve a b c zero = omega
+achieve a b c (suc w) =
+  let h = local_plan (test_bit a w) (test_bit b w) (test_bit c w) in
+  grind only (quote_next a b c w, cost_next a b (left a c) (right a b c) w,
+    achieve a b c w, h, digit_laws)
+
+pub minimum : (a b c : ℕ) → Cheapest a b c (quote a b c 32)
+minimum a b c =
+  let legal : bit_or (left a c) (right a b c) ≡ c =
+        eq_of_test_bit-eq _ _ (λ i. grind only digit_laws) in
+  ((left a c, right a b c, legal, achieve a b c 32),
+   λ s plan. omega only (plan.3, lower a b c plan.0 plan.1 32 plan.2))

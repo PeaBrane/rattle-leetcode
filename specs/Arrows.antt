@@ -1,0 +1,114 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, length, pos, inl, inr, refl, ℕ, ℤ, ◌+◌, ◌<◌, ◌<ℤ◌, ◌≤◌, ◌≤ℤ◌, ◌≡◌, ◌⊎◌
+from Rattle.exercises.specs.Common use IsMinimum
+from Rattle.exercises.specs.Intervals use Interval, Ordered, least_finish, ordered_tail
+from Rattle.core.specs.Lemmas.Unsafe.Elements use still_member
+from RattleIntegers.Proofs.Integer use integers
+from std.List use Memᴰ, Permᴰ
+use std.List.Permᴰ
+use std.List.Memᴰ
+
+-- Before the first shot every nonempty closed interval needs covering.
+abbrev pub Need : ℤ → ℕ → Interval → Type 0
+Need t k x = (x.0 ≤ℤ x.1) × (0 < k → t <ℤ x.0)
+
+abbrev Hits : List ℤ → Interval → Type 0
+Hits ps x = (p : ℤ) × Memᴰ p ps × (x.0 ≤ℤ p) × (p ≤ℤ x.1)
+
+abbrev Plan : List Interval → ℤ → ℕ → ℕ → Type 0
+Plan xs t k n = (ps : List ℤ) × (length ps ≡ n)
+    × ((x : Interval) → Memᴰ x xs → Need t k x → Hits ps x)
+
+abbrev pub Optimum : List Interval → ℕ → Type 0
+Optimum xs = IsMinimum (Plan xs (pos 0) 0)
+
+abbrev pub Progress : List Interval → List Interval → ℤ → ℕ → Type 0
+Progress xs rest t k =
+    (k + length rest ≤ length xs) × Ordered rest
+  × ((n : ℕ) → IsMinimum (Plan rest t k) n → Optimum xs (k + n))
+
+pub original : (xs ys : List Interval) (r : ℕ) → Permᴰ xs ys → Optimum ys r → Optimum xs r
+original xs ys r moves best =
+  ((best.0.0, best.0.1, λ x member. best.0.2 x (still_member moves member)),
+   λ n plan. best.1 n (plan.0, plan.1, λ x member. plan.2 x (still_member (Permᴰ.symm moves) member)))
+
+-- Delete one occurrence of p, keeping every point strictly to its right.
+remove : (ps : List ℤ) (p : ℤ) → Memᴰ p ps →
+    (qs : List ℤ) × (length qs + 1 ≡ length ps)
+  × ((q : ℤ) → p <ℤ q → Memᴰ q ps → Memᴰ q qs)
+remove [] p member = absurd (Memᴰ.not-nil member)
+remove (a ∷ ps) p member =
+  elim (Memᴰ.cases_cons member) [
+    inl eq ↦ (ps, omega, λ q lt at.
+      elim (Memᴰ.cases_cons at) [
+        inl same ↦ absurd (grind only (same, eq, lt, integers))
+      | inr later ↦ later
+      ])
+  | inr more ↦
+      let rest = remove ps p more in
+      (a ∷ rest.0, omega rest.1, λ q lt at.
+        elim (Memᴰ.cases_cons at) [
+          inl same ↦ Memᴰ.head same
+        | inr later ↦ Memᴰ.tail (rest.2 q lt later)
+        ])
+  ]
+
+-- Every competing cover spends a point p ≤ x.end on x. None of the
+-- intervals still needed after the greedy shot can use that point.
+lower : (x : Interval) (xs : List Interval) (t : ℤ) (k n : ℕ)
+    → Need t k x → IsMinimum (Plan xs x.1 (k + 1)) n
+    → (m : ℕ) → Plan (x ∷ xs) t k m → n + 1 ≤ m
+lower x xs t k n need best m plan =
+  let shot = plan.2 x (Memᴰ.head refl) need in
+  let rest = remove plan.0 shot.0 shot.1 in
+  let retained : Plan xs x.1 (k + 1) (length rest.0) =
+    (rest.0, refl, λ y member still.
+      let after = still.1 (omega) in
+      let prev : Need t k y =
+          (still.0, λ pos. grind only (after, need.1 pos, need.0, integers)) in
+      let hit = plan.2 y (Memᴰ.tail member) prev in
+      (hit.0, rest.2 hit.0 (grind only (after, shot.3, hit.2, integers)) hit.1, hit.2, hit.3)) in
+  omega only (best.1 (length rest.0) retained, rest.1, plan.1)
+
+-- The new shot covers every interval starting by x.end, since x ends first.
+upper : (x : Interval) (xs : List Interval) (t : ℤ) (k n : ℕ)
+    → Ordered (x ∷ xs) → Plan xs x.1 (k + 1) n → Plan (x ∷ xs) t k (n + 1)
+upper x xs t k n order plan =
+  (x.1 ∷ plan.0, omega plan.1, λ y member need.
+    let cases : (y.0 ≤ℤ x.1) ⊎ (x.1 <ℤ y.0) = grind only integers in
+    elim cases [
+      inl before ↦ (x.1, Memᴰ.head refl, before, least_finish x xs order y member)
+    | inr after ↦
+        elim (Memᴰ.cases_cons member) [
+          inl same ↦ absurd (grind only (same, need.0, after, integers))
+        | inr later ↦
+            let hit = plan.2 y later (need.0, λ _. after) in
+            (hit.0, Memᴰ.tail hit.1, hit.2, hit.3)
+        ]
+    ])
+
+pub fire : (all : List Interval) (x : Interval) (xs : List Interval) (t : ℤ) (k : ℕ)
+    → Progress all (x ∷ xs) t k → Need t k x → Progress all xs x.1 (k + 1)
+fire all x xs t k state need =
+  (omega only state.0, ordered_tail x xs state.1, λ n best.
+    let win = state.2 (n + 1)
+        (upper x xs t k n state.1 best.0, lower x xs t k n need best) in
+    let same : (k + 1) + n ≡ k + (n + 1) = omega in
+    rw same win)
+
+pub skip : (all : List Interval) (x : Interval) (xs : List Interval) (t : ℤ) (k : ℕ)
+    → Progress all (x ∷ xs) t k → (Need t k x → ⊥) → Progress all xs t k
+skip all x xs t k state covered =
+  (omega only state.0, ordered_tail x xs state.1, λ n best.
+    state.2 n
+      ((best.0.0, best.0.1, λ y member need.
+        elim (Memᴰ.cases_cons member) [
+          inl same ↦ absurd (covered (rw (← same) need))
+        | inr later ↦ best.0.2 y later need
+        ]),
+       λ m other. best.1 m (other.0, other.1, λ y member. other.2 y (Memᴰ.tail member))))
+
+pub finish : (xs : List Interval) (t : ℤ) (k : ℕ) → Progress xs [] t k → Optimum xs k
+finish xs t k state =
+  let same : k ≡ k + 0 = omega in
+  rw same (state.2 0 (([], refl, λ y member. absurd (Memᴰ.not-nil member)), λ m other. omega))

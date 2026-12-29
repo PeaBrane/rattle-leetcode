@@ -1,0 +1,86 @@
+use crate::decode::decode_string;
+
+#[total]
+fn matches(source: &[u8], wanted: &[u8]) -> bool {
+    let actual = decode_string(source);
+    if actual.len() != wanted.len() {
+        return false;
+    }
+    for i in 0..wanted.len() {
+        if actual[i] != wanted[i] {
+            return false;
+        }
+    }
+    true
+}
+
+// Build an expression and its meaning together, without parsing digits or
+// using a stack. Each token is one of a, b, 1[a], 1[b], 2[a], 2[b].
+#[total]
+fn generated(mut code: usize, n: usize) -> bool {
+    let mut source = Vec::new();
+    let mut wanted = Vec::new();
+    for i in 0..n {
+        let token = code % 6;
+        code /= 6;
+        let letter = b'a' + (token % 2) as u8;
+        if token < 2 {
+            source.push(letter);
+        } else {
+            source.push(b'0' + (token / 2) as u8);
+            source.push(b'[');
+            source.push(letter);
+            source.push(b']');
+        }
+        wanted.push(letter);
+        if token >= 4 {
+            wanted.push(letter);
+        }
+    }
+    if !matches(&source, &wanted) {
+        return false;
+    }
+    let mut triple = Vec::new();
+    triple.extend_from_bytes(b"3[");
+    triple.extend_from_bytes(&source);
+    triple.push(b']');
+    let mut three = Vec::new();
+    for j in 0..3 {
+        three.extend_from_bytes(&wanted);
+    }
+    if !matches(&triple, &three) {
+        return false;
+    }
+    let mut nested = Vec::new();
+    nested.extend_from_bytes(b"z2[b");
+    nested.extend_from_bytes(&triple);
+    nested.extend_from_bytes(b"a]y");
+    let mut expected = Vec::new();
+    expected.push(b'z');
+    for k in 0..2 {
+        expected.push(b'b');
+        expected.extend_from_bytes(&three);
+        expected.push(b'a');
+    }
+    expected.push(b'y');
+    matches(&nested, &expected)
+}
+
+#[total]
+pub fn run() -> bool {
+    let words = [1usize, 6, 36, 216, 1296];
+    for n in 1..5 {
+        for code in 0..words[n] {
+            if !generated(code, n) {
+                return false;
+            }
+        }
+    }
+    let mut large = Vec::new();
+    for i in 0..25000 {
+        large.extend_from_bytes(b"abcd");
+    }
+    matches(b"10[ab]", b"abababababababababab")
+        && matches(b"300[a]", &[b'a'; 300])
+        && matches(b"100[250[abcd]]", &large)
+}

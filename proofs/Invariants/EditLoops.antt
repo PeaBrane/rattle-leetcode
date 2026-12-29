@@ -1,0 +1,42 @@
+from RattleGenerated.Prelude use ThisTarget
+mod EditLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use length, ⊤, ◌<◌, ◌≤◌, ◌≡◌, ◌+◌, ◌-◌
+from Rattle.exercises.crate.given use
+    edit-min_distance-given, check_edit-run-given, check_edit-check-given
+from Rattle.exercises.specs.Edit use Cell
+from Rattle.exercises.specs.Rows use Cells
+
+abbrev pub check_edit-check {𝓁} : check_edit-check-given {𝓁, _}
+check_edit-check = record {
+  loop-p = λ now. ⊤;
+  loop-q = λ now. ⊤;
+  loop-k = λ now. now.score ≤ 8 + now.k;
+}
+
+abbrev pub check_edit-run {𝓁} : check_edit-run-given {𝓁, _}
+check_edit-run = record {
+  loop-a = λ now. ⊤;
+  loop-b = λ now. ⊤;
+}
+
+abbrev pub edit-min_distance {𝓁} : edit-min_distance-given {𝓁, _}
+edit-min_distance = record {
+  loop-k = λ now. (length now.row ≡ now.k)
+      × Cells (Cell now.xs.now now.ys.now) now.row 0 0 now.k;
+  loop-i = λ now.
+    let xs = now.xs.now in
+    let ys = now.ys.now in
+    (now.i ≤ length xs) × (length now.row ≡ length ys)
+      × Cells (Cell xs ys) now.row now.i 0 (length ys)
+      × Cell xs ys now.i (length ys) now.left;
+  loop-i-measure = λ now. length now.xs - now.i;
+  loop-j = λ now.
+    let xs = now.xs.now in
+    let ys = now.ys.now in
+    (now.i < length xs) × (now.j ≤ length ys) × (length now.row ≡ length ys)
+      × Cells (Cell xs ys) now.row (now.i + 1) 0 now.j
+      × Cells (Cell xs ys) now.row now.i now.j (length ys)
+      × Cell xs ys (now.i + 1) now.j now.left × Cell xs ys now.i now.j now.diag;
+  loop-j-measure = λ now. length now.ys - now.j;
+}

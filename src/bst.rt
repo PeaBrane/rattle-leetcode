@@ -1,0 +1,22 @@
+//! #700. Borrow the entire matching subtree. Empty is the missing-child sentinel.
+use crate::tree::Tree;
+
+ghost { from Rattle.exercises.specs.Bst use Ordered, Search };
+
+#[total]
+pub fn search_bst(root: &Tree, key: i32) -> &Tree
+    ensures subtree { Ordered root.now → Search root.now key result.now }
+{
+    match root {
+        Tree::Empty => root,
+        Tree::Node(x, left, right) => {
+            if key < *x {
+                search_bst(left, key)
+            } else if *x < key {
+                search_bst(right, key)
+            } else {
+                root
+            }
+        }
+    }
+}

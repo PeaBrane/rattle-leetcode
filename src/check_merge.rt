@@ -1,0 +1,53 @@
+// Compute the source of each output position from its parity and the shorter length.
+#[total]
+fn check(xs: &[u8], ys: &[u8]) -> bool {
+    let out = crate::merge::merge_alternately(xs, ys);
+    let m = if xs.len() < ys.len() { xs.len() } else { ys.len() };
+    if out.len() != xs.len() + ys.len() {
+        return false;
+    }
+    for i in 0..out.len() {
+        let want = if i < 2 * m {
+            if i % 2 == 0 { xs[i / 2] } else { ys[i / 2] }
+        } else if xs.len() > ys.len() {
+            xs[i - m]
+        } else {
+            ys[i - m]
+        };
+        if out[i] != want {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+fn binary(code: usize) -> ([u8; 4], usize)
+    ensures { result.1 ≤ 4 }
+{
+    let mut bits = code;
+    let mut xs = [0u8; 4];
+    for i in 0..4 {
+        if bits == 1 {
+            return (xs, i);
+        }
+        xs[i] = (bits % 2) as u8;
+        bits /= 2;
+    }
+    (xs, 4)
+}
+
+#[total]
+pub fn run() -> bool {
+    for a in 1usize..32 {
+        for b in 1usize..32 {
+            let (x, m) = binary(a);
+            let (y, n) = binary(b);
+            if !check(&x[..m], &y[..n]) {
+                return false;
+            }
+        }
+    }
+    check(&[97, 98, 99], &[112, 113, 114, 115, 116])
+        && check(&[255, 0, 63, 128], &[32])
+}

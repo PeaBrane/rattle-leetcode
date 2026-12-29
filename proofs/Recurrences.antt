@@ -1,0 +1,35 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Recurrences ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use ◌+◌, ◌-◌
+from Rattle.exercises.specs.Paths use mirror, monotone, next_count
+from Rattle.exercises.specs.Tribonacci use advance, safe_sum
+from Rattle.exercises.specs.Tiling use shift
+
+pub paths-count-returns-then-value-gt2000000000-clause-paths {𝓁}
+    : needs.paths-count-returns-then-value-gt2000000000-clause-paths-goal {𝓁}
+paths-count-returns-then-value-gt2000000000-clause-paths k =
+  let a = k.args.span in
+  let i = k.loop-i.i in
+  let bound = monotone a (i + 1) k.args.steps (grind) in
+  grind (next_count a i, bound)
+
+pub paths-count-loop-i-preserved {𝓁} : needs.paths-count-loop-i-preserved-goal {𝓁}
+paths-count-loop-i-preserved k = grind (next_count k.args.span k.loop-i.i)
+
+pub paths-unique_paths-returns-clause-paths {𝓁} : needs.paths-unique_paths-returns-clause-paths-goal {𝓁}
+paths-unique_paths-returns-clause-paths k = grind (mirror (k.args.m - 1) (k.args.n - 1))
+
+pub tribonacci-tribonacci-loop-i-preserved {𝓁} : needs.tribonacci-tribonacci-loop-i-preserved-goal {𝓁}
+tribonacci-tribonacci-loop-i-preserved k =
+  let l = k.loop-i in
+  let step = advance l.i l.a l.b l.c l.invariant.1 l.invariant.2 in
+  let safe = safe_sum (l.i + 1) (grind) in
+  grind (step, safe)
+
+pub tiling-num_tilings-loop-i-preserved {𝓁} : needs.tiling-num_tilings-loop-i-preserved-goal {𝓁}
+tiling-num_tilings-loop-i-preserved k =
+  let l = k.loop-i in
+  let step = shift l.i l.a l.b l.c l.invariant.1 in
+  grind (step)

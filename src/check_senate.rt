@@ -1,0 +1,49 @@
+// Literal rounds on fixed seats. Scan cyclically for the next live opponent.
+#[total]
+fn check(xs: &[bool]) -> bool
+    requires { (0 < length xs.now) × (length xs.now ≤ 9) }
+{
+    let mut alive = [true; 9];
+    for round in 0..xs.len() {
+        for i in 0..xs.len() {
+            if alive[i] {
+                let mut found = false;
+                for offset in 1..xs.len() {
+                    let j = (i + offset) % xs.len();
+                    if alive[j] && xs[j] != xs[i] {
+                        alive[j] = false;
+                        found = true;
+                        break;
+                    }
+                }
+                if !found {
+                    return crate::senate::radiant_wins(xs) == xs[i];
+                }
+            }
+        }
+    }
+    false
+}
+
+#[total]
+pub fn run() -> bool {
+    let counts = [1usize, 2, 4, 8, 16, 32, 64, 128, 256, 512];
+    for n in 1..10 {
+        for code in 0usize..counts[n] {
+            let mut bits = code;
+            let mut xs = [false; 9];
+            for i in 0..n {
+                xs[i] = bits % 2 == 1;
+                bits /= 2;
+            }
+            if !check(&xs[..n]) {
+                return false;
+            }
+        }
+    }
+    let mut long = Vec::new();
+    for i in 0usize..10000 {
+        long.push(i % 2 == 0);
+    }
+    crate::senate::radiant_wins(&long)
+}

@@ -1,0 +1,48 @@
+use crate::check_tree::{sample, valid, build};
+use crate::tree::Tree;
+use crate::zigzag::longest_zig_zag;
+
+// Read an endpoint's low bits upwards until two successive directions agree.
+#[total]
+fn check(slots: &[i32; 16]) -> bool {
+    let mut expected = 0usize;
+    for i in 1..16 {
+        if slots[i] != 2 {
+            let mut cursor = i;
+            let mut prev = 2;
+            let mut steps = 0;
+            while cursor > 1 {
+                let dir = cursor % 2;
+                if prev == dir {
+                    break;
+                }
+                prev = dir;
+                steps += 1;
+                cursor /= 2;
+            }
+            if steps > expected {
+                expected = steps;
+            }
+        }
+    }
+    let tree = build(slots, 1);
+    longest_zig_zag(&tree) == expected
+}
+
+#[total]
+pub fn run() -> bool {
+    for code in 0..32768 {
+        let slots = sample(code, false);
+        if valid(&slots) && !check(&slots) {
+            return false;
+        }
+    }
+    // The best path in LLRLR starts one level below the root.
+    let end = Tree::Node(0, Box::new(Tree::Empty), Box::new(Tree::Empty));
+    let r = Tree::Node(0, Box::new(Tree::Empty), Box::new(end));
+    let lr = Tree::Node(0, Box::new(r), Box::new(Tree::Empty));
+    let rlr = Tree::Node(0, Box::new(Tree::Empty), Box::new(lr));
+    let lrlr = Tree::Node(0, Box::new(rlr), Box::new(Tree::Empty));
+    let root = Tree::Node(0, Box::new(lrlr), Box::new(Tree::Empty));
+    longest_zig_zag(&root) == 4
+}

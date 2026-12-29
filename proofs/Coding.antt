@@ -1,0 +1,72 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Coding ⦃this_target : ThisTarget⦄ where
+
+from native.List use get_elem?-eq-get_or
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use ◌+◌, ◌%◌, inl, inr, refl
+from Rattle.core.specs.Lemmas.Numbers.Decimal use last_digit
+from Rattle.exercises.specs.Compress use written, blank, group, input_run
+from std.List use append_assoc
+from native.List use take
+from Rattle.exercises.specs.Decode use decoded, copies_next
+from std.List use append-nil
+from native.List use length-eq-zero_iff
+
+pub compress-decimal-returns-clause-digits {𝓁} : needs.compress-decimal-returns-clause-digits-goal {𝓁}
+compress-decimal-returns-clause-digits known =
+  let step = known.if-n-ge10 in
+  let n = known.args.n in
+  let put = written step.xs step.j (48 + (n % 10)) (grind) in
+  elim step.branch [
+    inl more ↦ grind only (put, more, known.end-xs, last_digit n, append_assoc)
+  | inr one ↦ grind only (put, one, known.end-xs, last_digit n)
+  ]
+
+pub compress-emit-returns-then-count-gt1-clause-spelling {𝓁}
+    : needs.compress-emit-returns-then-count-gt1-clause-spelling-goal {𝓁}
+compress-emit-returns-then-count-gt1-clause-spelling known =
+  let a = known.args in
+  let first = written a.xs.old a.w a.x omega in
+  grind only (first, known.decimal.ensures.digits, known.end-xs, known.if-count-gt1.is, append_assoc)
+
+pub compress-emit-returns-clause-spelling {𝓁} : needs.compress-emit-returns-clause-spelling-goal {𝓁}
+compress-emit-returns-clause-spelling known =
+  let a = known.args in
+  grind (written a.xs.old a.w a.x omega)
+
+pub compress-compress-loop-i-init {𝓁} : needs.compress-compress-loop-i-init-goal {𝓁}
+compress-compress-loop-i-init known = (omega, omega, refl, λ k ge. refl, blank)
+
+pub compress-compress-loop-i-preserved {𝓁} : needs.compress-compress-loop-i-preserved-goal {𝓁}
+compress-compress-loop-i-preserved known =
+  let xs = known.args.xs.old in
+  let l = known.loop-i in
+  let h = l.invariant in
+  let j = known.end_of_run-j.result in
+  let r = input_run xs l.xs l.i j h.2 h.3 known.end_of_run-j.ensures.run in
+  let done = group l.i j (take l.w l.xs) h.4 r in
+  (omega, omega, omega, λ k ge. cc only (h.3 k omega, known.emit-w.ensures.tail k omega),
+   grind (done, h.3 l.i omega, get_elem?-eq-get_or))
+
+pub decode-repeat-loop-i-init {𝓁} : needs.decode-repeat-loop-i-init-goal {𝓁}
+decode-repeat-loop-i-init known = grind only (append-nil known.args.out)
+
+pub decode-repeat-loop-i-preserved {𝓁} : needs.decode-repeat-loop-i-preserved-goal {𝓁}
+decode-repeat-loop-i-preserved known =
+  grind (copies_next known.args.out known.args.part.now known.loop-i.i)
+
+pub decode-advance-returns-then-x-eq93-clause-step {𝓁}
+    : needs.decode-advance-returns-then-x-eq93-clause-step-goal {𝓁}
+decode-advance-returns-then-x-eq93-clause-step known tail =
+  let a = known.args in
+  let empty = length-eq-zero_iff a.stack in
+  elim known.after-match-pop.branch [
+    inl some ↦ grind (empty, get_elem?-eq-get_or a.stack (a.out, 0))
+  | inr none ↦ grind (empty, append-nil a.out)
+  ]
+
+pub decode-decode_string-returns-clause-expansion {𝓁}
+    : needs.decode-decode_string-returns-clause-expansion-goal {𝓁}
+decode-decode_string-returns-clause-expansion known text h =
+  grind (decoded known.args.encoded.now text h)

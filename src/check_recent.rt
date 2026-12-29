@@ -1,0 +1,43 @@
+use crate::recent::RecentCounter;
+
+// Independently count every prefix by rescanning the full timestamp history.
+#[total]
+pub fn run() -> bool {
+    for code in 0usize..1024 {
+        let mut counter = RecentCounter::new();
+        let mut times = [0u32; 6];
+        let mut t = 1u32;
+        let mut rest = code;
+        for i in 0usize..6 {
+            times[i] = t;
+            let mut expected = 0usize;
+            for j in 0usize..i + 1 {
+                if t as i64 - times[j] as i64 <= 3000 {
+                    expected += 1;
+                }
+            }
+            if counter.ping(t) != expected {
+                return false;
+            }
+            let step = rest % 4;
+            rest /= 4;
+            if step == 0 {
+                t += 1;
+            } else {
+                t += 2998 + step as u32;
+            }
+        }
+    }
+    // A dense stream fills the entire inclusive window and wraps the deque.
+    let mut dense = RecentCounter::new();
+    for t in 1usize..10001 {
+        let expected = if t < 3001 { t } else { 3001 };
+        if dense.ping(t as u32) != expected {
+            return false;
+        }
+    }
+    let mut counter = RecentCounter::new();
+    counter.ping(1) == 1 && counter.ping(100) == 2
+        && counter.ping(3001) == 3 && counter.ping(3002) == 3
+        && counter.ping(4294964295) == 1 && counter.ping(4294967295) == 2
+}

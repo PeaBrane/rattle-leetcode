@@ -1,0 +1,13 @@
+//! #215. Partition at the ascending index corresponding to one-based descending rank k.
+ghost { from Rattle.exercises.specs.Kth use Rank };
+
+#[total]
+pub fn find_kth_largest(xs: &mut [i32], k: usize) -> i32
+    requires { (0 < k) × (k ≤ length xs.old) }
+    ensures rank { Rank xs.old xs.new k result }
+{
+    // Equal keys may land on either side of the selected occurrence.
+    let index = xs.len() - k;
+    let parts = xs.select_nth_unstable(index);
+    *parts.1
+}

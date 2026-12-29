@@ -1,0 +1,49 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Chains ⦃this_target : ThisTarget⦄ where
+
+from RattleIntegers.Proofs.Integer use integers
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use inl, inr, length
+from Rattle.exercises.specs.Twin use align, step, advance
+from native.List use length-eq-zero_iff
+from Rattle.exercises.specs.Middle use remove_node, onto_order
+
+pub middle-delete_middle-returns-clause-order {𝓁} : needs.middle-delete_middle-returns-clause-order-goal {𝓁}
+middle-delete_middle-returns-clause-order k =
+  let front = k.split_middle-front.result.0 in
+  elim k.match-rest.branch [
+    inl way ↦ grind (length-eq-zero_iff)
+  | inr way ↦
+      let cut = remove_node k.args.head front way.in-Link.field-0 way.deref_move-next.result (grind) in
+      grind only (cut, way.value-is, way.onto.ensures)
+  ]
+
+pub odd_even-odd_even_list-returns-in-End-clause-order {𝓁}
+    : needs.odd_even-odd_even_list-returns-in-End-clause-order-goal {𝓁}
+odd_even-odd_even_list-returns-in-End-clause-order k = grind (onto_order k.pairs.odds k.reverse_list.result)
+
+pub odd_even-odd_even_list-returns-in-End-2-clause-order {𝓁}
+    : needs.odd_even-odd_even_list-returns-in-End-2-clause-order-goal {𝓁}
+odd_even-odd_even_list-returns-in-End-2-clause-order k = grind (onto_order)
+
+pub twin-pair_sum-twins-init {𝓁} : needs.twin-pair_sum-twins-init-goal {𝓁}
+twin-pair_sum-twins-init k =
+  let split = k.split_middle-left in
+  let h = split.ensures.halves in
+  (align k.args.head split.result.0 split.result.1 k.requires.size.2 h,
+   (omega h.0, λ i lo hi. absurd (omega h.0), inl (h.0, grind (integers))))
+
+pub twin-pair_sum-twins-preserved {𝓁} : needs.twin-pair_sum-twins-preserved-goal {𝓁}
+twin-pair_sum-twins-preserved k =
+  let xs = k.args.head in
+  let left = k.deref_move-next.result in
+  let right = k.deref_move-tail.result in
+  let pair = step xs k.in-Link.field-0 k.in-Link-right.field-0 left right
+       (grind only (k.twins.invariant.0, k.in-Link.is, k.in-Link-right.is,
+                    k.deref_move-next.ensures.value, k.deref_move-tail.ensures.value)) in
+  (pair.1,
+   advance xs (length left) k.twins.best k.larger-best.result
+     (grind only (k.twins.invariant.1, k.in-Link.is, k.deref_move-next.ensures.value))
+     (grind only (pair.0, k.larger-best.ensures))
+     (grind only (pair.0, k.ranges-x.x, k.ranges-y.y, integers)))

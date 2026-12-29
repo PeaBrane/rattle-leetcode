@@ -1,0 +1,96 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Reductions ⦃this_target : ThisTarget⦄ where
+
+from native.List use get_elem?-eq-get_or
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use [], ◌∷◌, ◌≡◌, inl, inr, length, ◌-◌
+from Rattle.exercises.specs.Reduction use Reduces, unchanged, step
+from Rattle.exercises.specs.Stars use Editing, Erasure, keep_byte, erase_pair, unmatched
+from Rattle.exercises.specs.Asteroids use
+    Drifting, at, push_rock, right_survives, both_vanish, left_survives
+from std.List use append-nil
+from Rattle.core.specs.Lemmas.Unsafe.Elements use is_nil
+
+pub stars-remove_stars-loop-x-init {𝓁} : needs.stars-remove_stars-loop-x-init-goal {𝓁}
+stars-remove_stars-loop-x-init known =
+  let xs = known.args.xs.now in
+  let start : Editing xs [] xs = (λ i h. absurd omega, unchanged) in
+  grind only (start, known.new-stack.ensures.value, known.into_iter.ensures.value)
+
+pub stars-remove_stars-loop-x-preserved {𝓁} : needs.stars-remove_stars-loop-x-preserved-goal {𝓁}
+stars-remove_stars-loop-x-preserved known =
+  let src = known.args.xs.now in
+  let s = known.loop-x.stack in
+  let x = known.in-Some.field-0.now in
+  let q = known.borrow-next.new in
+  let h : Editing src s (x ∷ q) = grind in
+  rw known.push.ensures.value (keep_byte src s q x h known.if-x-ne42.is)
+
+pub stars-remove_stars-loop-x-preserved-2 {𝓁} : needs.stars-remove_stars-loop-x-preserved-2-goal {𝓁}
+stars-remove_stars-loop-x-preserved-2 known =
+  let src = known.args.xs.now in
+  let s = known.loop-x.stack in
+  let q = known.borrow-next.new in
+  let h : Editing src s (42 ∷ q) = grind in
+  elim known.if-len-gt0.branch [
+    inl way ↦
+      let next = erase_pair src s q h (grind) in
+      grind only (next, way.stack-is, way.truncate.ensures.keeps, way.len-then-len-gt0.ensures.value)
+  | inr way ↦
+      let empty : s ≡ [] = is_nil s (grind) in
+      let before : Reduces Erasure src (42 ∷ q) = grind only (h.1, empty) in
+      let next : Editing src [] q = (λ i lt. absurd omega, step _ _ before (unmatched q)) in
+      grind only (empty, next, way.stack-is)
+  ]
+
+pub stars-remove_stars-prove {𝓁} : needs.stars-remove_stars-prove-goal {𝓁}
+stars-remove_stars-prove known = append-nil known.loop-x.stack
+
+pub asteroids-asteroid_collision-loop-x-init {𝓁} : needs.asteroids-asteroid_collision-loop-x-init-goal {𝓁}
+asteroids-asteroid_collision-loop-x-init known =
+  let xs = known.args.xs.now in
+  let start : Drifting xs [] xs = (λ i h. absurd omega, unchanged) in
+  grind only (start, known.new-stack.ensures.value, known.into_iter.ensures.value)
+
+pub asteroids-asteroid_collision-impact-preserved {𝓁}
+    : needs.asteroids-asteroid_collision-impact-preserved-goal {𝓁}
+asteroids-asteroid_collision-impact-preserved known =
+  let src = known.args.xs.now in
+  let s = known.impact.stack in
+  let x = known.in-Some.field-0.now in
+  let q = known.borrow-next.new in
+  let top : at s (length s - 1) ≡ known.element-value.value = grind (get_elem?-eq-get_or) in
+  let next = right_survives src s q x known.impact.invariant
+      (grind) (grind) known.if-x-ge0.is (grind) in
+  grind only (next, known.truncate.ensures.keeps, known.len-3.ensures.value)
+
+pub asteroids-asteroid_collision-loop-x-preserved {𝓁}
+    : needs.asteroids-asteroid_collision-loop-x-preserved-goal {𝓁}
+asteroids-asteroid_collision-loop-x-preserved known =
+  let src = known.args.xs.now in
+  let s = known.impact.stack in
+  let x = known.in-Some.field-0.now in
+  let q = known.borrow-next.new in
+  let h = known.impact.invariant in
+  elim known.after-impact.branch [
+    inl way ↦
+      let next = push_rock src s q x h (grind) in
+      grind only (next, way.stack-is, way.push.ensures.value)
+  | inr (inl way) ↦
+      let top : at s (length s - 1) ≡ way.element-value.value = grind (get_elem?-eq-get_or) in
+      let next = push_rock src s q x h (grind) in
+      grind only (next, way.stack-is, way.push-then-x-ge0.ensures.value)
+  | inr (inr (inl way)) ↦
+      let top : at s (length s - 1) ≡ way.element-value.value = grind (get_elem?-eq-get_or) in
+      let next = left_survives src s q x h (grind) (grind) way.if-x-ge0.is (grind) in
+      rw way.stack-is next
+  | inr (inr (inr way)) ↦
+      let top : at s (length s - 1) ≡ way.element-value.value = grind (get_elem?-eq-get_or) in
+      let next = both_vanish src s q x h (grind) (grind) way.if-x-ge0.is (grind) in
+      grind only (next, way.stack-is, way.truncate.ensures.keeps, way.len-3.ensures.value)
+  ]
+
+pub asteroids-asteroid_collision-prove {𝓁}
+    : needs.asteroids-asteroid_collision-prove-goal {𝓁}
+asteroids-asteroid_collision-prove known = append-nil known.loop-x.stack

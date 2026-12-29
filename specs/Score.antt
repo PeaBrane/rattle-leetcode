@@ -1,0 +1,319 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, inl, inr, refl, ℕ, length, min, max, ◌≡◌, ◌⊎◌, ◌<◌, ◌≤◌, ◌-◌, ◌+◌, ◌*◌
+from Prim.Native.Nat use suc
+from std.List use Memᴰ, Permᴰ, map
+use std.List.Memᴰ
+use std.List.Permᴰ
+from Rattle.core.specs.Traits.Cmp use IsSorted, nat_cmp
+from Rattle.core.specs.Sequences.Sort use IsAmong
+from Rattle.exercises.specs.Common use IsMaximum, choose_feasible
+from Rattle.exercises.specs.Priority use at_most, perm_length
+from native.Nat use mul-le-mul_right
+from native.List use length-map
+
+abbrev pub Item : Type 0
+Item = ℕ × ℕ
+
+-- No chosen indices are repeated. The empty minimum is the largest u32.
+abbrev pub Pick : List Item → ℕ → ℕ → ℕ → Type 0
+Pick [] n s b = (n ≡ 0) × (s ≡ 0) × (b ≡ 4294967295)
+Pick (x ∷ xs) n s b = Pick xs n s b ⊎
+    ((a : ℕ) × (t : ℕ) × (0 < n) × (s ≡ a + x.0) × (b ≡ min t x.1) × Pick xs (n - 1) a t)
+
+abbrev pub Score : List Item → ℕ → ℕ → Type 0
+Score xs k v = (s : ℕ) × (b : ℕ) × (v ≡ s * b) × Pick xs k s b
+
+abbrev pub Ordered : List Item → Type 0
+Ordered = IsSorted (λ x y. nat_cmp (4294967295 - x.1) (4294967295 - y.1))
+
+abbrev pub Sorted : List Item → List Item → Type 0
+Sorted xs ys = Permᴰ xs ys × Ordered ys
+
+abbrev pub Optimum : List Item → ℕ → ℕ → Type 0
+Optimum xs k best = IsMaximum (Score xs k) best
+
+swap_choices : (x y : Item) (xs : List Item) (n s b : ℕ)
+    → Pick (x ∷ y ∷ xs) n s b → Pick (y ∷ x ∷ xs) n s b
+swap_choices x y xs n s b p = elim p [
+  inl skip ↦ elim skip [
+    inl both ↦ inl (inl both)
+  | inr right ↦ inr (right.0, right.1, right.2, right.3, right.4, inl right.5)
+  ]
+ | inr take ↦ elim take.5 [
+    inl rest ↦ inl (inr (take.0, take.1, take.2, take.3, take.4, rest))
+  | inr both ↦ inr (both.0 + x.0, min both.1 x.1, take.2, omega only (both.3, take.3),
+      omega only (both.4, take.4), inr (both.0, both.1, both.2, refl, refl, both.5))
+  ]
+]
+
+move_pick : {xs ys : List Item} → Permᴰ xs ys → (n s b : ℕ) → Pick xs n s b → Pick ys n s b
+move_pick Permᴰ.nil n s b p = p
+move_pick (Permᴰ.cons eq rest) n s b p = elim p [
+  inl skip ↦ inl (move_pick rest n s b skip)
+ | inr take ↦ inr (take.0, take.1, take.2, grind only (eq, take.3), grind only (eq, take.4),
+    move_pick rest (n - 1) take.0 take.1 take.5)
+]
+move_pick (Permᴰ.swap {a = x} {b = y} {l = xs} down up) n s b p =
+  rw (← up, ← down) (swap_choices x y xs n s b p)
+move_pick (Permᴰ.trans first last) n s b p = move_pick last n s b (move_pick first n s b p)
+
+pub transport : {xs ys : List Item} → Permᴰ xs ys → (k v : ℕ) → Optimum xs k v → Optimum ys k v
+transport moves k v win =
+  let p = win.0 in
+  ((p.0, p.1, p.2, move_pick moves k p.0 p.1 p.3), λ s q.
+    win.1 s (q.0, q.1, q.2, move_pick (Permᴰ.symm moves) k q.0 q.1 q.3))
+
+-- A heap key represents a contribution, with the priority reversed.
+abbrev pub decode : ℕ → Item
+decode key = (4294967295 - key, 0)
+
+abbrev pub pool : List ℕ → List Item
+pool = map decode
+
+abbrev pub heap_sum : List Item → ℕ
+heap_sum [] = 0
+heap_sum (x ∷ xs) = heap_sum xs + x.0
+
+abbrev pub floor_value : List Item → ℕ → Type 0
+floor_value xs a = (x : Item) → Memᴰ x xs → a ≤ x.0
+
+abbrev pub Removed : List ℕ → List ℕ → ℕ → Type 0
+Removed h g a = Permᴰ (pool h) ((a, 0) ∷ pool g) × floor_value (pool g) a
+
+-- Every heap choice is real. Conversely, every relevant original choice
+-- can be matched with the same cardinality and no smaller a-sum.
+abbrev pub Tracks : List Item → List Item → ℕ → Type 0
+Tracks xs h k =
+    ((n s t : ℕ) → Pick h n s t → (b : ℕ) × Pick xs n s b)
+  × ((n s t : ℕ) → n < k → Pick xs n s t → (u : ℕ) × (b : ℕ) × (s ≤ u) × Pick h n u b)
+
+size : (xs : List Item) (n s b : ℕ) → Pick xs n s b → n ≤ length xs
+size [] n s b p = omega only p.0
+size (x ∷ xs) n s b p = elim p [
+  inl skip ↦ omega (size xs n s b skip)
+ | inr take ↦ omega (size xs (n - 1) take.0 take.1 take.5)
+]
+
+full : (xs : List Item) → (b : ℕ) × Pick xs (length xs) (heap_sum xs) b
+full [] = (4294967295, (refl, refl, refl))
+full (x ∷ xs) =
+  let p = full xs in
+  (min p.0 x.1, inr (heap_sum xs, p.0, omega, refl, refl, grind only p.1))
+
+full_sum : (xs : List Item) (n s b : ℕ) → n ≡ length xs → Pick xs n s b → s ≡ heap_sum xs
+full_sum [] n s b eq p = p.1
+full_sum (x ∷ xs) n s b eq p = elim p [
+  inl skip ↦ absurd (omega (size xs n s b skip))
+ | inr take ↦ omega (take.3, full_sum xs (n - 1) take.0 take.1 omega take.5)
+]
+
+pub sum_moves : {xs ys : List Item} → Permᴰ xs ys → heap_sum xs ≡ heap_sum ys
+sum_moves Permᴰ.nil = refl
+sum_moves (Permᴰ.cons eq rest) = grind only (eq, sum_moves rest)
+sum_moves (Permᴰ.swap e f) = grind only (e, f)
+sum_moves (Permᴰ.trans left right) = grind only (sum_moves left, sum_moves right)
+
+-- Any non-full subset can take one omitted item worth at least a.
+augment : (xs : List Item) (a n s b : ℕ) → floor_value xs a → n < length xs
+    → Pick xs n s b → (u : ℕ) × (t : ℕ) × (s + a ≤ u) × Pick xs (n + 1) u t
+augment [] a n s b low room p = absurd omega
+augment (x ∷ xs) a n s b low room p = elim p [
+  inl skip ↦ (s + x.0, min b x.1, omega (low x (Memᴰ.head refl)),
+    inr (s, b, omega, refl, refl, grind only skip))
+ | inr take ↦
+    let raised = augment xs a (n - 1) take.0 take.1 (λ y m. low y (Memᴰ.tail m))
+        (omega only (room, take.2)) take.5 in
+    (raised.0 + x.0, min raised.1 x.1, omega only (take.3, raised.2),
+      inr (raised.0, raised.1, omega, refl, refl, grind only (raised.3, take.2)))
+]
+
+dropped : (xs h : List Item) (a k : ℕ)
+    → Tracks xs ((a, 0) ∷ h) k → floor_value h a → length h + 1 ≡ k
+    → Tracks xs h k
+dropped xs h a k tracks low len =
+  (λ n s t p. tracks.0 n s t (inl p),
+   λ n s t lt p.
+     let better = tracks.1 n s t lt p in
+     elim better.3 [
+       inl skip ↦ (better.0, better.1, better.2, skip)
+     | inr take ↦
+         let raised = augment h a (n - 1) take.0 take.1 low
+             (omega only (lt, len, take.2)) take.5 in
+         (raised.0, raised.1, omega only (better.2, take.3, raised.2),
+           grind only (raised.3, take.2))
+     ])
+
+reorder : (xs h g : List Item) (k : ℕ) → Tracks xs h k → Permᴰ h g → Tracks xs g k
+reorder xs h g k tracks moves =
+  (λ n s t p. tracks.0 n s t (move_pick (Permᴰ.symm moves) n s t p),
+   λ n s t lt p.
+     let better = tracks.1 n s t lt p in
+     (better.0, better.1, better.2, move_pick moves n better.0 better.1 better.3))
+
+push : (xs h : List Item) (x : Item) (k : ℕ)
+    → Tracks xs h k → Tracks (x ∷ xs) ((x.0, 0) ∷ h) k
+push xs h x k tracks =
+  (λ n s t p. elim p [
+     inl skip ↦ let real = tracks.0 n s t skip in (real.0, inl real.1)
+   | inr take ↦
+       let real = tracks.0 (n - 1) take.0 take.1 take.5 in
+       (min real.0 x.1, inr (take.0, real.0, take.2, take.3, refl, real.1))
+   ],
+   λ n s t lt p. elim p [
+     inl skip ↦
+       let better = tracks.1 n s t lt skip in
+       (better.0, better.1, better.2, inl better.3)
+   | inr take ↦
+       let better = tracks.1 (n - 1) take.0 take.1 omega take.5 in
+       (better.0 + x.0, min better.1 0, omega only (better.2, take.3),
+          inr (better.0, better.1, take.2, refl, refl, better.3))
+   ])
+
+abbrev pub Above : List Item → ℕ → Type 0
+Above xs b = (x : Item) → Memᴰ x xs → b ≤ x.1
+
+min_ge : (xs : List Item) (b n s t : ℕ) → b ≤ 4294967295 → Above xs b
+    → Pick xs n s t → b ≤ t
+min_ge [] b n s t small above p = omega only (small, p.2)
+min_ge (x ∷ xs) b n s t small above p =
+  let behind : Above xs b = λ y m. above y (Memᴰ.tail m) in
+  elim p [
+    inl skip ↦ min_ge xs b n s t small behind skip
+  | inr take ↦ omega only (above x (Memᴰ.head refl), take.4,
+      min_ge xs b (n - 1) take.0 take.1 small behind take.5)
+  ]
+
+abbrev pub Best : List Item → ℕ → ℕ → Type 0
+Best xs k v =
+    (k ≤ length xs → Score xs k v)
+  × ((w : ℕ) → Score xs k w → w ≤ v)
+  × (length xs < k → v ≡ 0)
+
+-- Split a competing choice on whether it includes the new pair. If it
+-- does, sorted order fixes its minimum and only the previous sum matters.
+extend : (xs h : List Item) (x : Item) (k v : ℕ)
+    → x.1 ≤ 4294967295 → Above xs x.1 → Best xs k v
+    → Tracks xs h k → length h + 1 ≡ k
+    → Best (x ∷ xs) k (max v ((heap_sum h + x.0) * x.1))
+extend xs h x k v small above old tracks len =
+  let all = full h in
+  let real = tracks.0 _ _ _ all.1 in
+  let lower = min_ge xs x.1 _ _ _ small above real.1 in
+  let candidate = (heap_sum h + x.0) * x.1 in
+  let hit : Score (x ∷ xs) k candidate =
+        (heap_sum h + x.0, x.1, refl, inr (heap_sum h, real.0, omega, refl, omega,
+          grind only (real.1, len))) in
+  (λ enough.
+    let cases : (k ≤ length xs) ⊎ (length xs < k) = omega in
+    elim cases [
+      inl ok ↦
+        let p = old.0 ok in
+        choose_feasible (Score (x ∷ xs) k) v candidate (max v candidate)
+           (p.0, p.1, p.2, inl p.3) hit omega
+    | inr short ↦
+        let eq : max v candidate ≡ candidate = omega only (old.2 short) in
+        rw eq hit
+    ],
+   λ w p. elim p.3 [
+     inl skip ↦ omega only (old.1 w (p.0, p.1, p.2, skip))
+   | inr take ↦
+       let better = tracks.1 (k - 1) take.0 take.1 omega take.5 in
+       let eq = full_sum h (k - 1) better.0 better.1 omega better.3 in
+       let same : p.1 ≡ x.1 = omega only (take.4, min_ge xs x.1 _ _ _ small above take.5) in
+       let le : p.0 ≤ heap_sum h + x.0 = omega only (take.3, better.2, eq) in
+       grind only (p.2, same, mul-le-mul_right x.1 le)
+   ],
+   λ short. absurd (omega only (short, size (x ∷ xs) k _ _ hit.3)))
+
+-- The processed pairs are in reverse scan order. Tracks retains witnesses
+-- for shorter choices, while Best describes all completed choices of size k.
+abbrev pub State : List Item → List Item → ℕ → List ℕ → ℕ → ℕ → Type 0
+State all rest k keys sum v =
+    (0 < k) × (length keys < k) × (sum ≤ 4294967295 * length keys)
+  × (xs : List Item) × Permᴰ all (rest ++ xs) × Ordered rest
+  × ((x : Item) → Memᴰ x rest → x.1 ≤ 4294967295 → Above xs x.1)
+  × (length keys ≡ min (length xs) (k - 1))
+  × (sum ≡ heap_sum (pool keys)) × Tracks xs (pool keys) k × Best xs k v
+
+pub initial : (all : List Item) (k : ℕ) → 0 < k → Ordered all → State all all k [] 0 0
+initial all k pos ordered =
+  (pos, pos, omega, [], Permᴰ.symm (Permᴰ.append-nil all), ordered,
+   λ x m small y never. absurd (Memᴰ.not-nil never), omega, refl,
+   (λ n s t p. (t, p), λ n s t lt p. (s, t, omega, p)),
+   (λ enough. absurd omega, λ s p. absurd (omega only (pos, p.3.0)), λ short. refl))
+
+pub finish : (all : List Item) (k : ℕ) (keys : List ℕ) (sum v : ℕ)
+    → k ≤ length all → State all [] k keys sum v → Optimum all k v
+finish all k keys sum v enough st =
+  transport (Permᴰ.symm st.4) k v
+    (st.10.0 (omega only (enough, perm_length st.4)), st.10.1)
+
+location : {x : Item} {xs : List Item} → Memᴰ x xs → IsAmong xs x
+location (Memᴰ.head same) = (0, grind only same)
+location (Memᴰ.tail later) =
+  let found = location later in (suc found.0, found.1)
+
+tail_order : (x : Item) (rest xs : List Item)
+    → Ordered (x ∷ rest) → x.1 ≤ 4294967295
+    → ((y : Item) → Memᴰ y (x ∷ rest) → y.1 ≤ 4294967295 → Above xs y.1)
+    → ((y : Item) → Memᴰ y rest → y.1 ≤ 4294967295 → Above (x ∷ xs) y.1)
+tail_order x rest xs ordered small bound y m tiny z p = elim (Memᴰ.cases_cons p) [
+  inl eq ↦
+    let found = location m in
+    let key = at_most (4294967295 - x.1) (4294967295 - y.1) (ordered 0 (suc found.0) x y omega refl found.1) in
+    grind only (eq, small, key, tiny)
+ | inr later ↦ bound y (Memᴰ.tail m) tiny z later
+]
+
+sum_bound : (h : List ℕ) → heap_sum (pool h) ≤ 4294967295 * length h
+sum_bound [] = omega
+sum_bound (x ∷ h) = omega (sum_bound h)
+
+abbrev pub Inserted : List ℕ → List ℕ → ℕ → Type 0
+Inserted keys h a = Permᴰ ((a, 0) ∷ pool keys) (pool h) × (length h ≡ length keys + 1)
+
+pub advance : (all rest : List Item) (x : Item) (k : ℕ) (keys h : List ℕ) (sum v : ℕ)
+    → State all (x ∷ rest) k keys sum v → x.1 ≤ 4294967295 → Inserted keys h x.0
+    → length h < k → State all rest k h (sum + x.0) v
+advance all rest x k keys h sum v st small put short =
+  let xs = st.3 in
+  let len : length (x ∷ xs) < k = omega only (st.7, put.1, short) in
+  let value : sum + x.0 ≡ heap_sum (pool h) = omega only (st.8, sum_moves put.0) in
+  (st.0, short, omega only (value, sum_bound h), x ∷ xs,
+   Permᴰ.trans st.4 (Permᴰ.symm (Permᴰ.middle x rest xs)),
+   (λ i j y z lt a b. st.5 (suc i) (suc j) y z omega a b),
+   tail_order x rest xs st.5 small st.6, omega only (st.7, put.1, short), value,
+   reorder (x ∷ xs) _ _ k (push xs (pool keys) x k st.9) put.0,
+   (λ enough. absurd omega, λ w p. absurd (omega only (len, size (x ∷ xs) k p.0 p.1 p.3)),
+      λ still. st.10.2 (omega only len)))
+
+pub complete : (all rest : List Item) (x : Item) (k : ℕ) (keys h g : List ℕ) (sum v a : ℕ)
+    → State all (x ∷ rest) k keys sum v → x.1 ≤ 4294967295 → Inserted keys h x.0
+    → length h ≡ k → Removed h g a
+    → State all rest k g (sum + x.0 - a) (max v ((sum + x.0) * x.1))
+complete all rest x k keys h g sum v a st small put enough gone =
+  let xs = st.3 in
+  let moves = Permᴰ.trans put.0 gone.0 in
+  let len = perm_length moves in
+  let lens : length g + 1 ≡ k = omega only (len, length-map g decode, length-map keys decode, enough, put.1) in
+  let value : sum + x.0 - a ≡ heap_sum (pool g) = omega only (st.8, sum_moves moves) in
+  let pool_len : length (pool keys) + 1 ≡ k = omega only (put.1, enough, length-map keys decode) in
+  let best = extend xs (pool keys) x k v small (st.6 x (Memᴰ.head refl) small) st.10 st.9 pool_len in
+  (st.0, omega only lens, omega only (value, sum_bound g), x ∷ xs,
+   Permᴰ.trans st.4 (Permᴰ.symm (Permᴰ.middle x rest xs)),
+   (λ i j y z lt a b. st.5 (suc i) (suc j) y z omega a b),
+   tail_order x rest xs st.5 small st.6, omega only (st.7, put.1, enough, lens), value,
+   dropped (x ∷ xs) (pool g) a k (reorder (x ∷ xs) ((x.0, 0) ∷ pool keys) ((a, 0) ∷ pool g) k (push xs (pool keys) x k st.9) moves)
+     gone.1 (omega only (lens, length-map g decode)), rw st.8 best)
+
+pub drop_bound : (h g : List ℕ) (a : ℕ)
+    → Removed h g a → a ≤ heap_sum (pool h)
+drop_bound h g a gone = omega only (sum_moves gone.0)
+
+pub lower_pool : (g : List ℕ) (a : ℕ) → ((y : ℕ) → Memᴰ y g → y ≤ a)
+    → floor_value (pool g) (4294967295 - a)
+lower_pool [] a greatest x m = absurd (Memᴰ.not-nil m)
+lower_pool (y ∷ ys) a greatest x m = elim (Memᴰ.cases_cons m) [
+  inl eq ↦ grind only (eq, greatest y (Memᴰ.head refl))
+ | inr later ↦ lower_pool ys a (λ z p. greatest z (Memᴰ.tail p)) x later
+]

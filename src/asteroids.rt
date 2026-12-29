@@ -1,0 +1,35 @@
+//! #735. Compare opposing sizes by their sum, which fits even for i32::MIN.
+ghost { from Rattle.exercises.specs.Reduction use Reduces };
+ghost { from Rattle.exercises.specs.Asteroids use Collision, Stable };
+
+#[total]
+pub fn asteroid_collision(xs: &[i32]) -> Vec<i32>
+    ensures reachable { Reduces Collision xs.now result }
+    ensures complete { Stable result }
+{
+    let mut stack: Vec<i32> = Vec::new();
+    for &x in xs {
+        'impact: loop {
+            if stack.len() == 0 {
+                stack.push(x);
+                break;
+            }
+            let top = stack[stack.len() - 1];
+            if top <= 0 || x >= 0 {
+                stack.push(x);
+                break;
+            }
+            let sum = top + x;
+            if sum > 0 {
+                break;
+            }
+            stack.truncate(stack.len() - 1);
+            if sum == 0 {
+                break;
+            }
+        }
+    }
+    // The unread suffix of the reduction is now empty.
+    prove! { stack ++ [] ≡ stack };
+    stack
+}

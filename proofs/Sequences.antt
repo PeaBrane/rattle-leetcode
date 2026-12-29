@@ -5,7 +5,8 @@ from native.List use get_or, get_elem?-eq-get_or
 use Rattle.exercises.crate.needs as needs
 from RattleGenerated.Prelude use inl, inr, length, ◌+◌
 from Rattle.exercises.specs.Subseq use start_greedy, take_match, skip_byte, extend_chain, chain_length
-from Rattle.exercises.specs.Lcs use Lcs, match_cell, skip_cell, move_boundary, add_zero, empty_left, empty_right
+from Rattle.exercises.specs.Lcs use Lcs, match_cell, skip_cell, empty_left, empty_right
+from Rattle.exercises.specs.Rows use push_cell, move_boundary
 from native.List use length-append
 
 pub subseq-is_subsequence-loop-j-init {𝓁} : needs.subseq-is_subsequence-loop-j-init-goal {𝓁}
@@ -39,7 +40,9 @@ pub lcs-longest_common_subsequence-loop-k-preserved {𝓁}
     : needs.lcs-longest_common_subsequence-loop-k-preserved-goal {𝓁}
 lcs-longest_common_subsequence-loop-k-preserved known =
   let it = known.loop-k in
-  let next = add_zero known.args.xs.now known.args.ys.now it.row it.k it.invariant.0 it.invariant.1 in
+  let xs = known.args.xs.now in
+  let ys = known.args.ys.now in
+  let next = push_cell (Lcs xs ys) it.row it.k 0 it.invariant.0 it.invariant.1 (empty_left xs ys (it.k + 1)) in
   grind (next, length-append)
 
 pub lcs-longest_common_subsequence-loop-i-init {𝓁}
@@ -76,6 +79,6 @@ lcs-longest_common_subsequence-loop-j-preserved known =
       let skip = skip_cell xs ys i j it.left u h.5 above (grind (get_elem?-eq-get_or)) in
       grind only (skip, way.left-is, way.if-above-left.branch)
   ] in
-  let next = move_boundary xs ys it.row i j v (grind) h.3 h.4 cell in
+  let next = move_boundary (Lcs xs ys) it.row i j (length ys) v (grind) h.3 h.4 cell in
   let bound = chain_length xs ys i (j + 1) u above.0 in
   grind (next, cell, above, bound)

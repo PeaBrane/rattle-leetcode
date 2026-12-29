@@ -1,0 +1,51 @@
+use crate::span::StockSpanner;
+
+// Walk backward through the raw input on every call.
+#[total]
+fn check(xs: &[u32]) -> bool
+    requires { length xs.now ≤ 4294967296 }
+{
+    let mut book = StockSpanner::new();
+    for i in 0..xs.len() {
+        let got = book.next(xs[i]);
+        let mut expected = 1;
+        while expected <= i {
+            if xs[i - expected] > xs[i] {
+                break;
+            }
+            expected += 1;
+        }
+        if got != expected {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 3, 9, 27, 81, 243, 729, 2187];
+    for n in 0..8 {
+        for code in 0..powers[n] {
+            let mut xs = [0u32; 7];
+            let mut rest = code;
+            for k in 0..n {
+                xs[k] = (rest % 3) as u32;
+                rest /= 3;
+            }
+            if !check(&xs[..n]) {
+                return false;
+            }
+        }
+    }
+    // Fill the stack, then remove all 9,999 candidates with one equal high.
+    let mut long = [0u32; 10000];
+    for d in 0..9999 {
+        long[d] = (10000 - d) as u32;
+    }
+    long[9999] = 10000;
+    check(&long)
+        && check(&[9, 3, 6, 6, 2, 7, 1, 9])
+        && check(&[4294967295, 0, 4294967295, 4294967295])
+        && check(&[100000, 99999, 300, 299, 2, 1, 99999, 100000])
+}

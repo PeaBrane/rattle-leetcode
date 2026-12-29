@@ -13,7 +13,53 @@ pub mod Costs
 pub mod Sequences
 pub mod Rooms
 pub mod Intervals
+pub mod Tree
+pub mod Selection
+pub mod Bits
+pub mod Reductions
+pub mod Words
+pub mod Division
+pub mod Spans
+pub mod Recurrences
+pub mod Products
+pub mod Chains
+pub mod Trie
+pub mod Queues
+pub mod Coding
+pub mod Paths
+pub mod Levels
+pub mod Edit
+pub mod Arrays
+pub mod Components
+pub mod Order
+pub mod Ranking
+pub mod Enumeration
+pub mod Counts
+pub mod Span
 
+pub from Rattle.exercises.crate.proofs.Tree use *
+pub from Rattle.exercises.crate.proofs.Selection use *
+pub from Rattle.exercises.crate.proofs.Bits use *
+pub from Rattle.exercises.crate.proofs.Reductions use *
+pub from Rattle.exercises.crate.proofs.Words use *
+pub from Rattle.exercises.crate.proofs.Division use *
+pub from Rattle.exercises.crate.proofs.Spans use *
+pub from Rattle.exercises.crate.proofs.Recurrences use *
+pub from Rattle.exercises.crate.proofs.Products use *
+pub from Rattle.exercises.crate.proofs.Chains use *
+pub from Rattle.exercises.crate.proofs.Trie use *
+pub from Rattle.exercises.crate.proofs.Queues use *
+pub from Rattle.exercises.crate.proofs.Coding use *
+pub from Rattle.exercises.crate.proofs.Paths use *
+pub from Rattle.exercises.crate.proofs.Levels use *
+pub from Rattle.exercises.crate.proofs.Edit use *
+pub from Rattle.exercises.crate.proofs.Arrays use *
+pub from Rattle.exercises.crate.proofs.Components use *
+pub from Rattle.exercises.crate.proofs.Order use *
+pub from Rattle.exercises.crate.proofs.Ranking use *
+pub from Rattle.exercises.crate.proofs.Enumeration use *
+pub from Rattle.exercises.crate.proofs.Counts use *
+pub from Rattle.exercises.crate.proofs.Span use *
 from Rattle.exercises.crate.proofs.Move use rank_next, pay, empty_path, append_store, lower_bound
 from Rattle.exercises.crate.proofs.Container use drop_left, drop_right
 pub from Rattle.exercises.crate.proofs.Rob use *

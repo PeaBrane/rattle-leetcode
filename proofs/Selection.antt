@@ -1,0 +1,40 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Selection ⦃this_target : ThisTarget⦄ where
+
+from native.List use get_elem?-eq-get_or, get_or-set_same, get_or-set-ne, length-set
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use inl, inr
+from native.List use get_or-eq_default, get_or-append, get_or-append_right, length-append
+
+pub infinite-locate-returns-clause-first {𝓁} : needs.infinite-locate-returns-clause-first-goal {𝓁}
+infinite-locate-returns-clause-first k =
+  let it = k.loop-i in
+  ((omega, elim k.after-loop-i.branch [
+      inl way ↦ grind (get_elem?-eq-get_or)
+    | inr way ↦ grind (get_or-eq_default)
+    ]), it.invariant.1)
+
+pub infinite-impl-SmallestInfiniteSet-pop_smallest-returns-clause-pop {𝓁}
+    : needs.infinite-impl-SmallestInfiniteSet-pop_smallest-returns-clause-pop-goal {𝓁}
+infinite-impl-SmallestInfiniteSet-pop_smallest-returns-clause-pop k =
+  elim k.if-i-len.branch [
+    inl way ↦ grind (get_or-append, get_or-append_right, length-append, get_or-eq_default)
+  | inr way ↦ grind (get_or-set_same, get_or-set-ne)
+  ]
+
+pub infinite-impl-SmallestInfiniteSet-pop_smallest-returns-clause-ready {𝓁}
+    : needs.infinite-impl-SmallestInfiniteSet-pop_smallest-returns-clause-ready-goal {𝓁}
+infinite-impl-SmallestInfiniteSet-pop_smallest-returns-clause-ready k =
+  elim k.if-i-len.branch [
+    inl way ↦ grind (get_or-append, get_or-append_right, length-append, get_or-eq_default)
+  | inr way ↦ grind (get_or-set_same, get_or-set-ne, length-set)
+  ]
+
+pub infinite-impl-SmallestInfiniteSet-add_back-returns-clause-add {𝓁}
+    : needs.infinite-impl-SmallestInfiniteSet-add_back-returns-clause-add-goal {𝓁}
+infinite-impl-SmallestInfiniteSet-add_back-returns-clause-add k =
+  elim k.if-x-len.branch [
+    inl way ↦ grind (get_or-set_same, get_or-set-ne)
+  | inr way ↦ grind (get_or-eq_default)
+  ]

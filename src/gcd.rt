@@ -1,0 +1,47 @@
+//! #1071. Only the numeric GCD can be the greatest positive block length.
+ghost { from Rattle.exercises.specs.Gcd use Number, Matches, Answer };
+
+#[total]
+fn block_size(mut a: usize, mut b: usize) -> usize
+    requires { 0 < a }
+    ensures { Number a b result }
+{
+    while b > 0 {
+        let r = a % b;
+        a = b;
+        b = r;
+    }
+    a
+}
+
+#[total]
+fn tiles(xs: &[u8], block: &[u8]) -> bool
+    requires { 0 < length block.now }
+    ensures yes { result ≡ true → Matches xs.now block.now (length xs.now) }
+    ensures no { result ≡ false → Matches xs.now block.now (length xs.now) → ⊥ }
+{
+    let mut i = 0;
+    while i < xs.len() {
+        if xs[i] != block[i % block.len()] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+#[total]
+pub fn gcd_of_strings<'a>(xs: &'a [u8], ys: &[u8]) -> &'a [u8]
+    requires { (0 < length xs.now) × (0 < length ys.now) }
+    ensures greatest { Answer xs.now ys.now result.now }
+{
+    let g = block_size(xs.len(), ys.len());
+    let block = &xs[..g];
+    if !tiles(xs, block) {
+        return &xs[..0];
+    }
+    if !tiles(ys, block) {
+        return &xs[..0];
+    }
+    block
+}

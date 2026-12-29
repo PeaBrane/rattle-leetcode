@@ -1,0 +1,96 @@
+//! #2462. Store the exposed workers in one priority queue. Original indices
+//! break ties even after earlier hires change the workers' positions.
+use std::collections::BinaryHeap;
+
+ghost { from Rattle.exercises.specs.Hire use Charged, Valid, Added, Picked, Filled, Refilled, ticket };
+ghost { from Rattle.exercises.specs.Priority use Out };
+
+#[total]
+fn priority(price: u32, i: usize) -> u64
+    requires { i ≤ 4294967295 }
+    ensures { result ≡ ticket price i }
+{
+    (u32::MAX - price) as u64 * 4294967296 + (4294967295 - i as u64)
+}
+
+#[total]
+fn add(heap: &mut BinaryHeap<u64>, xs: &[u32], i: usize)
+    requires valid { Valid xs.now heap.old }
+    requires bounds { (i < length xs.now) × (length xs.now ≤ 4294967295) }
+    ensures added { Added xs.now heap.old heap.new i }
+{
+    let key = priority(xs[i], i);
+    heap.push(key);
+}
+
+#[total]
+fn take(heap: &mut BinaryHeap<u64>) -> u64
+    requires { 0 < length heap.old }
+    ensures removed { Out heap.old heap.new result }
+{
+    match heap.pop() {
+        Some(key) => key,
+        None => 0,
+    }
+}
+
+#[total]
+fn pick(heap: &mut BinaryHeap<u64>, xs: &[u32]) -> usize
+    requires valid { Valid xs.now heap.old }
+    requires { 0 < length heap.old }
+    ensures picked { Picked xs.now heap.old heap.new result }
+{
+    let key = take(heap);
+    (4294967295 - (key % 4294967296)) as usize
+}
+
+#[total]
+fn fill(heap: &mut BinaryHeap<u64>, xs: &[u32], start: usize, stop: usize)
+    requires valid { Valid xs.now heap.old }
+    requires bounds { (start ≤ stop) × (stop ≤ length xs.now) × (length xs.now ≤ 4294967295) }
+    ensures filled { Filled xs.now heap.old heap.new start stop }
+{
+    for i in start..stop {
+        add(heap, xs, i);
+    }
+}
+
+#[total]
+fn refill(heap: &mut BinaryHeap<u64>, xs: &[u32], i: usize, lo: usize, hi: usize) -> (usize, usize)
+    requires valid { Valid xs.now heap.old }
+    requires bounds { (lo ≤ hi) × (hi ≤ length xs.now) × (length xs.now ≤ 4294967295) }
+    ensures exposed { Refilled xs.now heap.old heap.new i lo hi result.0 result.1 }
+{
+    if lo == hi {
+        return (lo, hi);
+    }
+    if i < lo {
+        add(heap, xs, lo);
+        return (lo + 1, hi);
+    }
+    add(heap, xs, hi - 1);
+    (lo, hi - 1)
+}
+
+#[total]
+pub fn total_cost(xs: &[u32], k: usize, candidates: usize) -> u64
+    requires size { length xs.now ≤ 4294967295 }
+    requires windows { (0 < candidates) × (candidates ≤ length xs.now) }
+    requires hires { k ≤ length xs.now }
+    ensures charged { Charged xs.now candidates k result }
+{
+    let mut heap: BinaryHeap<u64> = BinaryHeap::new();
+    let mut lo = candidates;
+    let mut hi = lo.max(xs.len() - candidates);
+    fill(&mut heap, xs, 0, lo);
+    fill(&mut heap, xs, hi, xs.len());
+    let mut sum = 0u64;
+    for hired in 0..k {
+        let i = pick(&mut heap, xs);
+        sum += xs[i] as u64;
+        let next = refill(&mut heap, xs, i, lo, hi);
+        lo = next.0;
+        hi = next.1;
+    }
+    sum
+}

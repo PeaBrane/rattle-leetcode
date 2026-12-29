@@ -1,0 +1,44 @@
+//! #872. Append leaves in left-to-right order. Internal labels never reach the buffer.
+use crate::tree::Tree;
+ghost { from Rattle.exercises.specs.Tree use size };
+ghost { from Rattle.exercises.specs.Leaves use values };
+ghost { from RattleGenerated.Prelude use eqb, ◌++◌ };
+
+#[total]
+fn vacant(t: &Tree) -> bool
+    ensures { result ≡ eqb (size t.now) 0 }
+{
+    match t {
+        Tree::Empty => true,
+        Tree::Node(_, _, _) => false,
+    }
+}
+
+#[total]
+fn collect(t: &Tree, out: &mut Vec<i32>)
+    ensures order { out.new ≡ out.old ++ values t.now }
+{
+    match t {
+        Tree::Empty => (),
+        Tree::Node(x, l, r) => {
+            if vacant(l) && vacant(r) {
+                out.push(*x);
+                return;
+            }
+            collect(l, out);
+            collect(r, out);
+        }
+    }
+}
+
+#[total]
+pub fn leaf_similar(a: &Tree, b: &Tree) -> bool
+    ensures equal { result ≡ true → values a.now ≡ values b.now }
+    ensures different { result ≡ false → values a.now ≢ values b.now }
+{
+    let mut left = Vec::new();
+    let mut right = Vec::new();
+    collect(a, &mut left);
+    collect(b, &mut right);
+    left == right
+}

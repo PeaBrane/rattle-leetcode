@@ -1,0 +1,6 @@
+from RattleGenerated.Prelude use List, [], ◌∷◌, ℤ, cond, eqb, ◌+◌, ◌++◌
+from Rattle.exercises.specs.Tree use Tree, empty, node, size
+
+abbrev pub values : Tree → List ℤ
+values empty = []
+values (node x l r) = cond (eqb (size l + size r) 0) [ x ] (values l ++ values r)

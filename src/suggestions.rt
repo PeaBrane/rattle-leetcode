@@ -1,0 +1,54 @@
+//! #1268. Keep survivors in lexical order and inspect just one new byte at a time.
+ghost { from Rattle.exercises.specs.Suggestions use Lexical, rows, narrow };
+
+#[total]
+fn select<'a>(words: &[&'a [u8]], i: usize, byte: u8) -> Vec<&'a [u8]>
+    ensures filtered { result ≡ narrow words.now i byte }
+{
+    let mut kept = Vec::new();
+    for &word in words {
+        if i < word.len() && word[i] == byte {
+            kept.push(word);
+        }
+    }
+    kept
+}
+
+#[total]
+fn first<'a>(words: &[&'a [u8]], count: usize) -> Vec<&'a [u8]>
+    ensures { result ≡ take count words.now }
+{
+    let mut out = Vec::new();
+    let mut j = 0;
+    while j < count && j < words.len() {
+        out.push(words[j]);
+        j += 1;
+    }
+    out
+}
+
+#[total]
+fn suggest<'a>(words: &[&'a [u8]], query: &[u8]) -> Vec<Vec<&'a [u8]>>
+    ensures results { result ≡ rows words.now query.now (length query.now) }
+{
+    // A word outside the first three may become the best match on the next byte.
+    let mut current = first(words, words.len());
+    let mut answer = Vec::new();
+    for i in 0..query.len() {
+        current = select(&current, i, query[i]);
+        answer.push(first(&current, 3));
+    }
+    answer
+}
+
+#[total]
+pub fn suggested_products<'a>(
+    products: &mut [&'a [u8]],
+    search_word: &[u8],
+) -> Vec<Vec<&'a [u8]>>
+    ensures sorted { Lexical products.old products.new }
+    ensures results { result ≡ rows products.new search_word.now (length search_word.now) }
+{
+    products.sort_unstable();
+    suggest(products, search_word)
+}

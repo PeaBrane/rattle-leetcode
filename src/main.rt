@@ -26,6 +26,121 @@ pub mod reverse;
 mod check_reverse;
 pub mod intervals;
 mod check_intervals;
+pub mod tree;
+pub mod depth;
+pub mod good;
+pub mod zigzag;
+mod check_tree;
+mod check_depth;
+mod check_good;
+mod check_zigzag;
+pub mod kth;
+pub mod infinite;
+mod check_kth;
+mod check_infinite;
+pub mod bst;
+pub mod delete;
+mod check_bst;
+mod check_delete;
+pub mod bits;
+mod check_bits;
+pub mod single;
+mod check_single;
+pub mod flips;
+mod check_flips;
+pub mod stars;
+pub mod asteroids;
+mod check_stars;
+mod check_asteroids;
+pub mod merge;
+pub mod reverse_vowels;
+pub mod words;
+mod check_merge;
+mod check_reverse_vowels;
+mod check_words;
+pub mod division;
+mod check_division;
+pub mod average;
+pub mod vowels;
+pub mod deletion;
+mod check_average;
+mod check_vowels;
+mod check_deletion;
+pub mod tribonacci;
+mod check_tribonacci;
+pub mod paths;
+mod check_paths;
+pub mod tiling;
+mod check_tiling;
+pub mod gcd;
+mod check_gcd;
+pub mod products;
+mod check_products;
+pub mod middle;
+mod check_middle;
+pub mod odd_even;
+mod check_odd_even;
+pub mod twin;
+mod check_twin;
+pub mod trie;
+pub mod suggestions;
+mod check_trie;
+mod check_suggestions;
+pub mod recent;
+mod check_recent;
+pub mod senate;
+mod check_senate;
+pub mod compress;
+pub mod decode;
+mod check_decode;
+mod check_compress;
+mod check_pathsum;
+mod check_ancestor;
+pub mod pathsum;
+pub mod ancestor;
+pub mod leaves;
+mod check_leaves;
+pub mod right;
+mod check_right;
+pub mod level;
+mod check_level;
+pub mod edit;
+mod check_edit;
+pub mod maze;
+mod check_maze;
+pub mod candies;
+mod check_candies;
+pub mod flowers;
+mod check_flowers;
+pub mod equal;
+mod check_equal;
+pub mod provinces;
+pub mod routes;
+mod check_provinces;
+mod check_routes;
+pub mod arrows;
+mod check_arrows;
+pub mod spells;
+mod check_spells;
+pub mod guess;
+mod check_guess;
+pub mod hire;
+mod check_hire;
+pub mod score;
+mod check_score;
+pub mod letters;
+pub mod combinations;
+mod check_letters;
+mod check_combinations;
+pub mod frequency;
+pub mod difference;
+mod check_difference;
+pub mod unique;
+mod check_unique;
+pub mod close;
+mod check_close;
+pub mod span;
+mod check_span;
 
 use std::collections::HashMap;
 
@@ -184,6 +299,174 @@ fn main() -> u8 {
     }
     if !check_intervals::run() {
         return 24;
+    }
+    if !check_depth::run() {
+        return 25;
+    }
+    if !check_good::run() {
+        return 26;
+    }
+    if !check_zigzag::run() {
+        return 27;
+    }
+    if !check_kth::run() {
+        return 28;
+    }
+    if !check_infinite::run() {
+        return 29;
+    }
+    if !check_bst::run() {
+        return 30;
+    }
+    if !check_delete::run() {
+        return 31;
+    }
+    if !check_bits::run() {
+        return 32;
+    }
+    if !check_single::run() {
+        return 33;
+    }
+    if !check_flips::run() {
+        return 34;
+    }
+    if !check_stars::run() {
+        return 35;
+    }
+    if !check_asteroids::run() {
+        return 36;
+    }
+    if !check_merge::run() {
+        return 37;
+    }
+    if !check_reverse_vowels::run() {
+        return 38;
+    }
+    if !check_words::run() {
+        return 39;
+    }
+    if !check_division::run() {
+        return 40;
+    }
+    if !check_average::run() {
+        return 41;
+    }
+    if !check_vowels::run() {
+        return 42;
+    }
+    if !check_deletion::run() {
+        return 43;
+    }
+    if !check_tribonacci::run() {
+        return 44;
+    }
+    if !check_paths::run() {
+        return 45;
+    }
+    if !check_tiling::run() {
+        return 46;
+    }
+    if !check_gcd::run() {
+        return 47;
+    }
+    if !check_products::run() {
+        return 48;
+    }
+    if !check_middle::run() {
+        return 49;
+    }
+    if !check_odd_even::run() {
+        return 50;
+    }
+    if !check_twin::run() {
+        return 51;
+    }
+    if !check_trie::run() {
+        return 52;
+    }
+    if !check_suggestions::run() {
+        return 53;
+    }
+    if !check_recent::run() {
+        return 54;
+    }
+    if !check_senate::run() {
+        return 55;
+    }
+    if !check_compress::run() {
+        return 56;
+    }
+    if !check_decode::run() {
+        return 57;
+    }
+    if !check_leaves::run() {
+        return 58;
+    }
+    if !check_pathsum::run() {
+        return 59;
+    }
+    if !check_ancestor::run() {
+        return 60;
+    }
+    if !check_right::run() {
+        return 61;
+    }
+    if !check_level::run() {
+        return 62;
+    }
+    if !check_edit::run() {
+        return 63;
+    }
+    if !check_maze::run() {
+        return 64;
+    }
+    if !check_candies::run() {
+        return 65;
+    }
+    if !check_flowers::run() {
+        return 66;
+    }
+    if !check_equal::run() {
+        return 67;
+    }
+    if !check_provinces::run() {
+        return 68;
+    }
+    if !check_routes::run() {
+        return 69;
+    }
+    if !check_arrows::run() {
+        return 70;
+    }
+    if !check_spells::run() {
+        return 71;
+    }
+    if !check_guess::run() {
+        return 72;
+    }
+    if !check_score::run() {
+        return 73;
+    }
+    if !check_hire::run() {
+        return 74;
+    }
+    if !check_letters::run() {
+        return 75;
+    }
+    if !check_combinations::run() {
+        return 76;
+    }
+    if !check_difference::run() {
+        return 77;
+    }
+    if !check_unique::run() {
+        return 78;
+    }
+    if !check_close::run() {
+        return 79;
+    }
+    if !check_span::run() {
+        return 80;
     }
     checks::run()
 }

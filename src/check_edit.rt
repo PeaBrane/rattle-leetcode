@@ -1,0 +1,43 @@
+// Enumerate all order-preserving pairings. Charge for unpaired bytes
+// on either side and unequal paired bytes.
+#[total]
+fn check(xs: &[u8], ys: &[u8]) -> bool
+    requires { length xs.now ≤ 4 }
+    requires { length ys.now ≤ 4 }
+{
+    let mut best = xs.len() + ys.len();
+    for p in 0usize..16 {
+        let (x, m) = crate::check_lcs::select(xs, p);
+        for q in 0usize..16 {
+            let (y, n) = crate::check_lcs::select(ys, q);
+            if m == n {
+                let mut score = (xs.len() - m) + (ys.len() - n);
+                for k in 0..m {
+                    if x[k] != y[k] {
+                        score += 1;
+                    }
+                }
+                if score < best {
+                    best = score;
+                }
+            }
+        }
+    }
+    crate::edit::min_distance(xs, ys) == best
+}
+
+#[total]
+pub fn run() -> bool {
+    for a in 1usize..32 {
+        for b in 1usize..32 {
+            let (xs, m) = crate::check_subseq::word(a);
+            let (ys, n) = crate::check_subseq::word(b);
+            if !check(&xs[..m], &ys[..n]) {
+                return false;
+            }
+        }
+    }
+    check(&[255, 0, 97], &[255, 88, 0, 97])
+        && check(&[255, 0, 97], &[97, 0, 255])
+        && crate::edit::min_distance(&[104, 111, 114, 115, 101], &[114, 111, 115]) == 3
+}

@@ -1,0 +1,37 @@
+use crate::check_tree::{sample, valid, build};
+use crate::good::good_nodes;
+
+// Walk back from each occupied slot, comparing it with every ancestor.
+#[total]
+fn check(slots: &[i32; 16]) -> bool {
+    let mut expected = 0usize;
+    for i in 1..16 {
+        if slots[i] != 2 {
+            let mut good = true;
+            let mut parent = i / 2;
+            while parent != 0 {
+                if slots[parent] > slots[i] {
+                    good = false;
+                }
+                parent /= 2;
+            }
+            if good {
+                expected += 1;
+            }
+        }
+    }
+    let tree = build(slots, 1);
+    good_nodes(&tree) == expected
+}
+
+#[total]
+pub fn run() -> bool {
+    for code in 0..16384 {
+        let slots = sample(code, true);
+        if valid(&slots) && !check(&slots) {
+            return false;
+        }
+    }
+    check(&[2, -2147483648, -2147483648, 2147483647, 2, -1, 0, 2147483647,
+            2, 2, 2, 2, 2, 2, 2, -1])
+}

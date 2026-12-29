@@ -1,0 +1,45 @@
+from RattleGenerated.Prelude use ℤ, ℕ, ◌+◌, ◌+ℤ◌, ◌-ℤ◌, ◌*◌, pos, ◌≤ℤ◌, ◌≡◌, refl
+from Rattle.exercises.specs.Tree use Tree, empty, node, size
+from Rattle.exercises.specs.Pairs use hit
+from RattleIntegers.Proofs.Integer use integers
+
+-- A path starting here either stops now or continues down one child.
+abbrev pub starts : Tree → ℤ → ℕ
+starts empty k = 0
+starts (node x l r) k = hit x k + starts l (k -ℤ x) + starts r (k -ℤ x)
+
+abbrev pub paths : Tree → ℤ → ℕ
+paths empty k = 0
+paths (node x l r) k = starts (node x l r) k + paths l k + paths r k
+
+-- Count paths that began strictly above the subtree by summing the
+-- multiplicity of a matching prefix at every possible endpoint.
+abbrev pub incoming : Tree → ℤ → ℤ → (ℤ → ℕ) → ℕ
+incoming empty s k f = 0
+incoming (node x l r) s k f =
+    f (s +ℤ x -ℤ k) + incoming l (s +ℤ x) k f + incoming r (s +ℤ x) k f
+
+-- Each remaining node may change the signed running sum by up to 2^31.
+abbrev pub Room : Tree → ℤ → Type 0
+Room t s =
+    (s +ℤ pos (size t * 2147483648) ≤ℤ pos 2147483648000)
+  × (pos (size t * 2147483648) ≤ℤ s +ℤ pos 2147483648000)
+
+-- One more copy of prefix p counts precisely the paths starting after
+-- that prefix. The offset s records intervening labels.
+pub add_start : (t : Tree) (s p k : ℤ) (f g : ℤ → ℕ)
+    → ((v : ℤ) → g v ≡ f v + hit p v)
+    → incoming t s k g ≡ incoming t s k f + starts t (k -ℤ (s -ℤ p))
+add_start empty s p k f g step = refl
+add_start (node x l r) s p k f g step =
+  let a = add_start l (s +ℤ x) p k f g step in
+  let b = add_start r (s +ℤ x) p k f g step in
+  let delta : hit p (s +ℤ x -ℤ k) ≡ hit x (k -ℤ (s -ℤ p)) = grind only (integers) in
+  let rem : k -ℤ (s +ℤ x -ℤ p) ≡ k -ℤ (s -ℤ p) -ℤ x = grind only (integers) in
+  grind only (a, b, delta, rem, step (s +ℤ x -ℤ k))
+
+pub no_incoming : (t : Tree) (s k : ℤ) (f : ℤ → ℕ)
+    → ((v : ℤ) → f v ≡ 0) → incoming t s k f ≡ 0
+no_incoming empty s k f none = refl
+no_incoming (node x l r) s k f none =
+  omega (none (s +ℤ x -ℤ k), no_incoming l (s +ℤ x) k f none, no_incoming r (s +ℤ x) k f none)

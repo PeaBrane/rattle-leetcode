@@ -1,0 +1,49 @@
+// Count matches against a separate vowel table in each candidate substring.
+#[total]
+fn check(xs: &[u8], k: usize) -> bool
+    requires { (0 < k) × (k ≤ length xs.now) × (length xs.now ≤ 256) }
+{
+    let table = [97u8, 101, 105, 111, 117];
+    let mut best = 0usize;
+    for start in 0..xs.len() - k + 1 {
+        let mut count = 0usize;
+        for j in start..start + k {
+            for p in 0..5 {
+                if xs[j] == table[p] {
+                    count += 1;
+                }
+            }
+        }
+        if count > best {
+            best = count;
+        }
+    }
+    crate::vowels::max_vowels(xs, k) == best
+}
+
+#[total]
+pub fn run() -> bool {
+    let alphabet = [97u8, 98, 117];
+    let powers = [1usize, 3, 9, 27, 81, 243];
+    for n in 1..6 {
+        for code in 0..powers[n] {
+            let mut xs = [0u8; 5];
+            let mut rest = code;
+            for j in 0..n {
+                xs[j] = alphabet[rest % 3];
+                rest /= 3;
+            }
+            for k in 1..n + 1 {
+                if !check(&xs[..n], k) {
+                    return false;
+                }
+            }
+        }
+    }
+    for byte in 0..256 {
+        if !check(&[byte as u8], 1) {
+            return false;
+        }
+    }
+    check(&[97, 98, 99, 105, 105, 105, 100, 101, 102], 3)
+}

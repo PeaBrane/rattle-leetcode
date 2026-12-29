@@ -1,0 +1,74 @@
+//! #399. An equation (a,b,p,q) means a/b = p/q. Intern the at most 40
+//! input variables as IDs below 40. Ignore malformed equations.
+//! Return an exact factored ratio in reverse path order. The empty
+//! product is one. None means unknown or disconnected.
+ghost { from Rattle.exercises.specs.Division use orient, Known, Route, Answer, Failed, Impossible };
+ghost { from Rattle.exercises.specs.Marks use cell };
+
+#[total]
+fn turn(x: usize, e: (usize, usize, u64, u64)) -> (usize, u64, u64)
+    ensures orientation { result ≡ orient x e }
+{
+    if x == e.0 {
+        (e.1, e.2, e.3)
+    } else if x == e.1 {
+        (e.0, e.3, e.2)
+    } else {
+        (40, 0, 0)
+    }
+}
+
+#[total]
+fn known(g: &[(usize, usize, u64, u64)], x: usize) -> bool
+    ensures yes { result ≡ true → Known g.now x }
+    ensures no { result ≡ false → Known g.now x → ⊥ }
+{
+    if x >= 40 {
+        return false;
+    }
+    for i in 0..g.len() {
+        let e = turn(x, g[i]);
+        if e.0 < 40 && e.1 > 0 && e.2 > 0 {
+            return true;
+        }
+    }
+    false
+}
+
+// Mark once on entry. A failed call has scanned every equation incident
+// to each vertex it marked, so later calls can safely skip those vertices.
+#[total]
+fn visit(g: &[(usize, usize, u64, u64)], x: usize, y: usize, seen: &mut [u8])
+    -> Option<Vec<(u64, u64)>>
+    requires { (x < 40) × (length seen.old ≡ 40) × (cell seen.old x ≡ 0) }
+    ensures hit { (r : List (ℕ × ℕ)) → result ≡ Some r → Route g.now y x r }
+    ensures miss { result ≡ None → Failed g.now seen.old seen.new x y }
+{
+    seen[x] = 1;
+    if x == y {
+        return Some(Vec::new());
+    }
+    for i in 0..g.len() {
+        let e = turn(x, g[i]);
+        if e.0 < 40 && e.1 > 0 && e.2 > 0 && seen[e.0] == 0 {
+            if let Some(mut path) = visit(g, e.0, y, seen) {
+                path.push((e.1, e.2));
+                return Some(path);
+            }
+        }
+    }
+    None
+}
+
+#[total]
+pub fn calc_equation(g: &[(usize, usize, u64, u64)], x: usize, y: usize)
+    -> Option<Vec<(u64, u64)>>
+    ensures hit { (r : List (ℕ × ℕ)) → result ≡ Some r → Answer g.now x y r }
+    ensures miss { result ≡ None → Impossible g.now x y }
+{
+    if !known(g, x) {
+        return None;
+    }
+    let mut seen = [0u8; 40];
+    visit(g, x, y, &mut seen)
+}

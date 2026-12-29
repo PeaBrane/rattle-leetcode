@@ -1,0 +1,19 @@
+from Rattle.core.specs.Traits.Cmp use nat_cmp, is_eq
+from RattleGenerated.Prelude use
+    List, Option, Some, ℕ, ℤ, ◌<◌, ◌≡◌, ◌≤◌
+from Rattle.std.specs.Collections.Hashed use Map, lookup
+from Rattle.exercises.specs.Pairs use freq
+from Rattle.exercises.specs.Frequency use present
+
+abbrev pub Unique : List ℤ → Type 0
+Unique xs = (v w : ℤ) → 0 < freq xs v → freq xs v ≡ freq xs w → v ≡ w
+
+abbrev pub owner : Map ℕ ℤ → ℕ → Option ℤ
+owner table n = lookup table (λ k. is_eq (nat_cmp n k))
+
+-- A frequency has at most one owner. Only unprocessed keys may lack an entry.
+abbrev pub Owners : List ℤ → List ℤ → Map ℕ ℤ → Type 0
+Owners xs rest seen =
+    ((v : ℤ) → freq rest v ≤ present (freq xs v))
+  × ((n : ℕ) (v : ℤ) → owner seen n ≡ Some v → (freq xs v ≡ n) × (freq rest v ≡ 0))
+  × ((v : ℤ) → 0 < freq xs v → freq rest v ≡ 0 → owner seen (freq xs v) ≡ Some v)

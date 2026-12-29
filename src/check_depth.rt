@@ -1,0 +1,22 @@
+use crate::check_tree::{sample, valid, build};
+use crate::depth::max_depth;
+
+#[total]
+pub fn run() -> bool {
+    for code in 0..32768 {
+        let slots = sample(code, false);
+        if valid(&slots) {
+            let mut expected = 0;
+            for i in 1..16 {
+                if slots[i] != 2 {
+                    expected = if i >= 8 { 4 } else if i >= 4 { 3 } else if i >= 2 { 2 } else { 1 };
+                }
+            }
+            let tree = build(&slots, 1);
+            if max_depth(&tree) != expected {
+                return false;
+            }
+        }
+    }
+    true
+}

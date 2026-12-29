@@ -1,0 +1,72 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Paths ⦃this_target : ThisTarget⦄ where
+
+from Rattle.std.specs.Lemmas.Lookups use with_maps
+from RattleIntegers.Proofs.Integer use integers
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use ℤ, ◌≡◌, ◌+◌, ◌-ℤ◌, ◌+ℤ◌, pos, inl, inr
+from Rattle.exercises.specs.Ancestor use here, left, right
+from Rattle.exercises.specs.Pairs use pending, hit
+from Rattle.exercises.specs.PathSum use add_start, no_incoming
+
+from std.List use append_assoc, append-nil
+
+pub leaves-collect-returns-clause-order {𝓁} : needs.leaves-collect-returns-clause-order-goal {𝓁}
+leaves-collect-returns-clause-order k = grind (with_maps, append_assoc, append-nil)
+
+pub ancestor-visit-returns-then-b-clause-lowest {𝓁} : needs.ancestor-visit-returns-then-b-clause-lowest-goal {𝓁}
+ancestor-visit-returns-then-b-clause-lowest k _ _ =
+  let n = k.in-Node in
+  let found = k.visit-a.ensures.lowest k.if-a.is k.if-b.is in
+  rw n.is (left n.field-0 n.field-1 n.field-2 _ (grind (found, with_maps)))
+
+pub ancestor-visit-returns-then-d-clause-lowest {𝓁} : needs.ancestor-visit-returns-then-d-clause-lowest-goal {𝓁}
+ancestor-visit-returns-then-d-clause-lowest k _ _ =
+  let n = k.in-Node in
+  let found = k.visit-c.ensures.lowest k.if-c.is k.if-d.is in
+  rw n.is (right n.field-0 n.field-1 n.field-2 _ (grind (found, with_maps)))
+
+pub ancestor-visit-returns-clause-lowest {𝓁} : needs.ancestor-visit-returns-clause-lowest-goal {𝓁}
+ancestor-visit-returns-clause-lowest k hp hq =
+  elim k.match-t.branch [
+    inl way ↦ grind_qf
+  | inr way ↦
+      let n = way.in-Node in
+      rw (n.is, way.value-is)
+        (here n.field-0 n.field-1 n.field-2 (grind (with_maps, integers)) (grind (with_maps, integers))
+          (grind with_maps) (grind with_maps))
+  ]
+
+pub pathsum-visit-returns-clause-total {𝓁} : needs.pathsum-visit-returns-clause-total-goal {𝓁}
+pathsum-visit-returns-clause-total w =
+  elim w.match-t.branch [
+    inl way ↦ grind_qf
+  | inr way ↦
+      let n = way.in-Node in
+      let s = w.args.s in
+      let k = w.args.k in
+      let x = n.field-0 in
+      let l = n.field-1 in
+      let r = n.field-2 in
+      let f = pending w.args.m.old in
+      let g = pending way.borrow-insert.new in
+      let h = pending way.borrow-visit.new in
+      let step : (v : ℤ) → g v ≡ f v + hit s v =
+            λ v. grind only (with_maps, way.insert.ensures.value, way.count-copies.ensures.value) in
+      let same : (v : ℤ) → h v ≡ f v + hit s v =
+            λ v. grind only (step v, way.visit-left.ensures.restore v) in
+      let a = add_start l (s +ℤ x) s k f g step in
+      let b = add_start r (s +ℤ x) s k f h same in
+      let delta : hit s (s +ℤ x -ℤ k) ≡ hit x k = grind only (integers) in
+      let rem : k -ℤ (s +ℤ x -ℤ s) ≡ k -ℤ x = grind only (integers) in
+      grind only (n.is, way.value-is, way.deref-l.ensures.value, way.deref-r.ensures.value,
+          way.visit-left.ensures.total, way.visit-right.ensures.total, way.sum.is,
+          way.count-here.ensures.value, step (s +ℤ x -ℤ k), delta, rem, a, b, with_maps)
+  ]
+
+pub pathsum-path_sum-returns-clause-exact {𝓁} : needs.pathsum-path_sum-returns-clause-exact-goal {𝓁}
+pathsum-path_sum-returns-clause-exact w =
+  let none = no_incoming w.args.t.now (pos 0) w.args.k (pending w.new-m.result)
+               (λ _. grind with_maps) in
+  omega only (none, w.visit.ensures.total)

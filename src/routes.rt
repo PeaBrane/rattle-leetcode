@@ -1,0 +1,41 @@
+//! #1466. Store each road u → v as (v, 1) at u and (u, 0) at v.
+//! Search from city zero without regard to direction. Each discovery edge
+//! pointing away from zero is a road that must be reversed.
+ghost { from Rattle.exercises.specs.Routes use Tree, Minimum, toll };
+
+#[total]
+fn outward(flag: u8) -> usize
+    ensures value { result ≡ toll flag }
+{
+    if flag != 0 { 1 } else { 0 }
+}
+
+#[total]
+pub fn min_reorder(g: &[Vec<(usize, u8)>]) -> usize
+    requires size { (0 < length g.now) × (length g.now ≤ 50000) }
+    ensures optimum { Tree g.now → Minimum g.now result }
+{
+    let mut seen = [0u8; 50000];
+    let mut q = [0usize; 50000];
+    seen[0] = 1;
+    let mut t = 1;
+    let mut c = 0;
+    let mut changes = 0;
+    while c < t {
+        let i = q[c];
+        let mut d = 0;
+        while d < g[i].len() {
+            let edge = g[i][d];
+            let j = edge.0;
+            if j < g.len() && seen[j] == 0 {
+                seen[j] = 1;
+                q[t] = j;
+                t += 1;
+                changes += outward(edge.1);
+            }
+            d += 1;
+        }
+        c += 1;
+    }
+    changes
+}

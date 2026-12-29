@@ -1,0 +1,70 @@
+//! #17. Each recursive call appends one block of words to the output.
+ghost { from Rattle.exercises.specs.Letters use key, prepend, product, phone };
+
+#[total]
+fn keypad(d: u8) -> Vec<u8>
+    ensures letters { result ≡ key d }
+{
+    let mut chars = Vec::new();
+    if d < 50 || d > 57 {
+        return chars;
+    }
+    let mut a = 97 + (d - 50) * 3;
+    if d >= 56 {
+        a += 1;
+    }
+    chars.push(a);
+    chars.push(a + 1);
+    chars.push(a + 2);
+    if d == 55 || d == 57 {
+        chars.push(a + 3);
+    }
+    chars
+}
+
+// Reject a bad suffix once, before multiplying out its prefixes.
+#[total]
+fn valid(ds: &[u8]) -> bool
+    ensures empty { result ≡ false → product ds.now ≡ [] }
+{
+    if ds.len() == 0 {
+        return true;
+    }
+    if ds[0] < 50 || ds[0] > 57 {
+        return false;
+    }
+    valid(&ds[1..])
+}
+
+#[total]
+fn visit(ds: &[u8], prefix: &mut Vec<u8>, out: &mut Vec<Vec<u8>>)
+    ensures restored { prefix.new ≡ prefix.old }
+    ensures emitted { out.new ≡ out.old ++ prepend prefix.old (product ds.now) }
+{
+    if ds.len() == 0 {
+        out.push(prefix.clone());
+        return;
+    }
+    let chars = keypad(ds[0]);
+    let rest = &ds[1..];
+    for &c in &chars {
+        prefix.push(c);
+        visit(rest, prefix, out);
+        prefix.pop();
+    }
+}
+
+#[total]
+pub fn letter_combinations(digits: &[u8]) -> Vec<Vec<u8>>
+    ensures enumeration { result ≡ phone digits.now }
+{
+    let mut out = Vec::new();
+    if !valid(digits) {
+        return out;
+    }
+    if digits.len() > 0 {
+        let mut prefix = Vec::new();
+        visit(digits, &mut prefix, &mut out);
+    }
+    out
+}

@@ -1,0 +1,80 @@
+from RattleGenerated.Prelude use ThisTarget
+mod OrderLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, length, ◌≤◌, ◌<◌, ◌-◌, ◌+◌
+from Rattle.exercises.crate.given use
+    arrows-scan-given, check_arrows-check-given, check_arrows-run-given,
+    guess-guess_number-given, check_guess-check-given, check_guess-run-given,
+    spells-count_pairs-given, spells-evaluate-given,
+    check_spells-check-given, check_spells-run-given
+from Rattle.exercises.specs.Arrows use Progress
+from Rattle.exercises.specs.Guess use Budget
+from Rattle.exercises.specs.Spells use Partition, Answers
+
+abbrev pub arrows-scan {𝓁} : arrows-scan-given {𝓁, _}
+arrows-scan = record {
+  loop-x = λ now. Progress now.xs.now now.x-iterator now.last now.shots;
+}
+
+abbrev pub check_arrows-check {𝓁} : check_arrows-check-given {𝓁, _}
+check_arrows-check = record {
+  loop-mask = λ now. ⊤;
+  loop-i = λ now. now.count ≤ now.i;
+  loop-j = λ now. ⊤;
+  loop-a = λ now. ⊤;
+}
+
+abbrev pub check_arrows-run {𝓁} : check_arrows-run-given {𝓁, _}
+check_arrows-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. ⊤;
+  loop-i = λ now. ⊤;
+}
+
+abbrev pub guess-guess_number {𝓁} : guess-guess_number-given {𝓁, _}
+guess-guess_number = record {
+  loop-lo = λ now. (0 < now.lo) × (now.lo ≤ now.pick) × (now.pick ≤ now.hi)
+    × (now.hi ≤ now.n) × Budget now.n (now.hi - now.lo) now.calls
+    × (now.calls < 1 → now.n ≤ now.hi - now.lo + 1);
+  loop-lo-measure = λ now. now.hi - now.lo;
+}
+
+abbrev pub check_guess-check {𝓁} : check_guess-check-given {𝓁, _}
+check_guess-check = record {
+  loop-gaps = λ now. now.bits + now.gaps < now.n;
+  loop-gaps-measure = λ now. now.gaps;
+}
+
+abbrev pub check_guess-run {𝓁} : check_guess-run-given {𝓁, _}
+check_guess-run = record {
+  loop-n = λ now. ⊤;
+  loop-pick = λ now. ⊤;
+}
+
+abbrev pub spells-count_pairs {𝓁} : spells-count_pairs-given {𝓁, _}
+spells-count_pairs = record {
+  loop-lo = λ now. Partition now.potions.now now.spell now.success now.lo now.hi;
+  loop-lo-measure = λ now. now.hi - now.lo;
+}
+
+abbrev pub spells-evaluate {𝓁} : spells-evaluate-given {𝓁, _}
+spells-evaluate = record {
+  loop-i = λ now. Answers now.spells.now now.potions.now now.success now.i now.out;
+}
+
+abbrev pub check_spells-check {𝓁} : check_spells-check-given {𝓁, _}
+check_spells-check = record {
+  loop-a = λ now. ⊤;
+  loop-b = λ now. now.position ≤ now.b;
+  loop-p = λ now. length now.sorted + length now.p-iterator ≤ length now.ps.now;
+  loop-i = λ now. ⊤;
+  loop-j = λ now. now.expected ≤ now.j;
+}
+
+abbrev pub check_spells-run {𝓁} : check_spells-run-given {𝓁, _}
+check_spells-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. ⊤;
+  loop-k = λ now. ⊤;
+  loop-target = λ now. ⊤;
+}

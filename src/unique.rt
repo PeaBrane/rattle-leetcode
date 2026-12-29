@@ -1,0 +1,21 @@
+//! #1207. Each distinct value tries to claim its occurrence count.
+use std::collections::HashMap;
+use crate::frequency::{count, histogram};
+
+ghost { from Rattle.exercises.specs.Unique use Unique };
+
+#[total]
+pub fn unique_occurrences(xs: &[i32]) -> bool
+    ensures yes { result ≡ true → Unique xs.now }
+    ensures no { result ≡ false → Unique xs.now → ⊥ }
+{
+    let (freqs, keys) = histogram(xs);
+    let mut seen: HashMap<usize, i32> = HashMap::new();
+    for &x in &keys {
+        let n = count(&freqs, x);
+        if let Some(_) = seen.insert(n, x) {
+            return false;
+        }
+    }
+    true
+}

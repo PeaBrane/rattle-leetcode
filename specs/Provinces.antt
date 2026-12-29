@@ -1,0 +1,87 @@
+from RattleGenerated.Prelude use
+    List, [], inl, inr, cond, eqb, length, refl, ℕ,
+    ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from native.List use get_or
+from Rattle.exercises.specs.Marks use cell
+from Rattle.exercises.specs.Common use Witness, Absent
+
+abbrev pub Matrix : Type 0
+Matrix = List (List ℕ)
+
+abbrev pub Edge : Matrix → ℕ → ℕ → Type 0
+Edge g i j = (j < length (get_or g i [])) × (0 < cell (get_or g i []) j)
+
+-- The equivalence closure of the adjacency relation.
+pub data Connected (g : Matrix) : ℕ → ℕ → Type 0 where
+  here : (i : ℕ) → Connected g i i
+  link : (i j : ℕ) → i < length g → j < length g → Edge g i j → Connected g i j
+  back : (i j : ℕ) → Connected g i j → Connected g j i
+  chain : (i j k : ℕ) → Connected g i j → Connected g j k → Connected g i k
+
+-- Count a city exactly when no earlier city lies in its component.
+pub data Tally (g : Matrix) : ℕ → ℕ → Type 0 where
+  begin : Tally g 0 0
+  leader : (i n : ℕ) → Tally g i n → Absent (Connected g i) i → Tally g (i + 1) (n + 1)
+  other : (i n : ℕ) → Tally g i n → Witness (λ j. (j < i) × Connected g i j)
+      → Tally g (i + 1) n
+
+abbrev pub Labels : Matrix → List ℕ → Type 0
+Labels g m = (i : ℕ) → i < length g → (cell m i ≤ i) × Connected g i (cell m i)
+
+abbrev pub Joined : Matrix → List ℕ → List ℕ → ℕ → ℕ → Type 0
+Joined g m u x y =
+    Labels g u × (cell u x ≡ cell u y)
+  × ((i j : ℕ) → i < length g → j < length g → cell m i ≡ cell m j → cell u i ≡ cell u j)
+
+abbrev paint : ℕ → ℕ → ℕ → ℕ
+paint a b c = cond (eqb c b) a c
+
+abbrev pub Painting : Matrix → List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+Painting g m u lo hi k = (i : ℕ) → i < length g →
+    (i < k → cell u i ≡ paint lo hi (cell m i)) × (k ≤ i → cell u i ≡ cell m i)
+
+abbrev pub Scanned : Matrix → List ℕ → ℕ → ℕ → Type 0
+Scanned g m x y = Labels g m ×
+    ((i j : ℕ) → i < length g → j < length g → (i < x) ⊎ ((i ≡ x) × (j < y))
+      → Edge g i j → cell m i ≡ cell m j)
+
+pub combine : (g : Matrix) (m u : List ℕ) (x y lo hi : ℕ)
+    → x < length g → y < length g → Labels g m → Connected g x y
+    → lo ≤ hi
+    → ((cell m x ≡ lo) × (cell m y ≡ hi)) ⊎ ((cell m y ≡ lo) × (cell m x ≡ hi))
+    → Painting g m u lo hi (length g) → Joined g m u x y
+combine g m u x y lo hi hx hy labels edge le order state =
+  let through = chain _ _ _ (chain _ _ _ (back _ _ (labels x hx).1) edge) (labels y hy).1 in
+  let change : Connected g hi lo = grind only (order, through, back _ _ through) in
+  let done : (i : ℕ) → i < length g → cell u i ≡ paint lo hi (cell m i) =
+        λ i ok. (state i ok).0 ok in
+  (λ i ok.
+     let old = labels i ok in
+     let eq = done i ok in
+     let cases : (cell m i ≡ hi) ⊎ (cell m i ≢ hi) = omega in
+     elim cases [
+       inl hit ↦ (grind, grind only (eq, hit, chain i hi lo (grind only (hit, old.1)) change))
+     | inr miss ↦ (grind, grind only (eq, miss, old.1))
+     ],
+   grind only (order, done x hx, done y hy),
+   λ i j p q same. grind only (done i p, done j q, same))
+
+closed : (g : Matrix) (m : List ℕ) → Scanned g m (length g) 0
+    → (i j : ℕ) → Connected g i j → cell m i ≡ cell m j
+closed g m done _ _ (here i) = refl
+closed g m done _ _ (link i j p q e) = done.1 i j p q (inl p) e
+closed g m done _ _ (back i j h) = grind only (closed g m done i j h)
+closed g m done _ _ (chain i j k h t) = grind only (closed g m done i j h, closed g m done j k t)
+
+pub count_city : (g : Matrix) (m : List ℕ) (i n out : ℕ) → Scanned g m (length g) 0
+    → i < length g → Tally g i n → (cell m i ≡ i → out ≡ n + 1)
+    → (cell m i ≢ i → out ≡ n) → Tally g (i + 1) out
+count_city g m i n out done ok prev same diff =
+  let split : (cell m i ≡ i) ⊎ (cell m i ≢ i) = omega in
+  elim split [
+    inl eq ↦ rw (same eq) (leader i n prev λ j lt path.
+       omega only (lt, eq, (done.0 j omega).0, closed g m done i j path))
+  | inr ne ↦
+      let old = done.0 i ok in
+      rw (diff ne) (other i n prev (cell m i, (omega old.0, old.1)))
+  ]

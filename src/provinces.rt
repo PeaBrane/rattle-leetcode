@@ -1,0 +1,50 @@
+//! #547. Quick-find with the smallest city as its component's label.
+//! Read nonzero entries as undirected edges, even in asymmetric rows.
+ghost { from Rattle.exercises.specs.Provinces use Connected, Joined, Labels, Tally };
+
+#[total]
+fn join(g: &[Vec<u8>], labels: &mut [usize], x: usize, y: usize)
+    requires size { (length g.now ≤ length labels.old) × (x < length g.now) × (y < length g.now) }
+    requires sound { Labels g.now labels.old }
+    requires edge { Connected g.now x y }
+    ensures merged { Joined g.now labels.old labels.new x y }
+{
+    let a = labels[x];
+    let b = labels[y];
+    if a == b {
+        return;
+    }
+    let lo = if a < b { a } else { b };
+    let hi = if a < b { b } else { a };
+    for k in 0..g.len() {
+        if labels[k] == hi {
+            labels[k] = lo;
+        }
+    }
+}
+
+#[total]
+pub fn find_circle_num(g: &[Vec<u8>]) -> usize
+    requires size { length g.now ≤ 200 }
+    ensures count { Tally g.now (length g.now) result }
+{
+    let mut labels = [0usize; 200];
+    for k in 0..g.len() {
+        labels[k] = k;
+    }
+    // At most n-1 edges cause a full relabeling pass.
+    for i in 0..g.len() {
+        for j in 0..g.len() {
+            if j < g[i].len() && g[i][j] != 0 {
+                join(g, &mut labels, i, j);
+            }
+        }
+    }
+    let mut count = 0;
+    for p in 0..g.len() {
+        if labels[p] == p {
+            count += 1;
+        }
+    }
+    count
+}

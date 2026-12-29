@@ -1,0 +1,52 @@
+from RattleGenerated.Prelude use List, [], ◌∷◌, ℕ, ℤ, ⊤, ◌+◌, ◌≤ℤ◌, ◌<ℤ◌, ◌⊎◌, inl, inr, ◌≡◌
+from Rattle.exercises.specs.Tree use Tree, empty, node
+from RattleIntegers.Proofs.Integer use integers
+
+-- The specification retains all ancestors, independently for each path.
+abbrev pub Above : List ℤ → ℤ → Type 0
+Above [] y = ⊤
+Above (x ∷ xs) y = (x ≤ℤ y) × Above xs y
+
+pub data Count : List ℤ → Tree → ℕ → Type 0 where
+  none : (xs : List ℤ) → Count xs empty 0
+  hit : (xs : List ℤ) (x : ℤ) (l r : Tree) (a b : ℕ) → Above xs x
+      → Count (x ∷ xs) l a → Count (x ∷ xs) r b → Count xs (node x l r) (a + b + 1)
+  miss : (xs : List ℤ) (x : ℤ) (l r : Tree) (a b : ℕ) → ¬ Above xs x
+      → Count (x ∷ xs) l a → Count (x ∷ xs) r b → Count xs (node x l r) (a + b)
+
+abbrev pub Represents : List ℤ → ℤ → Type 0
+Represents xs m = (y : ℤ) → (Above xs y → m ≤ℤ y) × (m ≤ℤ y → Above xs y)
+
+abbrev pub Counts : Tree → ℤ → ℕ → Type 0
+Counts t m n = (xs : List ℤ) → Represents xs m → Count xs t n
+
+pub raise_max : (xs : List ℤ) (x m : ℤ) → Represents xs m → m ≤ℤ x → Represents (x ∷ xs) x
+raise_max xs x m h le y =
+  (λ p. p.0, λ p. (p, (h y).1 (grind only (integers, le, p))))
+
+pub keep_max : (xs : List ℤ) (x m : ℤ) → Represents xs m → x <ℤ m → Represents (x ∷ xs) m
+keep_max xs x m h lt y =
+  (λ p. (h y).0 p.1, λ p. (grind only (integers, lt, p), (h y).1 p))
+
+abbrev pub Decision : ℤ → ℤ → ℤ → ℕ → Type 0
+Decision x m next k =
+    ((m ≤ℤ x) × (next ≡ x) × (k ≡ 1))
+  ⊎ ((x <ℤ m) × (next ≡ m) × (k ≡ 0))
+
+pub combine : (x m next : ℤ) (l r : Tree) (a b k : ℕ)
+    → Decision x m next k → Counts l next a → Counts r next b
+    → Counts (node x l r) m (a + b + k)
+combine x m next l r a b k (inl higher) left right xs h =
+  let h' : Represents (x ∷ xs) next = rw higher.1 (raise_max xs x m h higher.0) in
+  rw higher.2 (hit xs x l r a b ((h x).1 higher.0) (left _ h') (right _ h'))
+combine x m next l r a b k (inr smaller) left right xs h =
+  let h' : Represents (x ∷ xs) next = rw smaller.1 (keep_max xs x m h smaller.0) in
+  let lower : ¬ Above xs x = λ p. absurd (grind only (integers, smaller.0, (h x).0 p)) in
+  let total : a + b + k ≡ a + b = omega (smaller.2) in
+  rw total (miss xs x l r a b lower (left _ h') (right _ h'))
+
+pub root : (x : ℤ) (l r : Tree) (a b : ℕ)
+    → Counts l x a → Counts r x b → Count [] (node x l r) (a + b + 1)
+root x l r a b left right =
+  let h : Represents [ x ] x = λ y. (λ p. p.0, λ p. (p, tt)) in
+  hit [] x l r a b tt (left _ h) (right _ h)

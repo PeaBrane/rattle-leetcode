@@ -1,0 +1,86 @@
+from RattleGenerated.Prelude use ThisTarget
+mod ArraysLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use length, ⊤, ◌≡◌, ◌<◌, ◌≤◌, ◌+◌, ◌-◌, ◌*◌
+from Rattle.exercises.crate.given use
+    candies-largest-given, candies-kids_with_candies-given,
+    check_candies-check-given, check_candies-run-given,
+    flowers-capacity-given, check_flowers-check-given, check_flowers-run-given,
+    equal-read_line-given, equal-equal_pairs-given, check_equal-check-given, check_equal-run-given
+from Rattle.exercises.specs.Candies use Peak, Answers
+from Rattle.exercises.specs.Flowers use Capacity
+from Rattle.exercises.specs.Equal use line, Histogram, pairs
+
+abbrev pub candies-largest {𝓁} : candies-largest-given {𝓁, _}
+candies-largest = record {
+  loop-i = λ l. (l.i ≤ length l.xs.now) × Peak l.xs.now l.i l.best;
+  loop-i-measure = λ l. length l.xs - l.i;
+}
+
+abbrev pub candies-kids_with_candies {𝓁} : candies-kids_with_candies-given {𝓁, _}
+candies-kids_with_candies = record {
+  loop-i = λ l. (l.i ≤ length l.xs.now) × (length l.out ≡ l.i)
+      × Answers l.xs.now l.extra l.out l.i;
+  loop-i-measure = λ l. length l.xs - l.i;
+}
+
+abbrev pub check_candies-check {𝓁} : check_candies-check-given {𝓁, _}
+check_candies-check = record {
+  loop-i = λ l. ⊤;
+  loop-other = λ l. l.i < length l.xs.now;
+}
+
+abbrev pub check_candies-run {𝓁} : check_candies-run-given {𝓁, _}
+check_candies-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. l.n ≤ 5;
+  loop-k = λ l. l.n ≤ 5;
+  loop-extra = λ l. l.n ≤ 5;
+}
+
+abbrev pub flowers-capacity {𝓁} : flowers-capacity-given {𝓁, _}
+flowers-capacity = record {
+  loop-i = λ l. (l.i ≤ length l.bed.now)
+      × Capacity l.bed.now (l.i - 1) l.prev × Capacity l.bed.now l.i l.best
+      × (l.prev ≤ l.i) × (l.best ≤ l.i);
+  loop-i-measure = λ l. length l.bed - l.i;
+}
+
+abbrev pub check_flowers-check {𝓁} : check_flowers-check-given {𝓁, _}
+check_flowers-check = record {
+  loop-mask = λ l. ⊤;
+  loop-i = λ l. l.count ≤ l.i;
+}
+
+abbrev pub check_flowers-run {𝓁} : check_flowers-run-given {𝓁, _}
+check_flowers-run = record {
+  loop-len = λ l. ⊤;
+  loop-code = λ l. l.len ≤ 6;
+  loop-k = λ l. l.len ≤ 6;
+  loop-n = λ l. l.len ≤ 6;
+}
+
+abbrev pub equal-read_line {𝓁} : equal-read_line-given {𝓁, _}
+equal-read_line = record {
+  loop-k = λ l. (length l.key ≡ l.k) × (l.key ≡ line l.grid.now l.n l.index l.column l.k);
+}
+
+abbrev pub equal-equal_pairs {𝓁} : equal-equal_pairs-given {𝓁, _}
+equal-equal_pairs = record {
+  loop-i = λ l. Histogram l.grid.now l.n l.i l.rows;
+  loop-j = λ l. (l.total ≤ l.j * l.n) × (l.total ≡ pairs l.grid.now l.n l.j);
+}
+
+abbrev pub check_equal-check {𝓁} : check_equal-check-given {𝓁, _}
+check_equal-check = record {
+  loop-i = λ l. l.expected ≤ l.i * l.n;
+  loop-j = λ l. (l.i < l.n) × (l.expected ≤ l.i * l.n + l.j);
+  loop-k = λ l. (l.i < l.n) × (l.j < l.n);
+}
+
+abbrev pub check_equal-run {𝓁} : check_equal-run-given {𝓁, _}
+check_equal-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. (l.n ≤ 3) × (l.n * l.n ≤ 9);
+  loop-k = λ l. l.n * l.n ≤ 9;
+}

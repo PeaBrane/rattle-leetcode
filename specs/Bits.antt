@@ -1,0 +1,30 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, length, ◌++◌, inl, inr, ℕ, ◌+◌, ◌/◌, ◌%◌, ◌^◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from Prim.Native.Nat use zero, suc
+from native.Nat use div-div-eq-div-mul, pow-succ'
+from native.List use get_or, get_or-append, get_or-append_right, length-append
+from Rattle.core.specs.Numbers.Bits use count_ones
+from std.Path use ap, sym, ◌∙◌
+
+abbrev pub Counts : List ℕ → ℕ → Type 0
+Counts xs n = (length xs ≡ n) × ((i : ℕ) → i < n → get_or xs i 0 ≡ count_ones 32 i)
+
+-- Pull the low bit out of the library's high-to-low sum.
+shifted : (w n : ℕ) → count_ones (suc w) n ≡ count_ones w (n / 2) + n % 2
+shifted zero n = omega
+shifted (suc w) n =
+  let shift = ap (λ x. n / x) (pow-succ' 2 w) ∙ sym (div-div-eq-div-mul n 2 (2 ^ w)) in
+  grind only (shift, shifted w n)
+
+pub halve : (n : ℕ) → n < 4294967296
+    → count_ones 32 n ≡ count_ones 32 (n / 2) + n % 2
+halve n bound = omega (shifted 31 n)
+
+pub extend : (xs : List ℕ) (i x : ℕ) → Counts xs i → x ≡ count_ones 32 i
+    → Counts (xs ++ [ x ]) (i + 1)
+extend xs i x h last = (grind only (length-append, h.0), λ j bound.
+  let cases : (j < i) ⊎ (j ≡ i) = omega in
+  elim cases [
+    inl small ↦ grind only (h.0, small, get_or-append, h.1 j small)
+  | inr same ↦ grind only (h.0, same, last, get_or-append_right xs [ x ] 0 i (omega only h.0))
+  ])

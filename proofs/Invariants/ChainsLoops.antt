@@ -1,0 +1,78 @@
+from RattleGenerated.Prelude use ThisTarget
+mod ChainsLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, length, ℕ, ℤ, List, ◌+◌, ◌≡◌, ◌≤◌, ◌*◌, ◌<◌
+from std.List use reverse, reverse_aux
+
+from Rattle.exercises.crate.given use
+    middle-count-given, middle-split_middle-given, middle-onto-given,
+    odd_even-odd_even_list-given, twin-pair_sum-given,
+    check_middle-build-given, check_middle-matches-given, check_middle-run-given,
+    check_odd_even-run-given, check_twin-run-given
+from Rattle.exercises.specs.OddEven use Buckets
+from Rattle.exercises.specs.Twin use Champions, Facing
+
+abbrev pub middle-count {𝓁} : middle-count-given {𝓁, _}
+middle-count = record {
+  size = λ now. now.n + length now.scan.now ≡ length now.args.scan.now;
+  size-measure = λ now. length now.scan;
+}
+
+abbrev pub middle-split_middle {𝓁} : middle-split_middle-given {𝓁, _}
+middle-split_middle = record {
+  loop-i = λ now.
+      (length now.front ≡ now.i) × (now.i + length now.head ≡ length now.args.head)
+    × (reverse_aux now.front now.head ≡ now.args.head);
+}
+
+abbrev pub middle-onto {𝓁} : middle-onto-given {𝓁, _}
+middle-onto = record {
+  join = λ now. reverse_aux now.front now.out ≡ reverse_aux now.args.front now.args.out;
+  join-measure = λ now. length now.front;
+}
+
+abbrev pub odd_even-odd_even_list {𝓁} : odd_even-odd_even_list-given {𝓁, _}
+odd_even-odd_even_list = record {
+  pairs = λ now. Buckets now.args.head now.odds now.evens now.head;
+  pairs-measure = λ now. length now.head;
+}
+
+abbrev pub check_middle-build {𝓁} : check_middle-build-given {𝓁, _}
+check_middle-build = record {
+  loop-i = λ now. length now.head ≡ now.i;
+}
+
+abbrev pub check_middle-matches {𝓁} : check_middle-matches-given {𝓁, _}
+check_middle-matches = record {
+  loop-x = λ now. ⊤;
+}
+
+abbrev pub check_middle-run {𝓁} : check_middle-run-given {𝓁, _}
+check_middle-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. now.n ≤ 6;
+  loop-j = λ now. (now.n ≤ 6) × (now.used ≤ now.j);
+}
+
+abbrev pub check_odd_even-run {𝓁} : check_odd_even-run-given {𝓁, _}
+check_odd_even-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. now.n ≤ 6;
+  loop-j = λ now. now.n ≤ 6;
+}
+
+abbrev pub twin-pair_sum {𝓁} : twin-pair_sum-given {𝓁, _}
+twin-pair_sum = record {
+  twins = λ now.
+      Facing now.args.head now.left now.right
+    × Champions now.args.head (length now.left) now.best;
+  twins-measure = λ now. length now.left;
+}
+
+abbrev pub check_twin-run {𝓁} : check_twin-run-given {𝓁, _}
+check_twin-run = record {
+  loop-k = λ now. ⊤;
+  loop-code = λ now. (0 < now.k) × (now.k ≤ 3) × (now.n ≡ now.k * 2);
+  loop-j = λ now. now.n ≤ 6;
+  loop-i = λ now. (now.k ≤ 3) × (now.n ≡ now.k * 2);
+}

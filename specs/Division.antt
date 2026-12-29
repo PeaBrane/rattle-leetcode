@@ -1,0 +1,165 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, length, cond, eqb, inl, inr, refl, ℕ,
+    ◌+◌, ◌*◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from native.List use get_or, set, get_or-set_same, get_or-set-ne, length-set
+from std.Path use ap
+from native.Nat use mul-le-mul_left
+from Rattle.exercises.specs.Common use Witness
+from Rattle.exercises.specs.Marks use cell, marked, mark_one
+
+abbrev pub Equation : Type 0
+Equation = ℕ × ℕ × ℕ × ℕ
+
+abbrev pub Product : Type 0
+Product = List (ℕ × ℕ)
+
+abbrev pub orient : ℕ → Equation → ℕ × ℕ × ℕ
+orient x e = cond (eqb x e.0) (e.1, e.2, e.3)
+                 (cond (eqb x e.1) (e.0, e.3, e.2) (40, 0, 0))
+
+abbrev pub edge : List Equation → ℕ → ℕ → ℕ × ℕ × ℕ
+edge g x i = orient x (get_or g i (40, 40, 0, 0))
+
+abbrev pub Legal : (ℕ × ℕ × ℕ) → Type 0
+Legal e = (e.0 < 40) × (0 < e.1) × (0 < e.2)
+
+abbrev pub Known : List Equation → ℕ → Type 0
+Known g x = (x < 40) × Witness (λ i. (i < length g) × Legal (edge g x i))
+
+-- Each constructor records the original equation used. A zero-edge path
+-- is meaningful as an answer only for a variable present in the input.
+pub data Route (g : List Equation) (y : ℕ) : ℕ → Product → Type 0 where
+  unit : Route g y y []
+  step : (x i : ℕ) (r : Product) → x < 40 → i < length g → Legal (edge g x i)
+      → Route g y (edge g x i).0 r
+      → Route g y x (r ++ [ ((edge g x i).1, (edge g x i).2) ])
+
+abbrev pub Impossible : List Equation → ℕ → ℕ → Type 0
+Impossible g x y = Known g x → (r : Product) → Route g y x r → ⊥
+
+abbrev pub top : Product → ℕ
+top [] = 1
+top (a ∷ r) = a.0 * top r
+
+abbrev pub bottom : Product → ℕ
+bottom [] = 1
+bottom (a ∷ r) = a.1 * bottom r
+
+-- Integer potentials suffice for any finite consistent rational system
+-- after clearing their common denominator.
+abbrev pub Model : List Equation → (ℕ → ℕ) → Type 0
+Model g v = ((x : ℕ) → 0 < v x)
+  × ((i : ℕ) → i < length g →
+     let e = get_or g i (40, 40, 0, 0) in
+     e.0 < 40 → e.1 < 40 → 0 < e.2 → 0 < e.3 → v e.0 * e.3 ≡ v e.1 * e.2)
+
+abbrev pub Quotient : List Equation → ℕ → ℕ → Product → Type 0
+Quotient g x y r = (0 < top r) × (0 < bottom r)
+  × ((v : ℕ → ℕ) → Model g v → v x * bottom r ≡ v y * top r)
+
+abbrev pub Answer : List Equation → ℕ → ℕ → Product → Type 0
+Answer g x y r = Known g x × Route g y x r × Quotient g x y r
+
+abbrev pub Covered : List Equation → List ℕ → ℕ → ℕ → Type 0
+Covered g m x d = (i : ℕ) → i < d → Legal (edge g x i) → 0 < cell m (edge g x i).0
+
+abbrev pub Grow : List ℕ → List ℕ → Type 0
+Grow m n = (i : ℕ) → 0 < cell m i → 0 < cell n i
+
+abbrev pub Closed : List Equation → List ℕ → List ℕ → ℕ → ℕ → Type 0
+Closed g m n y i = cell m i ≡ 0 → 0 < cell n i → (i ≢ y) × Covered g n i (length g)
+
+abbrev pub Failed : List Equation → List ℕ → List ℕ → ℕ → ℕ → Type 0
+Failed g m n x y = (length n ≡ 40) × (0 < cell n x) × Grow m n
+    × ((i : ℕ) → Closed g m n y i)
+
+-- Only x may still have unexamined edges. Strict mark growth pays
+-- for recursion even when the next equation closes a cycle.
+abbrev pub Scan : List Equation → List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+Scan g m n x y d = (length n ≡ 40) × (0 < cell n x) × Grow m n
+    × ((i : ℕ) → i ≢ x → Closed g m n y i)
+    × (x ≢ y) × Covered g n x d × (marked m 40 < marked n 40)
+
+positive : (a b : ℕ) → 0 < a → 0 < b → 0 < a * b
+positive a b ha hb = omega (mul-le-mul_left a hb)
+
+extend : (r : Product) (p q : ℕ) →
+    (top (r ++ [ (p, q) ]) ≡ top r * p) × (bottom (r ++ [ (p, q) ]) ≡ bottom r * q)
+extend [] p q = (omega, omega)
+extend (a ∷ r) p q =
+  let prev = extend r p q in
+  (omega (ap (λ z. a.0 * z) prev.0), omega (ap (λ z. a.1 * z) prev.1))
+
+directed : (x : ℕ) (e : Equation) (v : ℕ → ℕ)
+    → x < 40 → Legal (orient x e)
+    → (e.0 < 40 → e.1 < 40 → 0 < e.2 → 0 < e.3 → v e.0 * e.3 ≡ v e.1 * e.2)
+    → v x * (orient x e).2 ≡ v (orient x e).0 * (orient x e).1
+directed x e v ok legal raw = grind
+
+-- The quotient law is independent of DFS order or the choice of a path.
+-- For an edge x/z = p/q and suffix z/y = n/d, multiply the first
+-- cross-product equality by d and the second by p to obtain xqd = ynp.
+pub certify : (g : List Equation) (y x : ℕ) (r : Product)
+    → Route g y x r → Quotient g x y r
+certify g y _ _ unit = (omega, omega, λ v model. omega)
+certify g y _ _ (step x i r ok hi legal tail) =
+  let a = edge g x i in
+  let eq = extend r a.1 a.2 in
+  let prev = certify g y a.0 r tail in
+  (grind only (eq.0, positive (top r) a.1 prev.0 legal.1),
+   grind only (eq.1, positive (bottom r) a.2 prev.1 legal.2),
+   λ v model.
+      let here = directed x (get_or g i (40, 40, 0, 0)) v ok legal (model.1 i hi) in
+      let after = prev.2 v model in
+      let first = ap (λ z. z * bottom r) here in
+      let second = ap (λ z. z * a.1) after in
+      omega only (first, second, ap (λ z. v x * z) eq.1, ap (λ z. v y * z) eq.0))
+
+-- Start with no previously marked vertices. Every hypothetical path from
+-- x would stay in a closed set that excludes y.
+pub blocked : (g : List Equation) (m n : List ℕ) (y x : ℕ) (r : Product)
+    → ((i : ℕ) → i < 40 → cell m i ≡ 0) → ((i : ℕ) → Closed g m n y i)
+    → x < 40 → 0 < cell n x → Route g y x r → ⊥
+blocked g m n y _ _ empty closed ok on unit = (closed y (empty y ok) on).0 refl
+blocked g m n y _ _ empty closed ok on (step x i r valid hi legal tail) =
+  blocked g m n y (edge g x i).0 r empty closed legal.0
+    ((closed x (empty x ok) on).1 i hi legal) tail
+
+pub begin : (g : List Equation) (m : List ℕ) (x y : ℕ)
+    → x < 40 → length m ≡ 40 → cell m x ≡ 0 → x ≢ y
+    → Scan g m (set m x 1) x y 0
+begin g m x y valid len free ne =
+  (grind length-set, grind get_or-set_same,
+   λ i on. grind get_or-set-ne,
+   λ i diff zero marked. absurd (grind get_or-set-ne),
+   ne, λ i hi. absurd omega, grind (mark_one m 40 x 1 omega free omega))
+
+more_marks : (m n : List ℕ) (k : ℕ) → Grow m n → marked m k ≤ marked n k
+more_marks m n zero grow = omega
+more_marks m n (suc k) grow = grind (more_marks m n k grow, grow k)
+
+-- An unsuccessful child may discover an entire component. Previous
+-- closures survive by monotonicity, new ones come from the child.
+pub advance : (g : List Equation) (m n p : List ℕ) (x y d : ℕ)
+    → Scan g m n x y d
+    → length p ≡ 40 → Grow n p → ((i : ℕ) → Closed g n p y i)
+    → (Legal (edge g x d) → 0 < cell p (edge g x d).0)
+    → Scan g m p x y (d + 1)
+advance g m n p x y d s len grow closed covered =
+  (len, grow x s.1, λ i on. grow i (s.2 i on),
+   λ i diff free on.
+      let split : (cell n i ≡ 0) ⊎ (0 < cell n i) = omega in
+      elim split [
+        inl empty ↦ closed i empty on
+      | inr old ↦
+          let done = s.3 i diff free old in
+          (done.0, λ a ha good. grow _ (done.1 a ha good))
+      ],
+   s.4, λ a ha good.
+      let split : (a < d) ⊎ (a ≡ d) = omega in
+      elim split [
+        inl lt ↦ grow _ (s.5 a lt good)
+      | inr eq ↦ grind only (eq, good, covered)
+      ],
+   omega only (s.6, more_marks n p 40 grow))

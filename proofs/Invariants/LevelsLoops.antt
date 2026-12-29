@@ -1,0 +1,38 @@
+from RattleGenerated.Prelude use ThisTarget
+mod LevelsLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, List, ℤ, Bool, length, ◌≤◌, ◌<◌, ◌-◌
+from RattleOwnership.References use RefValue, MutValue
+from Rattle.exercises.crate.given use level-winner-given, check_right-sample-given,
+    check_right-valid-given, check_right-check-given, check_right-run-given, check_level-run-given
+from Rattle.exercises.specs.Level use Best
+
+from RattleGenerated.Prelude use ℕ
+from Rattle.exercises.specs.Tree use Tree, size
+
+abbrev pub right-visit-size : RefValue Tree → MutValue (List ℤ) → ℕ → Bool → ℕ
+right-visit-size t xs d b = size t.now
+
+abbrev pub level-winner {𝓁} : level-winner-given {𝓁, _}
+level-winner = record {
+  loop-i = λ now. (now.i ≤ length now.xs.now) × Best now.xs.now now.i now.p;
+  loop-i-measure = λ now. length now.xs - now.i;
+}
+
+abbrev pub check_right-sample {𝓁} : check_right-sample-given {𝓁, _}
+check_right-sample = record { loop-i = λ now. ⊤; }
+
+abbrev pub check_right-valid {𝓁} : check_right-valid-given {𝓁, _}
+check_right-valid = record { loop-i = λ now. ⊤; }
+
+abbrev pub check_right-check {𝓁} : check_right-check-given {𝓁, _}
+check_right-check = record {
+  loop-j = λ now. now.j < 8;
+  loop-j-measure = λ now. now.j;
+}
+
+abbrev pub check_right-run {𝓁} : check_right-run-given {𝓁, _}
+check_right-run = record { loop-code = λ now. ⊤; }
+
+abbrev pub check_level-run {𝓁} : check_level-run-given {𝓁, _}
+check_level-run = record { loop-code = λ now. ⊤; }

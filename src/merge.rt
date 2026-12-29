@@ -1,0 +1,22 @@
+//! #1768. Emit each left byte with its partner if available, then drain the right.
+ghost { from Rattle.exercises.specs.Merge use weave };
+
+#[total]
+pub fn merge_alternately(xs: &[u8], ys: &[u8]) -> Vec<u8>
+    ensures order { result ≡ weave xs.now ys.now }
+{
+    let mut out = Vec::new();
+    let mut j = 0;
+    for &x in xs {
+        out.push(x);
+        if j < ys.len() {
+            out.push(ys[j]);
+            j += 1;
+        }
+    }
+    while j < ys.len() {
+        out.push(ys[j]);
+        j += 1;
+    }
+    out
+}

@@ -2,10 +2,24 @@
 # Run from any directory, with the root of the pinned anthropics/rattle checkout.
 set -euo pipefail
 
-if (( $# != 1 )); then
-    echo "Usage: $0 /path/to/anthropics/rattle" >&2
+usage() {
+    echo "Usage: $0 /path/to/anthropics/rattle [--shard I/N]" >&2
     exit 2
+}
+
+# Every shard checks the complete original and restored program.
+# The default runs every mutation. Shard indices start at one.
+shard=1
+shards=1
+total=79
+if (( $# == 3 )) && [[ $2 == --shard && $3 =~ ^([1-9][0-9]{0,2})/([1-9][0-9]{0,2})$ ]]; then
+    shard=${BASH_REMATCH[1]}
+    shards=${BASH_REMATCH[2]}
+    (( shard <= shards && shards <= total )) || usage
+elif (( $# != 1 )); then
+    usage
 fi
+number=0
 revision=3237c1496bb7566637d2bacf51c67d8c984d4e56
 source_dir=$(cd "$(dirname "$0")" && pwd -P)
 upstream=$(cd "$1" && pwd -P)
@@ -43,6 +57,10 @@ positive() {
 
 # Start each mutation from the original. A toolchain failure is never a passing test.
 reject() {
+    number=$((number + 1))
+    if (( (number - 1) % shards + 1 != shard )); then
+        return 0
+    fi
     local label=$1 function_name=$2 goal=$3 edit=$4 module=${5:-main}
     local original="$package/backup" mutated="$package/src/$module.rt"
     local log="$package/rejection.log"
@@ -91,7 +109,7 @@ reject equal-temperature daily-daily_temperatures settle-preserved \
 reject lose-count pairs-count returns \
     's/Some(\&n) => n,/Some(\&n) => 1,/' pairs
 reject wrap-row grid-neighbor returns \
-    's/if i % cols + 1 == cols { 100 } else { i + 1 }/i + 1/' grid
+    's/if i % cols + 1 == cols { 10000 } else { i + 1 }/i + 1/' grid
 reject lose-summit altitude-highest returns-clause-first \
     's|(best as u128, point)|(best as u128, 0)|' altitude
 reject wrong-slope peak-find_peak_element loop-lo-preserved \
@@ -112,4 +130,124 @@ reject drop-prefix reverse-reverse_list turn-preserved \
     's|head = replace(&mut \*next, out);|head = replace(\&mut *next, Chain::End);|' reverse
 reject touching-intervals intervals-compatible returns-clause-complete \
     's|time <= x\.0 && x\.0 < x\.1|time < x.0 \&\& x.0 < x.1|' intervals
+reject change-depth depth-visit returns-clause-computed_depth \
+    's|^            if a > b { a + 1 } else { b + 1 }$|            if a < b { a + 1 } else { b + 1 }|' depth
+reject change-good good-classify returns-clause-decision \
+    's|^    if x >= high { (x, 1) } else { (high, 0) }$|    if x > high { (x, 1) } else { (high, 0) }|' good
+reject change-zigzag zigzag-visit returns-clause-left \
+    's|^            let left = a\.1 + 1;$|            let left = a.0 + 1;|' zigzag
+reject change-kth kth-find_kth_largest returns-clause-rank \
+    's|^    let index = xs\.len() - k;$|    let index = k - 1;|' kth
+reject change-infinite infinite-impl-SmallestInfiniteSet-add_back returns-clause-ready \
+    's|^            if x <= self\.cursor {$|            if x < self.cursor {|' infinite
+reject change-bst bst-search_bst returns-clause-subtree \
+    's|^                search_bst(left, key)$|                search_bst(right, key)|' bst
+reject change-delete delete-delete_node returns-clause-removal \
+    's|^                join(\*l, \*r)$|                join(*r, *l)|' delete
+reject change-bits bits-count_bits returns-clause-table \
+    's|^    while i <= n as usize {$|    while i < n as usize {|' bits
+reject change-single single-single_number returns-clause-answer \
+    's|^    acc$|    acc \& i32::MAX|' single
+reject change-flips flips-min_flips returns-clause-optimum \
+    's|^    let twice = (a & b) & mismatch;$|    let twice = (a \| b) \& mismatch;|' flips
+reject change-stars stars-remove_stars returns-clause-reachable \
+    's|^    stack$|    stack.reverse(); stack|' stars
+reject change-asteroids asteroids-asteroid_collision returns-clause-reachable \
+    's|^    stack$|    stack.truncate(1); stack|' asteroids
+reject change-merge merge-merge_alternately loop-x-init \
+    's|^    let mut j = 0;$|    let mut j = 1;|' merge
+reject change-reverse-vowels reverse_vowels-is_vowel returns-clause-ascii \
+    's|^    is_lower_vowel(x) \|\| x == 65 \|\| x == 69 \|\| x == 73 \|\| x == 79 \|\| x == 85$|    is_lower_vowel(x) \|\| x == 65 \|\| x == 69 \|\| x == 73 \|\| x == 79 \|\| x == 89|' reverse_vowels
+reject change-words words-append_word loop-c-init \
+    's|^        out\.push(32);$|        out.push(9);|' words
+reject change-division division-turn returns-clause-orientation \
+    's|^        (e\.0, e\.3, e\.2)$|        (e.0, e.2, e.3)|' division
+reject change-average average-find_max_average returns-clause-optimum \
+    's|^    (best, k)$|    (sum, k)|' average
+reject change-vowels vowels-vowel returns-then-not-is_lower_vowel \
+    's|^    if crate::reverse_vowels::is_lower_vowel(c) {$|    if !crate::reverse_vowels::is_lower_vowel(c) {|' vowels
+reject change-deletion deletion-longest_subarray returns-clause-optimum \
+    's|^    width - 1$|    width|' deletion
+reject change-tribonacci tribonacci-tribonacci loop-i-init \
+    's|^    let mut b = 1u64;$|    let mut b = 0u64;|' tribonacci
+reject change-paths paths-count returns-clause-paths \
+    's|^    while i < steps {$|    while i + 1 < steps {|' paths
+reject change-tiling tiling-num_tilings returns-clause-count \
+    's|^    a$|    b|' tiling
+reject change-gcd gcd-tiles returns-then-xs-block-clause-no \
+    's|^        if xs\[i\] != block\[i % block\.len()\] {$|        if xs[i] != block[0] {|' gcd
+reject change-products products-product_except_self loop-j-init \
+    's|^    let mut right = 1i32;$|    let mut right = 0i32;|' products
+reject change-middle middle-split_middle returns-clause-halves \
+    's|^    for i in 0\.\.n / 2 {$|    for i in 0..(n + 1) / 2 {|' middle
+reject change-odd-even odd_even-odd_even_list pairs-preserved \
+    's|^                        evens = Chain::Link(y, tail);$|                        evens = Chain::Link(x, tail);|' odd_even
+reject change-twin twin-larger returns-clause-maximum \
+    's|^    if score >= best { score } else { best }$|    if score <= best { score } else { best }|' twin
+reject change-trie trie-search returns \
+    's|^    query(&t\.root, word, true)$|    query(\&t.root, word, false)|' trie
+reject change-suggestions suggestions-suggested_products returns-clause-sorted \
+    's|^    products\.sort_unstable();$|    products.reverse();|' suggestions
+reject change-recent recent-impl-RecentCounter-ping returns-clause-window \
+    's|^        record(&mut self\.times, t)$|        record(\&mut self.times, t / 1000)|' recent
+reject change-senate senate-seats returns-clause-schedule \
+    's|^    (r, d)$|    (d, r)|' senate
+reject change-compress compress-end_of_run loop-j-preserved \
+    's|^    while j < xs\.len() && xs\[j\] == xs\[i\] {$|    while j < xs.len() \&\& xs[j] != xs[i] {|' compress
+reject change-decode decode-advance returns-then-x-le57-clause-step \
+    's|^        let mut next = n \* 10 + (x - b'\''0'\'') as usize;$|        let mut next = n * 9 + (x - b'\''0'\'') as usize;|' decode
+reject change-leaves leaves-leaf_similar returns-clause-equal \
+    's|^    collect(b, &mut right);$|    collect(a, \&mut right);|' leaves
+reject change-pathsum pathsum-visit returns-clause-restore \
+    's|^                m\.insert(s, copies);$|                m.insert(s, 0);|' pathsum
+reject change-ancestor ancestor-lowest_common_ancestor returns-clause-found \
+    's|^    if a && b { Some(x) } else { None }$|    if a \|\| b { Some(x) } else { None }|' ancestor
+reject change-right right-right_side_view returns-clause-visible \
+    's|^    collect(t, false)$|    collect(t, true)|' right
+reject change-level level-winner loop-i-preserved \
+    's|^        if xs\[i\] > xs\[p\] {$|        if xs[i] >= xs[p] {|' level
+reject change-edit edit-cost returns-clause-step \
+    's|^    let paired = if x == y { diag } else { diag + 1 };$|    let paired = if x != y { diag } else { diag + 1 };|' edit
+reject change-maze maze-nearest_exit returns-clause-nearest \
+    's|^    if best == 0 { None } else { Some(best - 1) }$|    if best == 0 { None } else { Some(best) }|' maze
+reject change-maze-again maze-nearest_exit returns-clause-impossible \
+    's|^    if best == 0 { None } else { Some(best - 1) }$|    if best <= 2 { None } else { Some(best - 1) }|' maze
+reject change-candies candies-reaches returns-clause-threshold \
+    's|^    count as u64 + extra as u64 >= best as u64$|    count as u64 + extra as u64 > best as u64|' candies
+reject change-flowers flowers-clear returns-clause-safe \
+    's|^    !bed\[i\] && (i == 0 \|\| !bed\[i - 1\]) && (i + 1 == bed\.len() \|\| !bed\[i + 1\])$|    !bed[i] \&\& (i == 0 \|\| !bed[i - 1])|' flowers
+reject change-equal equal-read_line loop-k-preserved \
+    's|^        let offset = if column { k \* n + index } else { index \* n + k };$|        let offset = index * n + k;|' equal
+reject change-provinces provinces-join loop-k-preserved \
+    's|^            labels\[k\] = lo;$|            labels[k] = hi;|' provinces
+reject change-routes routes-outward returns \
+    's|^    if flag != 0 { 1 } else { 0 }$|    if flag == 0 { 1 } else { 0 }|' routes
+reject change-arrows arrows-needs_shot returns-clause-fire \
+    's|^    x\.0 <= x\.1 && (shots == 0 \|\| last < x\.0)$|    x.0 <= x.1 \&\& (shots == 0 \|\| last <= x.0)|' arrows
+reject change-spells spells-count_pairs loop-lo-init \
+    's|^    let mut lo = 0;$|    let mut lo = 1;|' spells
+reject omit-query-count guess-guess_number returns-clause-charged \
+    's|^    (lo, calls)$|    (lo, 0)|' guess
+reject change-guess guess-guess_number returns-clause-logarithmic \
+    's|^    (lo, calls)$|    (lo, calls + 1)|' guess
+reject change-score score-product returns \
+    's|^    a \* b as u128$|    a + b as u128|' score
+reject change-hire hire-priority returns \
+    's|^    (u32::MAX - price) as u64 \* 4294967296 + (4294967295 - i as u64)$|    (u32::MAX - price) as u64 * 4294967296 + (i as u64)|' hire
+reject change-letters letters-keypad returns-clause-letters \
+    's|^    if d == 55 \|\| d == 57 {$|    if d == 55 {|' letters
+reject change-combinations combinations-visit prove \
+    's|^        let balance = n - d as usize;$|        let balance = n;|' combinations
+reject change-difference difference-find_difference returns-clause-left \
+    's|^    (outside(&ka, &b), outside(&kb, &a))$|    (outside(\&ka, \&a), outside(\&kb, \&a))|' difference
+reject change-unique unique-unique_occurrences returns-in-Some-clause-yes \
+    's|^            return false;$|            return true;|' unique
+reject change-close close-same_bag returns-clause-yes \
+    's|^    agree(&ka, &a, &b) && agree(&kb, &b, &a)$|    agree(\&ka, \&a, \&b) \|\| agree(\&kb, \&b, \&a)|' close
+reject change-span span-impl-StockSpanner-next returns-clause-maximum \
+    's|^        n + 1 - start$|        n - start|' span
+if (( number != total )); then
+    echo "Expected $total mutations, found $number" >&2
+    exit 1
+fi
 positive

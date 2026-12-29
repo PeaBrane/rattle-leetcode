@@ -1,0 +1,56 @@
+from RattleGenerated.Prelude use ThisTarget
+mod EnumerationLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use List, ℕ, ⊤, ◌≤◌, ◌*◌, length, ◌++◌, ◌≡◌
+from RattleOwnership.References use RefValue, MutValue
+from Rattle.exercises.specs.Letters use blocks, product, prepend
+from Rattle.exercises.crate.given use letters-visit-given,
+    check_letters-rank_matches-given, check_letters-check-given, check_letters-run-given,
+    check_combinations-check-given, check_combinations-run-given
+
+abbrev pub combinations-visit-size : RefValue (List ℕ) → ℕ → ℕ →
+    MutValue (List ℕ) → MutValue (List (List ℕ)) → ℕ
+combinations-visit-size ds _ _ _ _ = length ds.now
+
+abbrev pub letters-valid-size : RefValue (List ℕ) → ℕ
+letters-valid-size ds = length ds.now
+
+abbrev pub letters-visit-size : RefValue (List ℕ) →
+    MutValue (List ℕ) → MutValue (List (List ℕ)) → ℕ
+letters-visit-size ds _ _ = length ds.now
+
+abbrev pub letters-visit {𝓁} : letters-visit-given {𝓁, _}
+letters-visit = record {
+  -- Emitted words and all remaining blocks together equal the whole product.
+  loop-c = λ l. (l.prefix.old ≡ l.args.prefix.old)
+    × (l.out.old ++ prepend l.prefix.old (blocks l.c-iterator (product l.rest.now))
+        ≡ l.args.out.old ++ prepend l.args.prefix.old (product l.ds.now));
+}
+
+abbrev pub check_letters-rank_matches {𝓁} : check_letters-rank_matches-given {𝓁, _}
+check_letters-rank_matches = record { loop-j = λ l. length l.ds.now ≡ length l.word.now; }
+
+abbrev pub check_letters-check {𝓁} : check_letters-check-given {𝓁, _}
+check_letters-check = record {
+  loop-d = λ l. ⊤;
+  loop-r = λ l. ⊤;
+}
+
+abbrev pub check_letters-run {𝓁} : check_letters-run-given {𝓁, _}
+check_letters-run = record {
+  loop-len = λ l. ⊤;
+  loop-code = λ l. l.len ≤ 4;
+  loop-i = λ l. l.len ≤ 4;
+}
+
+abbrev pub check_combinations-check {𝓁} : check_combinations-check-given {𝓁, _}
+check_combinations-check = record {
+  loop-index = λ l. l.seen ≤ l.index;
+  loop-d = λ l. (l.total ≤ 9 * l.d) × (l.seen ≤ l.index);
+}
+
+abbrev pub check_combinations-run {𝓁} : check_combinations-run-given {𝓁, _}
+check_combinations-run = record {
+  loop-k = λ l. ⊤;
+  loop-n = λ l. ⊤;
+}

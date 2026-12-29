@@ -1,0 +1,63 @@
+from std.List use Permᴰ
+use std.List.Permᴰ
+from RattleGenerated.Prelude use
+    List, [], inl, inr, cond, eqb, length, refl, ℕ, ℤ, ◌+◌, ◌++◌, ◌<◌, ◌≡◌, ◌≤◌, ◌⊎◌, ◌≢◌, ◌∷◌
+from Rattle.exercises.specs.Pairs use freq, hit
+
+abbrev pub present : ℕ → ℕ
+present n = cond (eqb n 0) 0 1
+
+abbrev pub Keys : List ℤ → (ℤ → ℕ) → Type 0
+Keys ks f = (v : ℤ) → freq ks v ≡ present (f v)
+
+-- The map owns the processed occurrences. A key is appended on its first visit.
+abbrev pub Counting : List ℤ → List ℤ → List ℤ → (ℤ → ℕ) → Type 0
+Counting xs rest ks f =
+    ((v : ℤ) → f v + freq rest v ≡ freq xs v)
+  × ((v : ℤ) → f v + length rest ≤ length xs)
+  × Keys ks f
+
+pub append_freq : (ks : List ℤ) (x v : ℤ) → freq (ks ++ [ x ]) v ≡ freq ks v + hit x v
+append_freq [] x v = omega
+append_freq (a ∷ ks) x v = omega (append_freq ks x v)
+
+pub advance_counts : (xs rest ks next : List ℤ) (x : ℤ) (f g : ℤ → ℕ)
+    → Counting xs (x ∷ rest) ks f
+    → ((v : ℤ) → g v ≡ f v + hit x v)
+    → ((v : ℤ) → freq next v ≡ freq ks v + cond (eqb (f x) 0) (hit x v) 0)
+    → Counting xs rest next g
+advance_counts xs rest ks next x f g h step added =
+  (λ v. omega only (h.0 v, step v),
+   λ v. grind only (h.1 v, step v),
+   λ v. grind only (h.2 v, step v, added v))
+
+pub freq_le : (xs : List ℤ) (v : ℤ) → freq xs v ≤ length xs
+freq_le [] v = omega
+freq_le (x ∷ xs) v = grind only (freq_le xs v)
+
+-- Permᴰ carries the individual swaps, so a positive answer can retain a derivation.
+pub perm_freq : (xs ys : List ℤ) → Permᴰ xs ys → (v : ℤ) → freq xs v ≡ freq ys v
+perm_freq _ _ Permᴰ.nil v = refl
+perm_freq _ _ (Permᴰ.cons eq p) v = grind (perm_freq _ _ p v)
+perm_freq _ _ (Permᴰ.swap a b) v = grind
+perm_freq _ _ (Permᴰ.trans p q) v = omega (perm_freq _ _ p v, perm_freq _ _ q v)
+
+-- Move one requested occurrence to the front with adjacent swaps.
+pull : (x : ℤ) (ys : List ℤ) → 0 < freq ys x → (zs : List ℤ) × Permᴰ ys (x ∷ zs)
+pull x [] exists = absurd omega
+pull x (y ∷ ys) exists =
+  let cases : (x ≡ y) ⊎ (x ≢ y) = grind in
+  elim cases [
+    inl here ↦ (ys, rw here (Permᴰ.refl (y ∷ ys)))
+  | inr other ↦
+      let rest = pull x ys (grind only (other, exists)) in
+      (y ∷ rest.0, Permᴰ.trans (Permᴰ.cons refl rest.1) (Permᴰ.swap refl refl))
+  ]
+
+pub freq_perm : (xs ys : List ℤ) → ((v : ℤ) → freq xs v ≡ freq ys v) → Permᴰ xs ys
+freq_perm [] [] same = Permᴰ.refl []
+freq_perm [] (y ∷ ys) same = absurd (grind only (same y))
+freq_perm (x ∷ xs) ys same =
+  let part = pull x ys (grind only (same x)) in
+  let tail = freq_perm xs part.0 (λ v. omega only (same v, perm_freq ys _ part.1 v)) in
+  Permᴰ.trans (Permᴰ.cons refl tail) (Permᴰ.symm part.1)

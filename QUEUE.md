@@ -1,6 +1,8 @@
-# Study guide and priority queue
+# Study routes and practice cases
 
-Nineteen of these twenty exercises are on [LeetCode 75](https://leetcode.com/studyplan/leetcode-75/). Two Sum is an extra introduction to proving a negative result. Read the [contracts and proofs](README.md) alongside these examples.
+Nineteen of these twenty foundation exercises are on [LeetCode 75](https://leetcode.com/studyplan/leetcode-75/). Two Sum is an extra introduction to proving a negative result. Read the [contracts and proofs](README.md) alongside these examples.
+
+Use the [full collection](STUDY.md) to look up any of the 75 study-plan problems.
 
 ## Worked problems
 
@@ -29,20 +31,25 @@ Nineteen of these twenty exercises are on [LeetCode 75](https://leetcode.com/stu
 
 For a second proof language, compare [Two Sum in Lean](https://github.com/Wang-jiong-han/leetcode-hot100-lean/blob/main/CodewithProve/Hot100/Lookups.lean#L5-L65). Check which assumptions and outputs each contract uses.
 
-## Next exercises
+## Study routes
 
-These five priorities sample the remaining topics in LeetCode 75. Each introduces a new obligation or tests whether an existing proof transfers.
+Use the [full index](STUDY.md) to look up an exercise by its LeetCode topic. For an order based on proof techniques, try one row at a time. Predict which claim the fault would break before running it.
 
-| Priority | Problem | Proof target | Fault to inject |
-|---|---|---|---|
-| 1 | [1448 · Count Good Nodes in Binary Tree](https://leetcode.com/problems/count-good-nodes-in-binary-tree/) | Prove that a path maximum summarizes exactly the ancestors of each node. | Reject a child whose value equals the path maximum. |
-| 2 | [72 · Edit Distance](https://leetcode.com/problems/edit-distance/) | Compare a rolling row to the minimum cost of an alignment. | Replace the old diagonal with the new left cell. |
-| 3 | [1926 · Nearest Exit from Entrance in Maze](https://leetcode.com/problems/nearest-exit-from-entrance-in-maze/) | Give a path to an exit and bound all competing paths. | Count a boundary entrance as its own exit. |
-| 4 | [208 · Implement Trie](https://leetcode.com/problems/implement-trie-prefix-tree/) | Separate matching a prefix from finding a stored word. | Insert `apple` and accept `app` as a full word. |
-| 5 | [452 · Minimum Number of Arrows to Burst Balloons](https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/) | Give a covering set of points and a matching lower bound. | Fire twice for closed intervals meeting at one endpoint. |
+| Priority | Start with | Continue with | What to carry over | Fault to reason about |
+|---|---|---|---|---|
+| 1 | [Two Sum](src/main.rt) | [K-Sum Pairs](src/pairs.rt) → [Path Sum III](src/pathsum.rt) | A missing key rules out an entire class of candidates. Counts distinguish occurrences. | Retain a path prefix after returning from a subtree. |
+| 2 | [Pivot](src/pivot.rt) | [Altitude](src/altitude.rt) → [Maximum Level Sum](src/level.rt) | Exclude earlier valid answers to get the first one. | Update on equality when the old answer wins a tie. |
+| 3 | [House Robber](src/rob.rt) | [Stairs](src/stairs.rt) → [Planting](src/flowers.rt) | Construct a legal winner, then bound every competitor. | Return the optimum for a shorter prefix. |
+| 4 | [Subsequence](src/subseq.rt) | [LCS](src/lcs.rt) → [Edit Distance](src/edit.rt) | Track increasing matches and identify which row each cell describes. | Read a new cell in place of the old diagonal. |
+| 5 | [Rooms](src/rooms.rt) | [Oranges](src/grid.rt) → [Nearest Exit](src/maze.rt) | Separate reachability, shortest paths and selection of a destination. | Treat the entrance itself as a boundary exit. |
+| 6 | [Intervals](src/intervals.rt) | [Arrows](src/arrows.rt) → [Maximum Score](src/score.rt) | Recover a claim on the original input after sorting. | Use the half-open rule for two closed balloons that touch. |
+| 7 | [Reverse](src/reverse.rt) | [Delete Middle](src/middle.rt) → [Twin Sum](src/twin.rt) | Relate two owned chains to positions in the original list. | Drop the saved prefix while reattaching a link. |
+| 8 | [Temperature waits](src/daily.rt) | [Stock Span](src/span.rt) | Account for each pop across updates and handle equal keys carefully. | Stop at an equal price when extending a span. |
+| 9 | [Tree Depth](src/depth.rt) | [Good Nodes](src/good.rt) → [BST Deletion](src/delete.rt) | Pass down ancestor information and prove facts about the returned subtree. | Check only immediate children when claiming global order. |
+| 10 | [Koko](src/koko.rt) | [Successful Pairs](src/spells.rt) → [Guess Number](src/guess.rt) | Keep a shrinking range and justify everything outside it. | Charge an extra query after the candidate is unique. |
 
-## How to evaluate the next proof
+## How to evaluate a change
 
-Freeze the postcondition before writing the optimized implementation. State feasibility and a matching bound separately for optimization problems. Check a small brute-force oracle and a deliberately faulty implementation against the same contract. Record which named goal rejects the fault. A timeout, parser error or unrelated build failure is inconclusive.
+Freeze the postcondition before editing a solution. Give optimization claims both a witness and a bound. Check a small independent oracle and a deliberately faulty implementation against the same contract. Record which named goal rejects the fault. A timeout, parser error or unrelated build failure is inconclusive.
 
-Keep [901 · Online Stock Span](https://leetcode.com/problems/online-stock-span/) as an unseen transfer exercise after Daily Temperatures. Compare fresh attempts with the same toolchain and budget. Record checked success, proof edits, hand-written lemmas and warm verification time. Keep the solution out of the teaching material until that comparison is complete.
+For a transfer exercise, hide the destination implementation, proof and test driver. Choose a fixed toolchain and budget. Record checked success, proof edits, hand-written lemmas and verification time. The repository contains the answers, so use a fresh session for an unseen attempt.

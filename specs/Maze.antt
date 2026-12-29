@@ -1,0 +1,74 @@
+from Prim.Native.Nat use suc
+from RattleGenerated.Prelude use
+    List, inl, inr, length, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌, ◌⊎◌
+from Rattle.exercises.specs.Common use Witness
+from Rattle.exercises.specs.Marks use cell
+from Rattle.exercises.specs.Grid use Walk, root, step, dest, Sound, Shortest
+
+-- Even a boundary entrance (2) is not an exit.
+abbrev pub Exit : List ℕ → ℕ → ℕ → Type 0
+Exit g w i = (cell g i ≡ 1) ×
+    ((i < w) ⊎ (length g ≤ i + w) ⊎ (i % w ≡ 0) ⊎ (i % w + 1 ≡ w))
+
+-- Legal routes may revisit the entrance. The BFS only needs to enqueue it once.
+pub data Route (g : List ℕ) (w : ℕ) : ℕ → ℕ → Type 0 where
+  start : (i : ℕ) → i < length g → cell g i ≡ 2 → Route g w i 0
+  hop : (i d s : ℕ) → Route g w i s → d < 4 → dest w i d < length g
+      → (cell g (dest w i d) ≡ 1) ⊎ (cell g (dest w i d) ≡ 2)
+      → Route g w (dest w i d) (suc s)
+
+as_route : (g : List ℕ) (w i s : ℕ) → Walk g w i s → Route g w i s
+as_route g w _ _ (root i valid source) = start i valid source
+as_route g w _ _ (step i d s prev hd valid clear) =
+  hop i d s (as_route g w i s prev) hd valid (inl clear)
+
+-- Drop everything before the last visit to an entrance. The resulting
+-- walk reaches the same endpoint in no more steps.
+last_leg : (g : List ℕ) (w i s : ℕ) → Route g w i s
+    → Witness (λ t. (t ≤ s) × Walk g w i t)
+last_leg g w _ _ (start i valid source) = (0, (omega, root i valid source))
+last_leg g w _ _ (hop i d s prev hd valid tile) =
+  elim tile [
+    inl clear ↦
+      let leg = last_leg g w i s prev in
+      (suc leg.0, (omega leg.1.0, step i d leg.0 leg.1.1 hd valid clear))
+  | inr entrance ↦ (0, (omega, root _ valid entrance))
+  ]
+
+-- Only the endpoint must lie in the prefix. The path may leave it.
+abbrev pub Escape : List ℕ → ℕ → ℕ → ℕ → Type 0
+Escape g w n s = Witness (λ i. (i < n) × Exit g w i × Route g w i s)
+
+-- A zero label means no path. Positive labels encode distance plus one.
+abbrev pub Nearest : List ℕ → ℕ → ℕ → ℕ → Type 0
+Nearest g w n b =
+    (0 < b → Escape g w n (b - 1))
+  × ((s : ℕ) → Escape g w n s → (0 < b) × (b ≤ s + 1))
+
+pub next_exit : (g : List ℕ) (w : ℕ) (m : List ℕ) (n b b′ : ℕ)
+    → Sound g w m → Shortest g w m → Nearest g w n b → n < length g
+    → ((b′ ≡ b) ⊎ ((b′ ≡ cell m n) × (0 < cell m n) × Exit g w n))
+    → (0 < b → (0 < b′) × (b′ ≤ b))
+    → (Exit g w n → 0 < cell m n → (0 < b′) × (b′ ≤ cell m n))
+    → Nearest g w (n + 1) b′
+next_exit g w m n b b′ sound shortest old valid choice improve include =
+  (λ pos.
+     elim choice [
+       inl same ↦
+         let prev = old.0 omega in
+         (prev.0, (omega prev.1.0, prev.1.1, grind only (same, prev.1.2)))
+     | inr new ↦
+         (n, (omega, new.2, grind only (new.0, as_route g w n _ (sound n valid new.1))))
+     ],
+   λ s path.
+     let split : (path.0 < n) ⊎ (path.0 ≡ n) = omega path.1.0 in
+     elim split [
+       inl lt ↦
+         let prev = old.1 s (path.0, (lt, path.1.1, path.1.2)) in
+         omega (improve prev.0, prev.1)
+     | inr eq ↦
+         let leg = last_leg g w path.0 s path.1.2 in
+         let bound = shortest path.0 leg.0 leg.1.1 in
+         let current = include (grind only (eq, path.1.1)) (grind only (eq, bound.0)) in
+         grind only (eq, current, bound.1, leg.1.0)
+     ])

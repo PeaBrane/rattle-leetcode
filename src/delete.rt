@@ -1,0 +1,43 @@
+//! #450. Replace a matching node by the join of its two ordered children.
+use crate::tree::Tree;
+use core::mem::replace;
+
+ghost { from Rattle.exercises.specs.Bst use Ordered };
+ghost { from Rattle.exercises.specs.Delete use Removed, Joined, Before };
+
+// Follow the right spine of the left tree, reusing the boxes on the path.
+#[total]
+fn join(left: Tree, right: Tree) -> Tree
+    ensures splice { Ordered left → Ordered right → Before left right → Joined left right result }
+{
+    match left {
+        Tree::Empty => right,
+        Tree::Node(x, l, mut r) => {
+            let child = replace(&mut *r, Tree::Empty);
+            *r = join(child, right);
+            Tree::Node(x, l, r)
+        }
+    }
+}
+
+#[total]
+pub fn delete_node(root: Tree, key: i32) -> Tree
+    ensures removal { Ordered root → Removed root key result }
+{
+    match root {
+        Tree::Empty => Tree::Empty,
+        Tree::Node(x, mut l, mut r) => {
+            if key < x {
+                let child = replace(&mut *l, Tree::Empty);
+                *l = delete_node(child, key);
+                Tree::Node(x, l, r)
+            } else if x < key {
+                let child = replace(&mut *r, Tree::Empty);
+                *r = delete_node(child, key);
+                Tree::Node(x, l, r)
+            } else {
+                join(*l, *r)
+            }
+        }
+    }
+}

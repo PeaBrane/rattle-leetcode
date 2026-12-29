@@ -1,0 +1,66 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    Bool, List, true, length, max, min, inl, inr, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from native.List use get_or
+from Rattle.exercises.specs.Common use IsMaximum
+from Rattle.exercises.specs.Window use Feasible, Longest, z, z_next, z_mono, z_span
+
+-- Delete d anywhere. An output index j reads j before the gap and j+1 after it.
+abbrev pub Run : List Bool → ℕ → Type 0
+Run xs w = (a d : ℕ) × (d < length xs) × (a + w < length xs)
+    × ((j : ℕ) → a ≤ j → j < a + w → j < d → get_or xs j true ≡ true)
+    × ((j : ℕ) → a ≤ j → j < a + w → d ≤ j → get_or xs (j + 1) true ≡ true)
+
+-- With at most one zero, find a gap that leaves zero-free pieces on both sides.
+hole : (xs : List Bool) (a b : ℕ) → a < b → z xs b ≤ z xs a + 1
+    → (d : ℕ) × (a ≤ d) × (d < b) × (z xs d ≡ z xs a) × (z xs (d + 1) ≡ z xs b)
+hole xs a zero lt ok = absurd omega
+hole xs a (suc b) lt ok =
+  let mono = z_mono xs b (suc b) omega in
+  let cases : (z xs b ≡ z xs a) ⊎ ((a < b) × (z xs b ≡ z xs (suc b))) =
+      grind (z_mono xs a b omega) in
+  elim cases [
+    inl clear ↦ (b, omega, omega, clear, grind)
+  | inr early ↦
+      let prev = hole xs a b early.0 omega in
+      (prev.0, prev.1, omega prev.2, prev.3, grind only (early.1, prev.4))
+  ]
+
+clean_at : (xs : List Bool) (a b j : ℕ) → a ≤ j → j < b → z xs a ≡ z xs b
+    → get_or xs j true ≡ true
+clean_at xs a b j lo hi same =
+  grind only (same, z_mono xs a j lo, z_mono xs (j + 1) b omega, z_next xs j)
+
+clean_span : (xs : List Bool) (a b : ℕ) → a ≤ b
+    → ((j : ℕ) → a ≤ j → j < b → get_or xs j true ≡ true) → z xs a ≡ z xs b
+clean_span xs a zero le all = grind
+clean_span xs a (suc b) le all =
+  let cases : (a ≤ b) ⊎ (a ≡ suc b) = omega in
+  elim cases [
+    inl lt ↦ grind only (clean_span xs a b lt (λ j lo hi. all j lo omega), all b lt omega)
+  | inr eq ↦ grind only eq
+  ]
+
+pub positive : (xs : List Bool) (w : ℕ) → 0 < length xs → Longest xs 1 (length xs) w → 0 < w
+positive xs w nonempty bound =
+  omega (bound 0 1 (omega, nonempty, omega (z_span xs 0 1 omega)))
+
+-- Clamp an external deletion to the nearer boundary to cover any competing run
+-- by one extra input byte. The two pieces around the gap contribute no zeros.
+pub delete_one : (xs : List Bool) (a w : ℕ) → 0 < w
+    → Feasible xs 1 (length xs) a (a + w) → Longest xs 1 (length xs) w
+    → IsMaximum (Run xs) (w - 1)
+delete_one xs a w pos ok bound =
+  let gap = hole xs a (a + w) omega ok.2 in
+  ((a, gap.0, omega (gap.2, ok.1), omega ok.1,
+    λ j lo hi lt. clean_at xs a gap.0 j lo lt (grind only gap.3),
+    λ j lo hi ge. clean_at xs (gap.0 + 1) (a + w) (j + 1) omega omega gap.4),
+   λ s run.
+     let start = run.0 in
+     let end = start + s in
+     let d = min end (max start run.1) in
+     let left = clean_span xs start d omega (λ j lo hi. run.4 j lo omega omega) in
+     let right = clean_span xs (d + 1) (end + 1) omega (λ j lo hi.
+       let prev = run.5 (j - 1) omega omega omega in grind only (lo, prev)) in
+     let one = z_span xs d (d + 1) omega in
+     omega (bound start (end + 1) (omega, omega run.3, omega)))

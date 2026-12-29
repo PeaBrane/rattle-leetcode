@@ -1,0 +1,126 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Counts ⦃this_target : ThisTarget⦄ where
+
+from Rattle.std.specs.Lemmas.Lookups use with_maps
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use [], ◌∷◌, inl, inr, None, Some, cond, eqb, pos, ℕ, ◌<◌, ◌≡◌
+from Rattle.exercises.specs.Pairs use pending, freq
+from Rattle.exercises.specs.Frequency use Counting, append_freq, advance_counts, freq_le
+from Rattle.exercises.specs.Unique use owner
+from Rattle.exercises.specs.Close use preserved, can_swap, same_spectrum
+from std.Path use subst
+
+pub frequency-histogram-loop-x-preserved {𝓁} : needs.frequency-histogram-loop-x-preserved-goal {𝓁}
+frequency-histogram-loop-x-preserved k =
+  let it = k.loop-x in
+  let x = k.in-Some.field-0.now in
+  let xs = k.args.xs.now in
+  let rest = k.borrow-next.new in
+  let front : it.x-iterator ≡ x ∷ rest = grind in
+  let f = pending it.table in
+  let h = subst (λ ys. Counting xs ys it.keys f) front it.invariant in
+  advance_counts xs rest it.keys k.if-n-eq0.keys x f (pending k.borrow-insert.new) h
+    (λ v. grind only (with_maps, k.insert.ensures.value, k.count-n.ensures.value))
+    (λ v. elim k.if-n-eq0.branch [
+      inl way ↦ grind only (append_freq it.keys x v, way.keys-is, way.push.ensures.value,
+                            k.count-n.ensures.value, way.if-n-eq0.is)
+    | inr way ↦ grind
+    ])
+
+pub difference-outside-loop-x-preserved {𝓁} : needs.difference-outside-loop-x-preserved-goal {𝓁}
+difference-outside-loop-x-preserved k v =
+  let it = k.loop-x in
+  let x = k.in-Some.field-0.now in
+  let front : it.x-iterator ≡ x ∷ k.borrow-next.new = grind in
+  let old = it.invariant v in
+  elim k.if-count-eq0.branch [
+    inl way ↦ grind only (old, front, append_freq it.out x v, way.out-is,
+                          way.push.ensures.value, k.count.ensures.value, way.if-count-eq0.is)
+  | inr way ↦ grind only (old, front, way.out-is, k.count.ensures.value, way.if-count-eq0.is)
+  ]
+
+pub unique-unique_occurrences-returns-in-Some-clause-no {𝓁}
+    : needs.unique-unique_occurrences-returns-in-Some-clause-no-goal {𝓁}
+unique-unique_occurrences-returns-in-Some-clause-no k _ unique =
+  let xs = k.args.xs.now in
+  let it = k.loop-x in
+  let x = k.in-Some.field-0.now in
+  let v = k.in-Some-insert.field-0 in
+  let front : it.x-iterator ≡ x ∷ k.borrow-next.new = grind in
+  let pos : 0 < freq xs x = grind only (front, it.invariant.0 x) in
+  let seen : owner it.seen (freq xs x) ≡ Some v =
+      grind only (with_maps, k.insert.ensures.value, k.in-Some-insert.is,
+          k.count-n.ensures.value, k.histogram-freqs.ensures.exact x) in
+  let old = it.invariant.1 (freq xs x) v seen in
+  let same = unique x v pos (grind only (old.0)) in
+  grind only (old.1, same, front)
+
+pub unique-unique_occurrences-loop-x-preserved {𝓁}
+    : needs.unique-unique_occurrences-loop-x-preserved-goal {𝓁}
+unique-unique_occurrences-loop-x-preserved k =
+  let xs = k.args.xs.now in
+  let it = k.loop-x in
+  let x = k.in-Some.field-0.now in
+  let front : it.x-iterator ≡ x ∷ k.borrow-next.new = grind in
+  let n : k.count-n.result ≡ freq xs x = grind (k.histogram-freqs.ensures.exact x) in
+  let prior_empty : owner it.seen (freq xs x) ≡ None =
+        grind only (with_maps, k.insert.ensures.value, k.in-None.is, n) in
+  let updated : (m : ℕ) → owner k.borrow-insert.new m ≡
+                     cond (eqb m (freq xs x)) (Some x) (owner it.seen m) =
+        λ m. grind only (with_maps, k.insert.ensures.value, n) in
+  (λ v. grind only (it.invariant.0 v, front),
+   λ m v seen.
+     let prior : owner it.seen m ≡ Some v → freq xs v ≡ m =
+           λ p. (it.invariant.1 m v p).0 in
+     let used : owner it.seen m ≡ Some v → freq it.x-iterator v ≡ 0 =
+           λ p. (it.invariant.1 m v p).1 in
+     (grind only (updated m, seen, prior),
+      grind only (updated m, seen, used, front, it.invariant.0 x)),
+   λ v pos done.
+     let prev = it.invariant.2 v pos in
+     grind only (updated (freq xs v), prior_empty, done, front, prev))
+
+pub close-counts-loop-x-preserved {𝓁} : needs.close-counts-loop-x-preserved-goal {𝓁}
+close-counts-loop-x-preserved k n =
+  let it = k.loop-x in
+  let front : it.x-iterator ≡ k.in-Some.field-0.now ∷ k.borrow-next.new = grind in
+  grind only (it.invariant n, front, k.push.ensures.value, k.count.ensures.value,
+      append_freq it.out (pos k.count.result) n)
+
+pub close-close_strings-counts-ca-requires {𝓁} : needs.close-close_strings-counts-ca-requires-goal {𝓁}
+close-close_strings-counts-ca-requires k v =
+  omega only (k.histogram-a.ensures.exact v, freq_le k.args.xs.now v, k.requires.0)
+
+pub close-close_strings-counts-cb-requires {𝓁} : needs.close-close_strings-counts-cb-requires-goal {𝓁}
+close-close_strings-counts-cb-requires k v =
+  omega only (k.histogram-b.ensures.exact v, freq_le k.args.ys.now v, k.requires.1)
+
+pub close-close_strings-returns-then-not-same_bag-clause-no {𝓁}
+    : needs.close-close_strings-returns-then-not-same_bag-clause-no-goal {𝓁}
+close-close_strings-returns-then-not-same_bag-clause-no k _ swaps =
+  let keep = preserved _ _ _ k.histogram-a.ensures.keys swaps in
+  k.same_bag.ensures.no k.if-not-same_bag.is
+    (λ v. grind (keep.0 v, k.histogram-b.ensures.keys v))
+
+pub close-close_strings-returns-clause-yes {𝓁} : needs.close-close_strings-returns-clause-yes-goal {𝓁}
+close-close_strings-returns-clause-yes k success =
+  let a = k.histogram-a in
+  let b = k.histogram-b in
+  let support = k.same_bag.ensures.yes k.if-not-same_bag.is in
+  let counts = k.same_bag-2.ensures.yes success in
+  can_swap a.result.1 k.args.xs.now k.args.ys.now a.ensures.keys
+    (λ v. grind (support v, b.ensures.keys v))
+    (λ n. grind (counts n, k.counts-ca.ensures.tally n, k.counts-cb.ensures.tally n,
+      same_spectrum a.result.1 _ _ a.ensures.exact n,
+      same_spectrum a.result.1 _ _ b.ensures.exact n))
+
+pub close-close_strings-returns-clause-no {𝓁} : needs.close-close_strings-returns-clause-no-goal {𝓁}
+close-close_strings-returns-clause-no k failure swaps =
+  let a = k.histogram-a in
+  let b = k.histogram-b in
+  let keep = preserved _ _ _ a.ensures.keys swaps in
+  k.same_bag-2.ensures.no failure
+    (λ n. grind (keep.1 n, k.counts-ca.ensures.tally n, k.counts-cb.ensures.tally n,
+      same_spectrum a.result.1 _ _ a.ensures.exact n,
+      same_spectrum a.result.1 _ _ b.ensures.exact n))

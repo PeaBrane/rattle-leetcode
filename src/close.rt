@@ -1,0 +1,58 @@
+//! #1657. Check the alphabet, then compare the bags of multiplicities.
+use std::collections::HashMap;
+use crate::frequency::{count, histogram};
+
+ghost { from Rattle.exercises.specs.Pairs use freq, pending };
+ghost { from Rattle.exercises.specs.Close use Agree, Close, Same, spectrum };
+
+#[total]
+fn agree(ks: &[i32], a: &HashMap<i32, usize>, b: &HashMap<i32, usize>) -> bool
+    ensures yes { result ≡ true → Agree ks.now (pending a.now) (pending b.now) }
+    ensures no { result ≡ false → Agree ks.now (pending a.now) (pending b.now) → ⊥ }
+{
+    for &x in ks {
+        if count(a, x) != count(b, x) {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+fn same_bag(xs: &[i32], ys: &[i32]) -> bool
+    ensures yes { result ≡ true → Same xs.now ys.now }
+    ensures no { result ≡ false → Same xs.now ys.now → ⊥ }
+{
+    let (a, ka) = histogram(xs);
+    let (b, kb) = histogram(ys);
+    agree(&ka, &a, &b) && agree(&kb, &b, &a)
+}
+
+#[total]
+fn counts(ks: &[i32], table: &HashMap<i32, usize>) -> Vec<i32>
+    requires { (v : ℤ) → pending table.now v ≤ 2147483647 }
+    ensures tally { (n : ℤ) → freq result n ≡ spectrum ks.now (pending table.now) n }
+{
+    let mut out = Vec::new();
+    for &x in ks {
+        out.push(count(table, x) as i32);
+    }
+    out
+}
+
+// A character is its signed integer code. Both count lists use the same keys.
+#[total]
+pub fn close_strings(xs: &[i32], ys: &[i32]) -> bool
+    requires { (length xs.now ≤ 2147483647) × (length ys.now ≤ 2147483647) }
+    ensures yes { result ≡ true → Close xs.now ys.now }
+    ensures no { result ≡ false → Close xs.now ys.now → ⊥ }
+{
+    let (a, ka) = histogram(xs);
+    let (b, kb) = histogram(ys);
+    if !same_bag(&ka, &kb) {
+        return false;
+    }
+    let ca = counts(&ka, &a);
+    let cb = counts(&ka, &b);
+    same_bag(&ca, &cb)
+}

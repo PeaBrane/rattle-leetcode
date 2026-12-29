@@ -1,0 +1,58 @@
+use crate::tree::Tree;
+use crate::check_bst::{sample, same, COUNTS, KEYS, PROBES};
+
+// Split the expected sorted set around each actual root. Empty must cover no keys.
+#[total]
+fn matches(t: &Tree, present: &[bool; 5], lo: usize, hi: usize) -> bool
+    requires { hi ≤ 5 }
+{
+    match t {
+        Tree::Empty => {
+            for j in lo..hi {
+                if present[j] {
+                    return false;
+                }
+            }
+            true
+        }
+        Tree::Node(x, l, r) => {
+            for i in lo..hi {
+                if KEYS[i] == *x {
+                    return present[i] && matches(l, present, lo, i)
+                        && matches(r, present, i + 1, hi);
+                }
+            }
+            false
+        }
+    }
+}
+
+#[total]
+pub fn run() -> bool {
+    for n in 0..6 {
+        for code in 0..COUNTS[n] {
+            for i in 0..7 {
+                let k = PROBES[i];
+                let (root, mut present) = sample(n, code);
+                let mut missing = true;
+                for j in 0..5 {
+                    if KEYS[j] == k && present[j] {
+                        present[j] = false;
+                        missing = false;
+                    }
+                }
+                let out = crate::delete::delete_node(root, k);
+                if !matches(&out, &present, 0, 5) {
+                    return false;
+                }
+                if missing {
+                    let (before, _) = sample(n, code);
+                    if !same(&before, &out) {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    true
+}

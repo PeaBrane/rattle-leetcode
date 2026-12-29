@@ -1,0 +1,46 @@
+//! #2352. Count complete rows as keys and look up each complete column.
+//! Equal rows contribute once per occurrence, even when their keys coincide.
+use std::collections::HashMap;
+ghost { from Rattle.exercises.specs.Equal use line, frequency, pairs };
+
+#[total]
+fn read_line(grid: &[u32], n: usize, index: usize, column: bool) -> Vec<u32>
+    requires { (length grid.now ≡ n * n) × (index < n) }
+    ensures { result ≡ line grid.now n index column n }
+{
+    let mut key = Vec::new();
+    for k in 0..n {
+        let offset = if column { k * n + index } else { index * n + k };
+        key.push(grid[offset]);
+    }
+    key
+}
+
+#[total]
+fn count(rows: &HashMap<Vec<u32>, usize>, key: &Vec<u32>) -> usize
+    ensures { result ≡ frequency rows.now key.now }
+{
+    match rows.get(key) {
+        Some(&n) => n,
+        None => 0,
+    }
+}
+
+#[total]
+pub fn equal_pairs(grid: &[u32], n: usize) -> usize
+    requires square { length grid.now ≡ n * n }
+    ensures exact { result ≡ pairs grid.now n n }
+{
+    let mut rows = HashMap::new();
+    for i in 0..n {
+        let row = read_line(grid, n, i, false);
+        let copies = count(&rows, &row);
+        rows.insert(row, copies + 1);
+    }
+    let mut total = 0;
+    for j in 0..n {
+        let column = read_line(grid, n, j, true);
+        total += count(&rows, &column);
+    }
+    total
+}

@@ -1,0 +1,24 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use refl, ℕ, ◌+◌, ◌*◌, ◌^◌, ◌≡◌, ◌≤◌
+from Rattle.exercises.specs.Triple use Triple, slide
+from Rattle.core.specs.Lemmas.Auto use with_powers
+
+abbrev pub trib : ℕ → ℕ
+trib zero = 0
+trib (suc zero) = 1
+trib (suc (suc zero)) = 1
+trib (suc (suc (suc i))) = trib i + trib (suc i) + trib (suc (suc i))
+
+-- The sum of the three registers at most doubles in each shift.
+abbrev pub budget : ℕ → ℕ
+budget i = 2 ^ (i + 1)
+
+pub safe_sum : (i : ℕ) → i ≤ 37 → budget i ≤ 2 ^ 38
+safe_sum i le = grind (with_powers)
+
+pub advance : (i a b c : ℕ) → Triple trib i a b c → a + b + c ≤ budget i
+    → Triple trib (i + 1) b c (a + b + c) × (b + c + (a + b + c) ≤ budget (i + 1))
+advance i a b c old bound =
+  let step : trib (suc (suc (suc i))) ≡ trib i + trib (suc i) + trib (suc (suc i)) = refl in
+  let growth : budget (i + 1) ≡ 2 * budget i = grind (with_powers) in
+  (slide trib i a b c _ old (grind only (step, old)), grind only (growth, bound))

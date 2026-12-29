@@ -1,0 +1,97 @@
+from RattleGenerated.Prelude use ThisTarget
+mod WordsLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use
+    check_merge-check-given, check_merge-run-given, check_merge-binary-given,
+    check_reverse_vowels-member-given, check_reverse_vowels-check-given, check_reverse_vowels-run-given,
+    check_words-prepend-given, check_words-check-given, check_words-run-given,
+    merge-merge_alternately-given,
+    reverse_vowels-reverse_vowels-given, words-append_word-given, words-reverse_words-given
+from RattleGenerated.Prelude use ⊤, length, [], ◌∷◌, ◌++◌, ◌≡◌, ◌≤◌, ◌-◌
+from native.List use drop
+from Rattle.exercises.specs.Bytes use backwards
+from Rattle.exercises.specs.Merge use weave
+from Rattle.exercises.specs.ReverseVowels use Filling
+from Rattle.exercises.specs.Words use reordered, split, join, keep, segment
+
+abbrev pub merge-merge_alternately {𝓁} : merge-merge_alternately-given {𝓁, _}
+merge-merge_alternately = record {
+  loop-x = λ l. l.out ++ weave l.x-iterator (drop l.j l.ys.now) ≡ weave l.xs.now l.ys.now;
+  loop-j = λ l. l.out ++ drop l.j l.ys.now ≡ weave l.xs.now l.ys.now;
+  loop-j-measure = λ l. length l.ys - l.j;
+}
+
+abbrev pub reverse_vowels-reverse_vowels {𝓁} : reverse_vowels-reverse_vowels-given {𝓁, _}
+reverse_vowels-reverse_vowels = record {
+  loop-x = λ l. Filling l.xs.now l.x-iterator l.out l.j;
+  loop-j = λ l. Filling l.xs.now (l.x ∷ l.x-iterator) l.out l.j;
+  loop-j-measure = λ l. l.j;
+}
+
+abbrev pub words-append_word {𝓁} : words-append_word-given {𝓁, _}
+words-append_word = record {
+  loop-c = λ l. l.out.old ++ l.c-iterator ≡ join l.args.out.old (keep l.word.now []);
+}
+
+abbrev pub words-reverse_words {𝓁} : words-reverse_words-given {𝓁, _}
+words-reverse_words = record {
+  loop-end = λ l. (l.end ≤ length l.xs.now)
+    × (join l.out (split (backwards l.xs.now l.end) []) ≡ reordered l.xs.now);
+  loop-end-measure = λ l. l.end;
+  loop-i = λ l. (l.i ≤ l.end)
+    × (join l.out (split (backwards l.xs.now l.i) (segment l.xs.now l.i l.end)) ≡ reordered l.xs.now);
+  loop-i-measure = λ l. l.i;
+}
+
+abbrev pub check_merge-check {𝓁} : check_merge-check-given {𝓁, _}
+check_merge-check = record {
+  loop-i = λ l. ⊤;
+}
+
+abbrev pub check_merge-binary {𝓁} : check_merge-binary-given {𝓁, _}
+check_merge-binary = record {
+  loop-i = λ l. ⊤;
+}
+
+abbrev pub check_merge-run {𝓁} : check_merge-run-given {𝓁, _}
+check_merge-run = record {
+  loop-a = λ l. ⊤;
+  loop-b = λ l. ⊤;
+}
+
+abbrev pub check_reverse_vowels-member {𝓁} : check_reverse_vowels-member-given {𝓁, _}
+check_reverse_vowels-member = record {
+  loop-v = λ l. ⊤;
+}
+
+abbrev pub check_reverse_vowels-check {𝓁} : check_reverse_vowels-check-given {𝓁, _}
+check_reverse_vowels-check = record {
+  loop-x = λ l. ⊤;
+  loop-i = λ l. l.j ≤ length l.vowels;
+}
+
+abbrev pub check_reverse_vowels-run {𝓁} : check_reverse_vowels-run-given {𝓁, _}
+check_reverse_vowels-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. l.n ≤ 6;
+  loop-i = λ l. l.n ≤ 6;
+  loop-b = λ l. ⊤;
+}
+
+abbrev pub check_words-prepend {𝓁} : check_words-prepend-given {𝓁, _}
+check_words-prepend = record {
+  loop-b = λ l. ⊤;
+}
+
+abbrev pub check_words-check {𝓁} : check_words-check-given {𝓁, _}
+check_words-check = record {
+  loop-x = λ l. ⊤;
+  loop-i = λ l. ⊤;
+}
+
+abbrev pub check_words-run {𝓁} : check_words-run-given {𝓁, _}
+check_words-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. l.n ≤ 6;
+  loop-i = λ l. l.n ≤ 6;
+}

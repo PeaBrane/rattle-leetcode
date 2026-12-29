@@ -1,0 +1,32 @@
+from RattleGenerated.Prelude use ThisTarget
+mod SpanLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use
+    span-impl-StockSpanner-next-given, check_span-check-given, check_span-run-given
+from Rattle.exercises.specs.Span use State
+from RattleGenerated.Prelude use ⊤, length, ◌+◌, ◌-◌, ◌≡◌, ◌<◌, ◌≤◌
+
+abbrev pub span-impl-StockSpanner-next {𝓁} : span-impl-StockSpanner-next-given {𝓁, _}
+span-impl-StockSpanner-next = record {
+  trim = λ now. (now.args.self.old.pops ≤ now.self.old.pops)
+    × State now.self.old.prices now.self.old.days now.self.old.pops (now.args.price + 1);
+  trim-measure = λ now. length now.self.days;
+}
+
+abbrev pub check_span-check {𝓁} : check_span-check-given {𝓁, _}
+check_span-check = record {
+  loop-i = λ now. (length now.book.prices ≡ now.i)
+    × State now.book.prices now.book.days now.book.pops 0;
+  loop-expected = λ now. (0 < now.expected) × (now.i < length now.xs.now)
+    × (length now.book.prices ≡ now.i + 1)
+    × State now.book.prices now.book.days now.book.pops 0;
+  loop-expected-measure = λ now. now.i + 1 - now.expected;
+}
+
+abbrev pub check_span-run {𝓁} : check_span-run-given {𝓁, _}
+check_span-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. ⊤;
+  loop-k = λ now. ⊤;
+  loop-d = λ now. ⊤;
+}

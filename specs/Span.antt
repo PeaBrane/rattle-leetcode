@@ -1,0 +1,133 @@
+from Rattle.exercises.specs.Common use IsMaximum, Witness
+from Rattle.exercises.specs.Daily use read, read_end
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, length, ◌++◌, ◌⊎◌, inl, inr, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌
+from native.List use
+    get_or-append, length-append, take, get_or-take, length-take_of_le
+
+-- xs is the history before today's price x. A suffix of k days includes today.
+abbrev pub Suffix : List ℕ → ℕ → ℕ → Type 0
+Suffix xs x k = (0 < k) × (k ≤ length xs + 1)
+  × ((j : ℕ) → j < length xs → length xs < j + k → read xs j ≤ x)
+
+abbrev pub Represents : List ℕ → List ℕ → ℕ → ℕ → Type 0
+Represents xs s j p = (p < length s) × (j ≤ read s p) × (read xs j ≤ read xs (read s p))
+
+abbrev pub Ordered : List ℕ → List ℕ → ℕ → ℕ → Type 0
+Ordered xs s p q = (read s p < read s q) × (read xs (read s q) < read xs (read s p))
+
+-- With floor 0 every day has a representative. During trimming, days below
+-- the raised floor x + 1 will be represented by the new day.
+-- The first equation charges each pop to one earlier push.
+abbrev pub State : List ℕ → List ℕ → ℕ → ℕ → Type 0
+State xs s pops floor =
+    (length s + pops ≡ length xs)
+  × ((p : ℕ) → p < length s → read s p < length xs)
+  × ((p q : ℕ) → p < q → q < length s → Ordered xs s p q)
+  × ((j : ℕ) → j < length xs → floor ≤ read xs j → Witness (Represents xs s j))
+
+abbrev pub Barrier : List ℕ → List ℕ → ℕ → Type 0
+Barrier xs s x = 0 < length s → x < read xs (read s (length s - 1))
+
+pub pop_day : (xs s : List ℕ) (pops x : ℕ) → State xs s pops (x + 1) → 0 < length s
+    → read xs (read s (length s - 1)) ≤ x
+    → State xs (take (length s - 1) s) (pops + 1) (x + 1)
+pop_day xs s pops x old nonempty low =
+  let last = length s - 1 in
+  let size = length-take_of_le last s omega in
+  let cover : (j : ℕ) → j < length xs → x + 1 ≤ read xs j
+        → Witness (Represents xs (take last s) j) =
+    λ j valid high.
+      let w = old.3 j valid high in
+      let kept : w.0 < last = grind only (w.1.0, w.1.2, high, low) in
+      (w.0, grind only (kept, size, get_or-take last s w.0 0 kept, w.1)) in
+  (omega old.0,
+   λ p lt. grind only (get_or-take, lt, size, old.1 p (omega)),
+   λ p q earlier lt. grind only (get_or-take, earlier, lt, size, old.2 p q earlier (omega)),
+   cover)
+
+-- A surviving top excludes every longer suffix. A missing blocker after that
+-- day would need a representative later than the top.
+pub optimal : (xs s : List ℕ) (pops x start : ℕ) → State xs s pops (x + 1) → Barrier xs s x
+    → (length s ≡ 0 → start ≡ 0)
+    → (0 < length s → start ≡ read s (length s - 1) + 1)
+    → IsMaximum (Suffix xs x) (length xs + 1 - start)
+optimal xs s pops x start old barrier empty after =
+  ((omega limit, omega, fits), longest)
+  where
+    before : (p : ℕ) → p < length s → read s p < start
+    before p lt =
+      let cases : (p < length s - 1) ⊎ (p ≡ length s - 1) = omega in
+      elim cases [
+        inl earlier ↦ omega (after omega, (old.2 p (length s - 1) earlier omega).0)
+      | inr last ↦ grind only (last, after omega)
+      ]
+    limit : start ≤ length xs
+    limit =
+      let cases : (length s ≡ 0) ⊎ (0 < length s) = omega in
+      elim cases [
+        inl none_left ↦ omega (empty none_left)
+      | inr nonempty ↦ omega (after nonempty, old.1 (length s - 1) omega)
+      ]
+    fits : (j : ℕ) → j < length xs → length xs < j + (length xs + 1 - start) → read xs j ≤ x
+    fits j valid suffix =
+      let cases : (read xs j ≤ x) ⊎ (x < read xs j) = omega in
+      elim cases [
+        inl ok ↦ ok
+      | inr high ↦
+          let w = old.3 j valid (omega) in
+          absurd (omega (before w.0 w.1.0, w.1.1))
+      ]
+    longest : (k : ℕ) → Suffix xs x k → k ≤ length xs + 1 - start
+    longest k feasible =
+      let cases : (k ≤ length xs + 1 - start) ⊎ (length xs + 1 - start < k) = omega in
+      elim cases [
+        inl ok ↦ ok
+      | inr longer ↦
+          let nonempty : 0 < length s = grind only (feasible.1, longer, empty) in
+          let valid = old.1 (length s - 1) (omega) in
+          let covered = feasible.2 (read s (length s - 1)) valid (omega (after nonempty)) in
+          absurd (omega (barrier nonempty))
+      ]
+
+pub push_price : (xs s : List ℕ) (pops x : ℕ) → State xs s pops (x + 1) → Barrier xs s x
+    → State (xs ++ [ x ]) (s ++ [ length xs ]) pops 0
+push_price xs s pops x old barrier =
+  (grind only (old.0, length-append), bounds, sorted, covered)
+  where
+    bounds : (p : ℕ) → p < length (s ++ [ length xs ]) → read (s ++ [ length xs ]) p < length (xs ++ [ x ])
+    bounds p lt =
+      let cases : (p < length s) ⊎ (p ≡ length s) = grind only (length-append, lt) in
+      elim cases [
+        inl prev ↦ grind only (prev, get_or-append, old.1 p prev, length-append)
+      | inr last ↦ grind only (last, read_end s (length xs), length-append)
+      ]
+    high : (p : ℕ) → p < length s → x < read xs (read s p)
+    high p lt =
+      let cases : (p < length s - 1) ⊎ (p ≡ length s - 1) = omega in
+      elim cases [
+        inl prev ↦ omega (barrier omega, (old.2 p (length s - 1) prev omega).1)
+      | inr last ↦ grind only (last, barrier omega)
+      ]
+    sorted : (p q : ℕ) → p < q → q < length (s ++ [ length xs ]) →
+        Ordered (xs ++ [ x ]) (s ++ [ length xs ]) p q
+    sorted p q earlier lt =
+      let prev : p < length s = grind only (lt, earlier, length-append) in
+      let cases : (q < length s) ⊎ (q ≡ length s) = grind only (lt, length-append) in
+      elim cases [
+        inl both ↦ grind only (prev, both, get_or-append, old.1 p prev, old.1 q both,
+                                 old.2 p q earlier both)
+      | inr last ↦ grind only (prev, last, get_or-append, old.1 p prev, high p prev,
+                                 read_end s (length xs), read_end xs x)
+      ]
+    covered : (j : ℕ) → j < length (xs ++ [ x ]) → 0 ≤ read (xs ++ [ x ]) j
+        → Witness (Represents (xs ++ [ x ]) (s ++ [ length xs ]) j)
+    covered j valid _ =
+      let cases : (read (xs ++ [ x ]) j ≤ x) ⊎ (x < read (xs ++ [ x ]) j) = omega in
+      elim cases [
+        inl low ↦ (length s, grind only (length-append, valid, low, read_end s (length xs), read_end xs x))
+      | inr more ↦
+          let prev : j < length xs = grind only (valid, length-append, more, read_end xs x) in
+          let w = old.3 j prev (grind only (prev, more, get_or-append)) in
+          (w.0, grind only (length-append, prev, w.1, old.1 w.0 w.1.0, get_or-append))
+      ]

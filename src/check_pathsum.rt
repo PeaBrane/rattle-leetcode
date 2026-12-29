@@ -1,0 +1,46 @@
+use crate::check_tree::{sample, valid, build};
+use crate::tree::Tree;
+use crate::pathsum::path_sum;
+
+// Walk up from each occupied slot, checking every ancestor as a start.
+#[total]
+fn expected(slots: &[i32; 16], k: i32) -> usize {
+    let mut count = 0;
+    for end in 1usize..8 {
+        if slots[end] != 2 {
+            let mut sum = 0i64;
+            let mut i = end;
+            for step in 0usize..3 {
+                if i > 0 {
+                    sum += slots[i] as i64;
+                    if sum == k as i64 {
+                        count += 1;
+                    }
+                    i /= 2;
+                }
+            }
+        }
+    }
+    count
+}
+
+#[total]
+pub fn run() -> bool {
+    for code in 0usize..16384 {
+        let slots = sample(code, true);
+        if valid(&slots) {
+            let t = build(&slots, 1);
+            for i in 0usize..7 {
+                let k = i as i32 - 3;
+                if path_sum(&t, k) != expected(&slots, k) {
+                    return false;
+                }
+            }
+        }
+    }
+    // The three labels sum to 2^32, which would alias zero with narrow sums.
+    let a = Tree::Node(2, Box::new(Tree::Empty), Box::new(Tree::Empty));
+    let b = Tree::Node(2147483647, Box::new(a), Box::new(Tree::Empty));
+    let c = Tree::Node(2147483647, Box::new(b), Box::new(Tree::Empty));
+    path_sum(&c, 0) == 0
+}

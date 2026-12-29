@@ -1,0 +1,20 @@
+from RattleGenerated.Prelude use ⊤, ℤ, ◌<ℤ◌, ◌≡◌, ◌⊎◌
+from Rattle.exercises.specs.Tree use Tree, empty, node
+
+-- Membership makes no assumption about the order of the keys.
+abbrev pub Has : Tree → ℤ → Type 0
+Has empty k = ⊥
+Has (node x l r) k = (k ≡ x) ⊎ (Has l k ⊎ Has r k)
+
+abbrev pub Ordered : Tree → Type 0
+Ordered empty = ⊤
+Ordered (node x l r) = Ordered l × Ordered r
+  × ((y : ℤ) → Has l y → y <ℤ x) × ((y : ℤ) → Has r y → x <ℤ y)
+
+-- Identify a subtree by its key and its complete contents.
+abbrev pub At : Tree → ℤ → Tree → Type 0
+At empty k out = ⊥
+At (node x l r) k out = ((k ≡ x) × (out ≡ node x l r)) ⊎ (At l k out ⊎ At r k out)
+
+abbrev pub Search : Tree → ℤ → Tree → Type 0
+Search root k out = ((out ≡ empty) × (Has root k → ⊥)) ⊎ At root k out

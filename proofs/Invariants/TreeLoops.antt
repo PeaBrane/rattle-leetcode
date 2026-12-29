@@ -1,0 +1,57 @@
+from RattleGenerated.Prelude use ThisTarget
+mod TreeLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use List, ℤ, ⊤, ◌+◌, ◌-◌, ◌≤◌, ◌<◌
+from Rattle.exercises.crate.given use
+    check_tree-sample-given, check_tree-valid-given, check_depth-run-given,
+    check_good-check-given, check_good-run-given, check_zigzag-check-given, check_zigzag-run-given
+from RattleOwnership.References use RefValue
+from RattleGenerated.Prelude use ℕ
+from Rattle.exercises.specs.Tree use Tree, size
+
+abbrev pub tree-Tree-impl-Drop-drop-size : Tree → ℕ
+tree-Tree-impl-Drop-drop-size = size
+
+abbrev pub depth-visit-size : RefValue Tree → ℕ
+depth-visit-size t = size t.now
+
+abbrev pub check_tree-sample {𝓁} : check_tree-sample-given {𝓁, _}
+check_tree-sample = record { loop-i = λ now. ⊤; }
+
+abbrev pub check_tree-valid {𝓁} : check_tree-valid-given {𝓁, _}
+check_tree-valid = record { loop-i = λ now. ⊤; }
+
+abbrev pub check_tree-build-size : RefValue (List ℤ) → ℕ → ℕ
+check_tree-build-size slots i = 16 - i
+
+abbrev pub check_depth-run {𝓁} : check_depth-run-given {𝓁, _}
+check_depth-run = record {
+  loop-code = λ now. ⊤;
+  loop-i = λ now. ⊤;
+}
+
+abbrev pub good-visit-size : RefValue Tree → ℤ → ℕ
+good-visit-size t high = size t.now
+
+abbrev pub check_good-check {𝓁} : check_good-check-given {𝓁, _}
+check_good-check = record {
+  loop-i = λ now. now.expected ≤ now.i;
+  loop-parent = λ now. (now.parent < 16) × (now.i < 16) × (now.expected ≤ now.i);
+  loop-parent-measure = λ now. now.parent;
+}
+
+abbrev pub check_good-run {𝓁} : check_good-run-given {𝓁, _}
+check_good-run = record { loop-code = λ now. ⊤; }
+
+abbrev pub zigzag-visit-size : RefValue Tree → ℕ
+zigzag-visit-size t = size t.now
+
+abbrev pub check_zigzag-check {𝓁} : check_zigzag-check-given {𝓁, _}
+check_zigzag-check = record {
+  loop-i = λ now. ⊤;
+  loop-cursor = λ now. now.steps + now.cursor ≤ 16;
+  loop-cursor-measure = λ now. now.cursor;
+}
+
+abbrev pub check_zigzag-run {𝓁} : check_zigzag-run-given {𝓁, _}
+check_zigzag-run = record { loop-code = λ now. ⊤; }

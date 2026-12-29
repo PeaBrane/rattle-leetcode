@@ -38,7 +38,14 @@ fn check(xs: &mut [(i32, i32)]) -> bool
     if removed + best != xs.len() {
         return false;
     }
-    // Match distinct source occurrences. Equal finish times can be reordered.
+    reordered(&original, xs)
+}
+
+// Match distinct source occurrences. Equal finish times can be reordered.
+#[total]
+pub fn reordered(original: &[(i32, i32); 5], xs: &[(i32, i32)]) -> bool
+    requires { length xs.now ≤ 5 }
+{
     let mut used = [false; 5];
     for b in 0..xs.len() {
         if b > 0 && xs[b].1 < xs[b - 1].1 {

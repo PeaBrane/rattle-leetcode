@@ -1,0 +1,9 @@
+from RattleGenerated.Prelude use ℕ, ◌+◌, ◌≡◌
+
+-- Retain the last three terms of any sequence, indexed by the oldest term.
+abbrev pub Triple : (ℕ → ℕ) → ℕ → ℕ → ℕ → ℕ → Type 0
+Triple f i a b c = (a ≡ f i) × (b ≡ f (i + 1)) × (c ≡ f (i + 2))
+
+pub slide : (f : ℕ → ℕ) (i a b c d : ℕ)
+    → Triple f i a b c → d ≡ f (i + 3) → Triple f (i + 1) b c d
+slide f i a b c d old next = (old.1, grind only (old.2), grind only (next))

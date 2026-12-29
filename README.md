@@ -1,19 +1,37 @@
 # Rattle LeetCode
 
-Twenty algorithms with [Rattle](https://github.com/anthropics/rattle) implementations and AnTT proofs. Nineteen are on [LeetCode 75](https://leetcode.com/studyplan/leetcode-75/). Start with the extra problem, Two Sum. The interesting question is what the program can promise when the hash lookup **misses**.
+All **75 problems** in the [LeetCode 75 study plan](https://leetcode.com/studyplan/leetcode-75/), plus Two Sum. Each exercise has a [Rattle](https://github.com/anthropics/rattle) implementation, a contract checked with AnTT, an independent runtime check and at least one deliberate change that must fail at a named proof goal.
+
+**[Browse all 75 by topic](STUDY.md)** · **[Choose a study route](QUEUE.md)** · **[Reuse a proof](PROOFS.md)** · **[Reproduce the checks](#reproduce)**
+
+## Where to start
+
+Start with [Two Sum](src/main.rt#L149). A hash table hit is enough to produce an answer. What must the table tell us when the lookup misses? [Read the proof idea](#two-sum), then try the same question for [path sums on a tree](src/pathsum.rt), where an entry must disappear when the search returns from a branch.
+
+| If you want to prove… | Start here | Then try |
+|---|---|---|
+| No answer was overlooked | [Two Sum](#two-sum) | [Keys and Rooms](src/rooms.rt) |
+| The answer is attainable and best possible | [House Robber](specs/Rob.antt) | [Maximum Subsequence Score](specs/Score.antt) |
+| A greedy choice is safe | [Intervals](specs/Intervals.antt) | [Arrows](specs/Arrows.antt) |
+| An update keeps a data structure valid | [Reverse Linked List](src/reverse.rt) | [BST Deletion](src/delete.rt) |
+| A cost bound holds across many updates | [Daily Temperatures](#daily-temperatures) | [Online Stock Span](src/span.rt) |
+
+## Twenty foundation exercises
+
+These examples introduce the proof patterns used in the [full collection](STUDY.md). The proofs cover the contracts in the linked source. Domain details and the difference between a result guarantee and a cost claim are in [Scope](#scope).
 
 | Exercise | Algorithm | Checked result | Proof |
 |---|---|---|---|
-| [1 · Two Sum](src/main.rt#L34) | One pass with a hash map | A valid pair with the earliest second index, or no pair exists | [Seen and NoPair](proofs/Invariants.antt#L44) |
-| [283 · Move Zeroes](src/main.rt#L78) | Stable in-place compaction | Correct order and the minimum number of single-cell writes for this input | [Frontier](proofs/Invariants.antt#L52) · [lower bound](proofs/Move.antt#L60) |
-| [11 · Container With Most Water](src/main.rt#L104) | Two shrinking endpoints | Global optimum over all pairs, with max(0, n − 1) candidate evaluations | [Discarded pairs](proofs/Invariants.antt#L70) · [dominance](proofs/Container.antt#L7) |
-| [334 · Increasing Triplet](src/main.rt#L135) | Two minimum tails | Three strictly increasing indices and values, or no such triple exists | [Independent witnesses](proofs/Invariants.antt#L80) |
-| [724 · Find Pivot Index](src/pivot.rt) | Two passes with signed prefix sums | The first balanced index, or none exists | [Prefix sums](specs/Pivot.antt) · [invariant](proofs/Invariants.antt#L95) |
-| [198 · House Robber](src/rob.rt) | Two rolling totals | An attainable maximum over every legal selection of houses | [Selections](specs/Rob.antt) · [invariant](proofs/Invariants.antt#L105) |
-| [1004 · Max Consecutive Ones III](src/window.rt) | One shrink per step at most | A feasible interval and an upper bound on all feasible widths | [Exclusions](specs/Window.antt) · [invariant](proofs/Invariants.antt#L113) |
-| [739 · Daily Temperatures](src/daily.rt) | Monotone stack | First strictly warmer day for every index, or zero delay if absent. At most n pops | [Pending days](specs/Daily.antt) · [invariant](proofs/Invariants.antt#L119) |
-| [1679 · Max Number of K-Sum Pairs](src/pairs.rt) | Complement counts in a hash map | Maximum number of pairs without reusing occurrences | [Multiplicities](specs/Pairs.antt) · [invariant](proofs/Invariants.antt#L129) |
-| [994 · Rotting Oranges](src/grid.rt) | Multi-source BFS | Earliest minute all fresh cells are reached, or no such minute exists | [Walks](specs/Grid.antt) · [invariant](proofs/Invariants.antt#L134) |
+| [1 · Two Sum](src/main.rt#L149) | One pass with a hash map | A valid pair with the earliest second index, or no pair exists | [Seen and NoPair](proofs/Invariants.antt#L92) |
+| [283 · Move Zeroes](src/main.rt#L193) | Stable in-place compaction | Correct order and the minimum number of single-cell writes for this input | [Frontier](proofs/Invariants.antt#L100) · [lower bound](proofs/Move.antt#L60) |
+| [11 · Container With Most Water](src/main.rt#L219) | Two shrinking endpoints | Global optimum over all pairs, with max(0, n − 1) candidate evaluations | [Discarded pairs](proofs/Invariants.antt#L118) · [dominance](proofs/Container.antt#L7) |
+| [334 · Increasing Triplet](src/main.rt#L250) | Two minimum tails | Three strictly increasing indices and values, or no such triple exists | [Independent witnesses](proofs/Invariants.antt#L128) |
+| [724 · Find Pivot Index](src/pivot.rt) | Two passes with signed prefix sums | The first balanced index, or none exists | [Prefix sums](specs/Pivot.antt) · [invariant](proofs/Invariants.antt#L143) |
+| [198 · House Robber](src/rob.rt) | Two rolling totals | An attainable maximum over every legal selection of houses | [Selections](specs/Rob.antt) · [invariant](proofs/Invariants.antt#L153) |
+| [1004 · Max Consecutive Ones III](src/window.rt) | One shrink per step at most | A feasible interval and an upper bound on all feasible widths | [Exclusions](specs/Window.antt) · [invariant](proofs/Invariants.antt#L161) |
+| [739 · Daily Temperatures](src/daily.rt) | Monotone stack | First strictly warmer day for every index, or zero delay if absent. At most n pops | [Pending days](specs/Daily.antt) · [invariant](proofs/Invariants.antt#L167) |
+| [1679 · Max Number of K-Sum Pairs](src/pairs.rt) | Complement counts in a hash map | Maximum number of pairs without reusing occurrences | [Multiplicities](specs/Pairs.antt) · [invariant](proofs/Invariants.antt#L177) |
+| [994 · Rotting Oranges](src/grid.rt) | Multi-source BFS | Earliest minute all fresh cells are reached, or no such minute exists | [Walks](specs/Grid.antt) · [invariant](proofs/Invariants/MazeLoops.antt#L24) |
 | [1732 · Find the Highest Altitude](src/altitude.rt) | Signed prefix scan | Highest altitude and earliest point, including the starting zero | [Summit](specs/Altitude.antt) |
 | [162 · Find Peak Element](src/peak.rt) | Binary search on slopes | A strict local peak for a nonempty array with unequal neighbors | [Inward slopes](specs/Peak.antt) |
 | [875 · Koko Eating Bananas](src/koko.rt) | Binary search on rate | Minimum positive speed over legal allocations of hours | [Schedules](specs/Koko.antt) |
@@ -24,8 +42,6 @@ Twenty algorithms with [Rattle](https://github.com/anthropics/rattle) implementa
 | [841 · Keys and Rooms](src/rooms.rt) | Mark on enqueue | Paths from room 0 to every room, or a witness with no such path | [Queue closure](specs/Rooms.antt) |
 | [206 · Reverse Linked List](src/reverse.rt) | Reverse links in one pass | Exact reverse order on an owned chain | [Reversal invariant](proofs/Invariants/ReverseLoops.antt) |
 | [435 · Non-overlapping Intervals](src/intervals.rt) | Sort by finish time and scan | Minimum removals on the original input and a sorted permutation in memory | [Exchange](specs/Intervals.antt) |
-
-The [study guide](QUEUE.md) links to each problem and suggests an input to reason through. The [proof guide](PROOFS.md) shows how to use the shared predicates in new solutions.
 
 ## Read a proof
 
@@ -41,7 +57,7 @@ A miss therefore rules out every pair ending at j. A hit returns an earlier inde
 
 Consider `[0, 1, 1]` → `[1, 1, 0]`. The middle cell is already correct. Writing it again would preserve the result but lose optimality.
 
-The [specification](specs/Lib.antt#L61) places each nonzero at the number of nonzeros preceding it and fills the remaining suffix with zeroes. The algorithm finalizes each destination once, skipping equal values. Its counter equals the input/output Hamming distance. The [Writes relation](specs/Lib.antt#L72) permits arbitrary sequences of in-bounds cell stores, including rewrites. The [attainable clause](src/main.rt#L81) constructs a witness for a sequence of exactly the reported length. By induction, a sequence of w stores can create at most w mismatches with the original array. This proves the lower bound for reaching the same output.
+The [specification](specs/Lib.antt#L126) places each nonzero at the number of nonzeros preceding it and fills the remaining suffix with zeroes. The algorithm finalizes each destination once, skipping equal values. Its counter equals the input/output Hamming distance. The [Writes relation](specs/Lib.antt#L137) permits arbitrary sequences of in-bounds cell stores, including rewrites. The [attainable clause](src/main.rt#L196) constructs a witness for a sequence of exactly the reported length. By induction, a sequence of w stores can create at most w mismatches with the original array. This proves the lower bound for reaching the same output.
 
 ### Container With Most Water
 
@@ -93,7 +109,7 @@ git -C ../rattle checkout --detach 3237c1496bb7566637d2bacf51c67d8c984d4e56
 
 If you already have that revision with a trusted compiler at `rattle/build/rattle`, only the last command is needed. The initial checks used a [prebuilt compiler](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496) with SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`. The script explicitly selects `//:bootstrapped` and prints the digest of `build/rattle`.
 
-[verify.sh](verify.sh) creates a temporary Bazel package in the upstream workspace and cleans it on exit. It builds the checked target, compares the executable to its verdict byte for byte and runs the [independent oracles](src/checks.rt). The [entry point](src/main.rt#L160) also calls each new module's `check_*` test driver. A passing run makes **22,660** comparisons.
+[verify.sh](verify.sh) creates a temporary Bazel package in the upstream workspace and cleans it on exit. It builds the checked target, compares the executable to its verdict byte for byte and runs the [independent oracles](src/checks.rt). The [entry point](src/main.rt#L275) also calls the per-exercise test drivers. A passing run covers **428,236** cases across 76 exercises. A case is one algorithm comparison or one stateful trace, as defined in the [index](STUDY.md). The first 20 account for 22,660.
 
 | Inputs | Checks |
 |---|---:|
@@ -110,10 +126,23 @@ If you already have that revision with a trusted compiler at `rattle/build/rattl
 | [Reverse](src/check_reverse.rt), every ternary list through length six | 1,093 |
 | [Intervals](src/check_intervals.rt), all ordered lists of up to five intervals from six choices, plus malformed and extreme endpoints | 9,332 |
 
-Signed inputs use {−1, 0, 1}, targets range from −2 to 2, and nonnegative inputs use {0, 1, 2}. The small oracles deliberately use different algorithms. For instance, House Robber checks subset masks and K-Sum Pairs enumerates disjoint index pairs.
+For the foundational ternary arrays, signed inputs use {−1, 0, 1}, targets range from −2 to 2, and nonnegative inputs use {0, 1, 2}. The small oracles deliberately use different algorithms. For instance, House Robber checks subset masks and K-Sum Pairs enumerates disjoint index pairs.
 
-Twenty-one negative checks each change one implementation and require a diagnostic for the expected function and proof goal. These include mistaking equal temperatures for a warmer day, losing duplicate counts and letting a grid edge wrap to the next row. The script restores each file and reruns the original checked program at the end.
+The 79 negative checks each change one implementation and require a diagnostic for the expected function and proof goal. These include mistaking equal temperatures for a warmer day, losing duplicate counts and letting a grid edge wrap to the next row. The script restores each file and reruns the original checked program at the end.
+
+To divide the negative checks into independent jobs, pass `--shard I/N` to `verify.sh`. For example, `./verify.sh ../rattle --shard 1/8` runs checks 1, 9, 17 and so on. Run every index from 1 through 8 for the complete suite. Each job builds and runs the full original program before and after its own mutations.
 
 ## Scope
 
-All twenty algorithms are `#[total]` under [Rattle's assumptions](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md). The checked cost claims concern explicit counters. The link from each counter to its source operation is visible in [place](src/main.rt#L57), [max_area](src/main.rt#L104) and [daily_temperatures](src/daily.rt). Audit that link when changing the code. The checker does not count hardware stores, cache misses or CPU cycles. No new axioms or unproved modules are enabled in the [build rule](BUILD.bazel).
+All 76 solutions are `#[total]` under [Rattle's assumptions](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md). The checked cost claims concern explicit counters. The link from each counter to its source operation is visible in [place](src/main.rt#L172), [max_area](src/main.rt#L219), [daily_temperatures](src/daily.rt), [StockSpanner](src/span.rt) and [query](src/guess.rt). Audit that link when changing the code. The checker does not count hardware stores, cache misses or CPU cycles. No new axioms or unproved modules are enabled in the [build rule](BUILD.bazel).
+
+### What the contracts mean
+
+Function arguments model the problem data directly. Strings generally use byte slices. Tree functions use a shared [boxed tree](src/tree.rt) and list functions an [owned chain](src/reverse.rt). Recursive termination does not ensure a physical machine has enough stack for every tree or chain. The [catalogue](STUDY.md) gives the exact input conventions and result for each exercise. Some differences from the online judge matter when reusing a proof.
+
+- [Maximum Average](src/average.rt) returns an exact numerator and denominator. [Evaluate Division](src/division.rt) uses integer variable IDs and returns a product of exact ratio factors. Its path and consistency proofs make no floating-point error claim.
+- [Unique Paths](src/paths.rt) caps its count at 2,000,000,001, just above the promised answer range. [Guess Number](src/guess.rt) models the judge locally and bounds the number of queries.
+- [Senate](src/senate.rt) proves the winner under the next-opponent banning strategy. The proof does not compare every possible strategy. [Asteroids](src/asteroids.rt) and [Remove Stars](src/stars.rt) prove legal reductions to an irreducible result. They do not establish uniqueness under every possible order of rewrites.
+- [Keypad](src/letters.rt) and [Combination Sum](src/combinations.rt) specify exact equality to canonical enumerations. There is no separate theorem asserting that these enumerations contain no duplicates.
+
+The mathematical objects in [specs](specs) are checked alongside the algorithms. Translating an English exercise into such a statement remains a modeling decision. To assess an answer, read the stated preconditions and postconditions, then compare them to the original exercise.

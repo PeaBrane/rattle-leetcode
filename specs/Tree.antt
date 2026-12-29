@@ -1,0 +1,9 @@
+from RattleGenerated.Prelude use ℤ, ℕ, ◌+◌
+
+pub data Tree : Type 0 where
+  empty : Tree
+  node : ℤ → Tree → Tree → Tree
+
+abbrev pub size : Tree → ℕ
+size empty = 0
+size (node x l r) = size l + size r + 1

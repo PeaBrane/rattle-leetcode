@@ -1,0 +1,61 @@
+// Mark casualties of the first collision, then rescan the whole field.
+// Each collision removes at least one asteroid, so n passes suffice.
+#[total]
+fn check(xs: &[i32]) -> bool
+    requires { length xs.now ≤ 8 }
+{
+    let n = xs.len();
+    let mut live = [true; 8];
+    for pass in 0..n {
+        let mut prev = n;
+        for i in 0..n {
+            if live[i] {
+                if prev < n && xs[prev] > 0 && xs[i] < 0 {
+                    let a = xs[prev] as i64;
+                    let b = -(xs[i] as i64);
+                    if a <= b {
+                        live[prev] = false;
+                    }
+                    if b <= a {
+                        live[i] = false;
+                    }
+                    break;
+                }
+                prev = i;
+            }
+        }
+    }
+    let out = crate::asteroids::asteroid_collision(xs);
+    let mut k = 0;
+    for j in 0..n {
+        if live[j] {
+            if k >= out.len() || out[k] != xs[j] {
+                return false;
+            }
+            k += 1;
+        }
+    }
+    k == out.len()
+}
+
+#[total]
+pub fn run() -> bool {
+    let counts = [1usize, 4, 16, 64, 256, 1024, 4096];
+    let choices = [-2i32, -1, 1, 2];
+    for n in 0..7 {
+        for code in 0..counts[n] {
+            let mut digits = code;
+            let mut xs = [0i32; 6];
+            for i in 0..n {
+                xs[i] = choices[digits % 4];
+                digits /= 4;
+            }
+            if !check(&xs[..n]) {
+                return false;
+            }
+        }
+    }
+    check(&[i32::MAX, i32::MIN])
+        && check(&[i32::MAX, -2147483647, 7, 3, -5, -6])
+        && check(&[-9, 5, 4, 3, 2, 1, -8, 6])
+}

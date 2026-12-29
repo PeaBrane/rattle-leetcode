@@ -1,0 +1,57 @@
+from RattleGenerated.Prelude use ThisTarget
+mod RankingLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, ◌≤◌, ◌<◌, ◌*◌
+from Rattle.exercises.crate.given use score-scan-given, check_score-check-given, check_score-run-given
+from Rattle.exercises.specs.Score use State
+from Rattle.exercises.crate.given use hire-fill-given, hire-total_cost-given, check_hire-check-given, check_hire-run-given
+from Rattle.exercises.specs.Hire use Ready, Filled
+
+abbrev pub score-scan {𝓁} : score-scan-given {𝓁, _}
+score-scan = record {
+  loop-x = λ l. State l.xs.now l.x-iterator l.k l.heap l.sum l.best;
+}
+
+abbrev pub check_score-check {𝓁} : check_score-check-given {𝓁, _}
+check_score-check = record {
+  loop-a = λ l. ⊤;
+  loop-b = λ l. ⊤;
+  loop-c = λ l. ⊤;
+  loop-mask = λ l. ⊤;
+  loop-i = λ l. (l.count ≤ l.i) × (l.sum ≤ 4294967295 * l.i);
+}
+
+abbrev pub check_score-run {𝓁} : check_score-run-given {𝓁, _}
+check_score-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. (0 < l.n) × (l.n ≤ 5);
+  loop-k = λ l. (0 < l.n) × (l.n ≤ 5);
+  loop-i = λ l. (0 < l.n) × (l.n ≤ 5);
+}
+
+abbrev pub hire-fill {𝓁} : hire-fill-given {𝓁, _}
+hire-fill = record {
+  loop-i = λ l. Filled l.xs.now l.args.heap.old l.heap.old l.start l.i;
+}
+
+abbrev pub hire-total_cost {𝓁} : hire-total_cost-given {𝓁, _}
+hire-total_cost = record {
+  loop-hired = λ l. Ready l.xs.now l.candidates l.hired l.sum l.lo l.hi l.heap;
+}
+
+abbrev pub check_hire-check {𝓁} : check_hire-check-given {𝓁, _}
+check_hire-check = record {
+  loop-i = λ l. ⊤;
+  loop-turn = λ l. l.sum ≤ l.turn * 4294967295;
+  loop-j = λ l. l.best < l.n;
+  loop-p = λ l. ⊤;
+}
+
+abbrev pub check_hire-run {𝓁} : check_hire-run-given {𝓁, _}
+check_hire-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. (0 < l.n) × (l.n ≤ 6);
+  loop-i = λ l. (0 < l.n) × (l.n ≤ 6);
+  loop-c = λ l. (0 < l.n) × (l.n ≤ 6);
+  loop-k = λ l. (0 < l.n) × (l.n ≤ 6);
+}

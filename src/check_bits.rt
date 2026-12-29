@@ -1,0 +1,24 @@
+// Compare every entry against the machine's population count.
+#[total]
+fn check(n: u32) -> bool {
+    let counts = crate::bits::count_bits(n);
+    if counts.len() != n as usize + 1 {
+        return false;
+    }
+    for i in 0..counts.len() {
+        if counts[i] != (i as u32).count_ones() {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    for n in 0..129 {
+        if !check(n) {
+            return false;
+        }
+    }
+    check(100000)
+}

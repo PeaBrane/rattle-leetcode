@@ -1,0 +1,66 @@
+//! #2542. Feed pairs in descending multiplier order. Before each insertion
+//! the heap holds the k - 1 largest contributions available so far, or all
+//! previous ones if fewer. The new pair fixes the minimum of its candidate.
+use std::collections::BinaryHeap;
+
+ghost { from Rattle.exercises.specs.Score use Ordered, Optimum, Sorted, Removed, Inserted, pool, heap_sum };
+
+#[total]
+pub fn max_score(xs: &mut [(u32, u32)], k: usize) -> u128
+    requires valid { (0 < k) × (k ≤ length xs.old) }
+    ensures optimum { Optimum xs.old k result }
+    ensures sorted { Sorted xs.old xs.new }
+{
+    xs.sort_unstable_by_key(|x: &(u32, u32)| u32::MAX - x.1);
+    scan(xs, k)
+}
+
+#[total]
+fn insert(heap: &mut BinaryHeap<u32>, a: u32)
+    ensures added { Inserted heap.old heap.new a }
+{
+    heap.push(u32::MAX - a);
+}
+
+#[total]
+fn remove(heap: &mut BinaryHeap<u32>) -> u32
+    requires { 0 < length heap.old }
+    ensures removed { Removed heap.old heap.new result }
+    ensures bounded { result ≤ heap_sum (pool heap.old) }
+{
+    match heap.pop() {
+        Some(key) => u32::MAX - key,
+        None => 0,
+    }
+}
+
+#[total]
+fn product(a: u128, b: u32) -> u128
+    requires { a ≤ 4294967295 * 18446744073709551615 }
+    ensures { result ≡ a * b }
+{
+    a * b as u128
+}
+
+#[total]
+fn scan(xs: &[(u32, u32)], k: usize) -> u128
+    requires ordered { Ordered xs.now }
+    requires valid { (0 < k) × (k ≤ length xs.now) }
+    ensures optimum { Optimum xs.now k result }
+{
+    let mut heap: BinaryHeap<u32> = BinaryHeap::new();
+    let mut sum = 0u128;
+    let mut best = 0u128;
+    for &x in xs {
+        let next = sum + x.0 as u128;
+        insert(&mut heap, x.0);
+        if heap.len() == k {
+            best = best.max(product(next, x.1));
+            let removed = remove(&mut heap);
+            sum = next - removed as u128;
+        } else {
+            sum = next;
+        }
+    }
+    best
+}

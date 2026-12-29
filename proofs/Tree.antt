@@ -1,0 +1,36 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Tree ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.specs.Zigzag use longest, span
+from RattleGenerated.Prelude use [], inl, inr, ◌≡◌, ◌-◌
+from Rattle.exercises.specs.Good use combine, root, none
+use Rattle.exercises.crate.needs as needs
+from Rattle.exercises.specs.Depth use deepest
+
+pub depth-max_depth-returns-clause-optimum {𝓁} : needs.depth-max_depth-returns-clause-optimum-goal {𝓁}
+depth-max_depth-returns-clause-optimum known =
+  rw known.visit.ensures.computed_depth (deepest known.args.t.now)
+
+pub good-visit-returns-clause-count {𝓁} : needs.good-visit-returns-clause-count-goal {𝓁}
+good-visit-returns-clause-count known xs h =
+  elim known.match-t.branch [
+    inl e ↦ grind (none xs)
+  | inr way ↦
+      let step = combine way.in-Node.field-0 known.args.high _ _ _ _ _ _
+            way.classify-next.ensures.decision way.visit-a.ensures.count way.visit-b.ensures.count xs h in
+      grind (step)
+  ]
+
+pub good-good_nodes-returns-clause-count {𝓁} : needs.good-good_nodes-returns-clause-count-goal {𝓁}
+good-good_nodes-returns-clause-count known =
+  elim known.match-t.branch [
+    inl e ↦ grind (none [])
+  | inr way ↦
+      let step = root way.in-Node.field-0 _ _ _ _ way.visit-a.ensures.count way.visit-b.ensures.count in
+      grind (step)
+  ]
+
+pub zigzag-longest_zig_zag-returns-clause-optimum {𝓁} : needs.zigzag-longest_zig_zag-returns-clause-optimum-goal {𝓁}
+zigzag-longest_zig_zag-returns-clause-optimum known =
+  let score : known.if-n-eq0.value ≡ span known.args.t.now - 1 = grind in
+  rw score (longest known.args.t.now)

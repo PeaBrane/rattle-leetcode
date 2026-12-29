@@ -1,0 +1,53 @@
+from RattleGenerated.Prelude use ThisTarget
+mod BitsLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use length, ◌≤◌, ◌<◌, ◌+◌, ◌-◌, ◌≡◌, ⊤
+from Prim.Native.Nat use bit_xor
+from Rattle.core.specs.Numbers.Int use unsigned
+from Rattle.exercises.crate.given use bits-count_bits-given, single-single_number-given
+from Rattle.exercises.specs.Bits use Counts
+from Rattle.exercises.specs.Single use parity
+
+from Rattle.exercises.crate.given use
+    check_bits-check-given, check_bits-run-given,
+    check_single-check-given, check_single-run-given,
+    check_flips-distance-given, check_flips-best-given, check_flips-run-given
+
+abbrev pub bits-count_bits {𝓁} : bits-count_bits-given {𝓁, _}
+bits-count_bits = record {
+  loop-i = λ l. (0 < l.i) × (l.i ≤ l.n + 1) × Counts l.counts l.i;
+  loop-i-measure = λ l. l.n + 1 - l.i;
+}
+
+abbrev pub single-single_number {𝓁} : single-single_number-given {𝓁, _}
+single-single_number = record {
+  loop-x = λ l. bit_xor (unsigned 32 l.acc) (parity l.x-iterator) ≡ parity l.xs.now;
+}
+
+abbrev pub check_bits-check {𝓁} : check_bits-check-given {𝓁, _}
+check_bits-check = record { loop-i = λ l. l.i-end ≡ length l.counts; }
+
+abbrev pub check_bits-run {𝓁} : check_bits-run-given {𝓁, _}
+check_bits-run = record { loop-n = λ l. ⊤; }
+
+abbrev pub check_single-check {𝓁} : check_single-check-given {𝓁, _}
+check_single-check = record {
+  loop-i = λ l. ⊤;
+  loop-j = λ l. l.count ≤ l.j;
+}
+
+abbrev pub check_single-run {𝓁} : check_single-run-given {𝓁, _}
+check_single-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. l.n ≤ 5;
+  loop-i = λ l. l.n ≤ 5;
+}
+
+abbrev pub check_flips-distance {𝓁} : check_flips-distance-given {𝓁, _}
+check_flips-distance = record { loop-i = λ l. l.cost ≤ l.i; }
+
+abbrev pub check_flips-best {𝓁} : check_flips-best-given {𝓁, _}
+check_flips-best = record { loop-x = λ l. ⊤; loop-y = λ l. ⊤; }
+
+abbrev pub check_flips-run {𝓁} : check_flips-run-given {𝓁, _}
+check_flips-run = record { loop-a = λ l. ⊤; loop-b = λ l. ⊤; loop-c = λ l. ⊤; }

@@ -1,0 +1,89 @@
+// Synchronous reachability over the nine explicit neighborhoods.
+// The center is the only non-exit among open cells.
+#[total]
+fn reference(board: &[u8; 9], entrance: usize) -> Option<usize>
+    requires { entrance < 9 }
+{
+    let mut reached = [false; 9];
+    reached[entrance] = true;
+    for steps in 1usize..9 {
+        let old = reached;
+        let next = [
+            old[1] || old[3],
+            old[0] || old[2] || old[4],
+            old[1] || old[5],
+            old[0] || old[4] || old[6],
+            old[1] || old[3] || old[5] || old[7],
+            old[2] || old[4] || old[8],
+            old[3] || old[7],
+            old[4] || old[6] || old[8],
+            old[5] || old[7],
+        ];
+        for i in 0..9 {
+            if board[i] == 1 && next[i] {
+                if i != 4 {
+                    return Some(steps);
+                }
+                reached[i] = true;
+            }
+        }
+    }
+    None
+}
+
+#[total]
+fn agrees(board: &[u8], cols: usize, expected: Option<usize>) -> bool
+    requires { (length board.now ≤ 10000) × (0 < cols) × (cols ≤ 100) }
+{
+    match crate::maze::nearest_exit(board, cols) {
+        Some(actual) => match expected {
+            Some(want) => want == actual,
+            None => false,
+        },
+        None => match expected {
+            Some(_) => false,
+            None => true,
+        },
+    }
+}
+
+#[total]
+pub fn run() -> bool {
+    for entrance in 0usize..9 {
+        for mask in 0usize..256 {
+            let mut board = [0u8; 9];
+            let mut rest = mask;
+            for k in 0..9 {
+                if k == entrance {
+                    board[k] = 2;
+                } else {
+                    board[k] = (rest % 2) as u8;
+                    rest /= 2;
+                }
+            }
+            if !agrees(&board, 3, reference(&board, entrance)) {
+                return false;
+            }
+        }
+    }
+
+    let detour = [
+        0u8, 0, 0, 1, 0,
+        0,   2, 0, 1, 0,
+        0,   1, 0, 1, 0,
+        0,   1, 1, 1, 0,
+        0,   0, 0, 0, 0,
+    ];
+    let mut large = [1u8; 10000];
+    large[5050] = 2;
+    // Stepping up from index 0 must never reach the open exit at index 100.
+    let mut isolated = [0u8; 110];
+    isolated[0] = 2;
+    isolated[100] = 1;
+    agrees(&[2], 1, None)
+        && agrees(&[1, 2, 0], 3, Some(1))
+        && agrees(&[0, 2, 1], 1, Some(1))
+        && agrees(&detour, 5, Some(7))
+        && agrees(&isolated, 10, None)
+        && agrees(&large, 100, Some(49))
+}

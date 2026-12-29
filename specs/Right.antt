@@ -1,0 +1,121 @@
+from RattleGenerated.Prelude use
+    Bool, false, List, [], ◌∷◌, ◌++◌, inl, inr, length, cond, eqb, pos, refl,
+    ℕ, ℤ, ◌+◌, ◌+ℤ◌, ◌<◌, ◌≤◌, ◌≡◌, ◌≢◌, ◌⊎◌
+from native.List use get_or, get_or-eq_default, get_or-set_same, get_or-set-ne, set,
+    length-set, length-append, get_or-append, get_or-append_right
+from Rattle.exercises.specs.Tree use Tree, node, empty
+from Rattle.exercises.specs.Prefix use Fits
+from RattleIntegers.Proofs.Integer use integers
+
+-- Read one horizontal slice. The entire left subtree precedes the right.
+abbrev pub here : ℤ → ℕ → ℕ → List ℤ
+here x d i = cond (eqb d i) [ x ] []
+
+abbrev pub row : Tree → ℕ → ℕ → List ℤ
+row empty d i = []
+row (node x l r) d i = here x d i ++ (row l (d + 1) i ++ row r (d + 1) i)
+
+abbrev pub at : List ℤ → ℕ → ℤ
+at xs i = get_or xs i (pos 0)
+
+-- Overwrite for the view, add for level sums.
+abbrev pub tally : Bool → List ℤ → ℤ → ℤ
+tally b [] acc = acc
+tally b (x ∷ xs) acc = tally b xs (cond b (acc +ℤ x) x)
+
+tally_append : (b : Bool) (xs ys : List ℤ) (z : ℤ)
+    → tally b (xs ++ ys) z ≡ tally b ys (tally b xs z)
+tally_append b [] ys z = refl
+tally_append b (x ∷ xs) ys z = tally_append b xs ys _
+
+-- Every occupied slot is either old or receives a node. Conversely every
+-- nonempty row has a slot, even if its sum vanishes.
+abbrev pub Fold : Bool → (ℕ → List ℤ) → List ℤ → List ℤ → Type 0
+Fold b rows xs ys =
+    (length xs ≤ length ys)
+  × ((i : ℕ) → i < length ys → (i < length xs) ⊎ (0 < length (rows i)))
+  × ((i : ℕ) → 0 < length (rows i) → i < length ys)
+  × ((i : ℕ) → at ys i ≡ tally b (rows i) (at xs i))
+
+pub join : (b : Bool) (u v : ℕ → List ℤ) (xs ys zs : List ℤ)
+    → Fold b u xs ys → Fold b v ys zs → Fold b (λ i. u i ++ v i) xs zs
+join b u v xs ys zs front back =
+  (omega (front.0, back.0), λ i h.
+    grind only (back.1 i h, front.1 i, length-append),
+   λ i h. grind only (front.2 i, back.2 i, back.0, h, length-append),
+   λ i. grind only (back.3 i, front.3 i, tally_append b (u i) (v i) (at xs i)))
+
+pub idle : (b : Bool) (d : ℕ) (xs : List ℤ) → Fold b (row empty d) xs xs
+idle b d xs = (omega, λ i h. inl h, λ i h. omega, λ i. refl)
+
+-- Reserve one i32-sized increment per unvisited node. Quantifying over the
+-- initial budget n lets the two children spend their allowances in sequence.
+abbrev pub Bounded : ℕ → List ℤ → Type 0
+Bounded n xs = (i : ℕ) → Fits n (at xs i)
+
+abbrev pub Safe : ℕ → List ℤ → List ℤ → Type 0
+Safe k xs ys = (n : ℕ) → Bounded n xs → Bounded (n + k) ys
+
+pub bound_more : (m n : ℕ) (xs : List ℤ) → m ≤ n → Bounded m xs → Bounded n xs
+bound_more m n xs le small i = grind only (small i, le, integers)
+
+pub safe_join : (a b : ℕ) (xs ys zs : List ℤ)
+    → Safe a xs ys → Safe b ys zs → Safe (a + b) xs zs
+safe_join a b xs ys zs left right n f =
+  bound_more _ _ zs omega (right (n + a) (left n f))
+
+abbrev pub Change : Bool → ℤ → ℕ → List ℤ → List ℤ → Type 0
+Change b x d xs ys =
+    (length xs ≤ length ys) × (d < length ys)
+  × (length ys ≤ length xs + 1) × ((length ys ≤ length xs) ⊎ (length ys ≡ d + 1))
+  × (at ys d ≡ cond b (at xs d +ℤ x) x)
+  × ((i : ℕ) → d ≢ i → at ys i ≡ at xs i)
+
+pub added : (b : Bool) (x : ℤ) (d : ℕ) (xs : List ℤ)
+    → d ≡ length xs → Change b x d xs (xs ++ [ x ])
+added b x d xs same =
+  (grind length-append, grind length-append, grind length-append,
+   inr (grind length-append),
+   grind (get_or-append_right xs [ x ] (pos 0) d omega,
+          get_or-eq_default xs (pos 0) {n = d} omega, integers),
+   λ i ne. grind (length-append, get_or-eq_default, get_or-append))
+
+pub replaced : (b : Bool) (x : ℤ) (d : ℕ) (xs : List ℤ) (z : ℤ)
+    → d < length xs → z ≡ cond b (at xs d +ℤ x) x → Change b x d xs (set xs d z)
+replaced b x d xs z lt same =
+  (grind length-set, grind length-set, grind length-set, inl (grind length-set),
+   grind get_or-set_same, λ i ne. grind get_or-set-ne)
+
+pub single : (b : Bool) (x : ℤ) (d : ℕ) (xs ys : List ℤ)
+    → d ≤ length xs → Change b x d xs ys → Fold b (here x d) xs ys
+single b x d xs ys le h =
+  (h.0, λ i hi. grind only (le, hi, h.3), λ i pos. grind only (h.1, pos),
+   λ i. grind only (h.4, h.5 i))
+
+pub safe_change : (b : Bool) (x : ℤ) (d : ℕ) (xs ys : List ℤ)
+    → Fits 1 x → Change b x d xs ys → Safe 1 xs ys
+safe_change b x d xs ys ok h n bound i =
+  let cases : (d ≡ i) ⊎ (d ≢ i) = omega in
+  elim cases [
+    inl eq ↦ grind only (integers, eq, h.4, ok, bound d)
+  | inr ne ↦ grind only (integers, h.5 i ne, bound i)
+  ]
+
+-- A visible value is the final element of its nonempty horizontal slice.
+abbrev pub View : Tree → List ℤ → Type 0
+View t ys =
+    ((i : ℕ) → i < length ys → (p : List ℤ) × (row t 0 i ≡ p ++ [ at ys i ]))
+  × ((i : ℕ) → 0 < length (row t 0 i) → i < length ys)
+
+last : (xs : List ℤ) (z : ℤ) → 0 < length xs
+    → (p : List ℤ) × (xs ≡ p ++ [ tally false xs z ])
+last [] z h = absurd omega
+last (x ∷ []) z h = ([], refl)
+last (x ∷ y ∷ xs) z h =
+  let rest = last (y ∷ xs) x omega in (x ∷ rest.0, grind only rest.1)
+
+pub view : (t : Tree) (ys : List ℤ) → Fold false (row t 0) [] ys → View t ys
+view t ys h =
+  (λ i hi.
+    let end = last (row t 0 i) (at [] i) (grind only (h.1 i hi)) in
+    (end.0, grind only (end.1, h.3 i)), h.2)

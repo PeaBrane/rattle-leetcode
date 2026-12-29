@@ -1,0 +1,37 @@
+//! #345. Pair each vowel slot with the next vowel found from the right.
+ghost { from Rattle.exercises.specs.Bytes use vowel, lower_vowel };
+ghost { from Rattle.exercises.specs.ReverseVowels use reversed_vowels };
+
+#[total]
+pub fn is_lower_vowel(x: u8) -> bool
+    ensures ascii { result ≡ lower_vowel x }
+{
+    x == 97 || x == 101 || x == 105 || x == 111 || x == 117
+}
+
+#[total]
+pub fn is_vowel(x: u8) -> bool
+    ensures ascii { result ≡ vowel x }
+{
+    is_lower_vowel(x) || x == 65 || x == 69 || x == 73 || x == 79 || x == 85
+}
+
+#[total]
+pub fn reverse_vowels(xs: &[u8]) -> Vec<u8>
+    ensures order { result ≡ reversed_vowels xs.now }
+{
+    let mut j = xs.len();
+    let mut out = Vec::new();
+    for &x in xs {
+        if is_vowel(x) {
+            while j > 0 && !is_vowel(xs[j - 1]) {
+                j -= 1;
+            }
+            j -= 1;
+            out.push(xs[j]);
+        } else {
+            out.push(x);
+        }
+    }
+    out
+}

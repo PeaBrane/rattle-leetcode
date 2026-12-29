@@ -1,0 +1,34 @@
+//! #2130. Starting at the center, the two chains visit mirror positions together.
+use crate::middle::split_middle;
+use crate::reverse::Chain;
+
+ghost { from Rattle.exercises.specs.Twin use Strongest, Larger };
+
+#[total]
+fn larger(score: i64, best: i64) -> i64
+    ensures maximum { Larger score best result }
+{
+    if score >= best { score } else { best }
+}
+
+#[total]
+pub fn pair_sum(head: Chain) -> i64
+    requires size { (0 < length head) × (length head ≤ 100000) × (length head % 2 ≡ 0) }
+    ensures optimum { Strongest head result }
+{
+    let (mut left, mut right) = split_middle(head);
+    let mut best = i64::MIN;
+    'twins: loop {
+        match left {
+            Chain::End => return best,
+            Chain::Link(x, next) => match right {
+                Chain::End => return best,
+                Chain::Link(y, tail) => {
+                    best = larger(x as i64 + y as i64, best);
+                    left = *next;
+                    right = *tail;
+                }
+            }
+        }
+    }
+}

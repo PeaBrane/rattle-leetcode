@@ -1,0 +1,48 @@
+from RattleGenerated.Prelude use ThisTarget
+mod MazeLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use
+    grid-distances-given, grid-oranges_rotting-given, maze-nearest_exit-given,
+    check_maze-reference-given, check_maze-run-given
+from Rattle.exercises.specs.Grid use Seeding, Search, Sound, Shortest, BestTime
+from Rattle.exercises.specs.Maze use Nearest
+from Rattle.exercises.specs.Marks use cell
+from RattleGenerated.Prelude use ℕ, ◌<◌, ◌≡◌, ⊤, length, ◌*◌, ◌≤◌, ◌-◌
+
+abbrev pub grid-distances {𝓁} : grid-distances-given {𝓁, _}
+grid-distances = record {
+  loop-n = λ l. (length l.label ≡ l.n) × (length l.q ≡ l.n)
+    × ((i : ℕ) → i < l.n → cell l.label i ≡ 0);
+  loop-i = λ l. (l.i ≤ length l.grid.now) × Seeding l.grid.now l.cols l.label l.q l.t l.i
+    × (length l.label ≡ length l.grid.now) × (length l.q ≡ length l.grid.now);
+  loop-i-measure = λ l. length l.grid - l.i;
+  loop-c = λ l. (l.c ≤ 4 * l.t) × Search l.grid.now l.cols l.label l.q l.t l.c
+    × (length l.label ≡ length l.grid.now) × (length l.q ≡ length l.grid.now);
+  loop-c-measure = λ l. 4 * length l.grid - l.c;
+}
+
+abbrev pub grid-oranges_rotting {𝓁} : grid-oranges_rotting-given {𝓁, _}
+grid-oranges_rotting = record {
+  loop-k = λ l. (l.k ≤ length l.grid.now) × Sound l.grid.now l.cols l.label
+    × Shortest l.grid.now l.cols l.label × BestTime l.grid.now l.cols l.k l.best;
+  loop-k-measure = λ l. length l.grid - l.k;
+}
+
+abbrev pub maze-nearest_exit {𝓁} : maze-nearest_exit-given {𝓁, _}
+maze-nearest_exit = record {
+  loop-k = λ l. (l.k ≤ length l.grid.now) × Nearest l.grid.now l.cols l.k l.best;
+  loop-k-measure = λ l. length l.grid - l.k;
+}
+
+abbrev pub check_maze-reference {𝓁} : check_maze-reference-given {𝓁, _}
+check_maze-reference = record {
+  loop-steps = λ l. ⊤;
+  loop-i = λ l. ⊤;
+}
+
+abbrev pub check_maze-run {𝓁} : check_maze-run-given {𝓁, _}
+check_maze-run = record {
+  loop-entrance = λ l. ⊤;
+  loop-mask = λ l. ⊤;
+  loop-k = λ l. ⊤;
+}

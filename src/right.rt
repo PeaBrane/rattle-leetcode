@@ -1,0 +1,59 @@
+//! #199. Left-to-right DFS visits the rightmost node of each level last.
+//! #1161 reuses the same traversal with addition in place of overwrite.
+use crate::tree::Tree;
+ghost { from Rattle.exercises.specs.Tree use size };
+ghost { from Rattle.exercises.specs.Right use Fold, row, View, Change, Bounded, Safe, at };
+ghost { from Rattle.exercises.specs.Prefix use Fits };
+
+#[total]
+fn put(out: &mut Vec<i128>, d: usize, x: i32, sum: bool)
+    requires room { d ≤ length out.old }
+    requires fits { Fits (2 ^ 64) (at out.old d) }
+    ensures changed { Change sum x d out.old out.new }
+{
+    if out.len() == d {
+        out.push(x as i128);
+    } else if sum {
+        out[d] += x as i128;
+    } else {
+        out[d] = x as i128;
+    }
+}
+
+#[total]
+fn visit(t: &Tree, out: &mut Vec<i128>, d: usize, sum: bool)
+    requires depth { d ≤ length out.old }
+    requires room { length out.old + size t.now < 2 ^ 64 }
+    requires headroom { Bounded (2 ^ 64 - size t.now) out.old }
+    ensures levels { Fold sum (row t.now d) out.old out.new }
+    ensures space { length out.new ≤ length out.old + size t.now }
+    ensures safe { Safe (size t.now) out.old out.new }
+{
+    match t {
+        Tree::Empty => (),
+        Tree::Node(x, l, r) => {
+            put(out, d, *x, sum);
+            visit(l, out, d + 1, sum);
+            visit(r, out, d + 1, sum);
+        }
+    }
+}
+
+#[total]
+pub fn collect(t: &Tree, sum: bool) -> Vec<i128>
+    requires room { size t.now < 2 ^ 64 }
+    ensures levels { Fold sum (row t.now 0) [] result }
+    ensures visible { sum ≡ false → View t.now result }
+{
+    let mut out = Vec::new();
+    visit(t, &mut out, 0, sum);
+    out
+}
+
+#[total]
+pub fn right_side_view(t: &Tree) -> Vec<i128>
+    requires room { size t.now < 2 ^ 64 }
+    ensures visible { View t.now result }
+{
+    collect(t, false)
+}

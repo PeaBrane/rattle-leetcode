@@ -1,0 +1,74 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Levels ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use ◌++◌, inl, inr, ◌+ℤ◌, ◌+◌, ◌-◌, ◌^◌
+from Rattle.exercises.specs.Tree use size
+from Rattle.exercises.specs.Right use
+    added, replaced, single, idle, join, safe_change, safe_join, bound_more, row, here, at, view
+from RattleIntegers.Proofs.Integer use integers
+from native.List use get_elem?-eq-get_or
+
+pub right-put-returns-clause-changed {𝓁} : needs.right-put-returns-clause-changed-goal {𝓁}
+right-put-returns-clause-changed k =
+  let a = k.args in
+  elim k.if-len-d.branch [
+    inl way ↦
+      rw way.push.ensures.value (added a.sum a.x a.d a.out.old grind)
+  | inr way ↦
+      let set_here = replaced a.sum a.x a.d a.out.old in
+      elim way.if-sum.branch [
+        inl add ↦
+          let change = set_here (at a.out.old a.d +ℤ a.x) grind grind in
+          grind (change, get_elem?-eq-get_or)
+      | inr replace ↦ grind (set_here a.x grind grind)
+      ]
+  ]
+
+pub right-visit-visit-in-Node-requires-clause-headroom {𝓁} : needs.right-visit-visit-in-Node-requires-clause-headroom-goal {𝓁}
+right-visit-visit-in-Node-requires-clause-headroom k =
+  let a = k.args in
+  let n = 2 ^ 64 - size a.t.now in
+  let one = safe_change a.sum k.in-Node.field-0 a.d a.out.old k.borrow-put.new
+      (grind integers) k.put.ensures.changed n k.requires.headroom in
+  let left = k.visit.ensures.safe (n + 1) one in
+  bound_more (n + 1 + size k.deref-l.result.now) _ k.borrow-visit.new grind left
+
+pub right-visit-returns-clause-levels {𝓁} : needs.right-visit-returns-clause-levels-goal {𝓁}
+right-visit-returns-clause-levels k =
+  let a = k.args in
+  elim k.match-t.branch [
+    inl e ↦ rw (e.in-Empty.is, e.end-out) (idle a.sum a.d a.out.old)
+  | inr v ↦
+      let x = v.in-Node.field-0 in
+      let l = v.deref-l.result.now in
+      let r = v.deref-r.result.now in
+      let u = row l (a.d + 1) in
+      let w = row r (a.d + 1) in
+      let root = single a.sum x a.d a.out.old v.borrow-put.new k.requires.depth v.put.ensures.changed in
+      let kids = join a.sum u w v.borrow-put.new v.borrow-visit.new a.out.new
+          v.visit.ensures.levels v.visit-in-Node.ensures.levels in
+      let all = join a.sum (here x a.d) (λ i. u i ++ w i) a.out.old v.borrow-put.new a.out.new root kids in
+      rw (v.in-Node.is, ← v.deref-l.ensures.value, ← v.deref-r.ensures.value) all
+  ]
+
+pub right-visit-returns-clause-safe {𝓁} : needs.right-visit-returns-clause-safe-goal {𝓁}
+right-visit-returns-clause-safe k =
+  let a = k.args in
+  elim k.match-t.branch [
+    inl e ↦ grind
+  | inr v ↦
+      let one = safe_change a.sum v.in-Node.field-0 a.d a.out.old v.borrow-put.new
+          (grind integers) v.put.ensures.changed in
+      let l = size v.deref-l.result.now in
+      let r = size v.deref-r.result.now in
+      let kids = safe_join l r v.borrow-put.new v.borrow-visit.new a.out.new
+          v.visit.ensures.safe v.visit-in-Node.ensures.safe in
+      let whole = safe_join 1 (l + r) a.out.old v.borrow-put.new a.out.new one kids in
+      λ n bound. bound_more (n + (1 + (l + r))) _ a.out.new grind (whole n bound)
+  ]
+
+pub right-collect-returns-clause-visible {𝓁} : needs.right-collect-returns-clause-visible-goal {𝓁}
+right-collect-returns-clause-visible k =
+  λ overwrite. view k.args.t.now k.borrow-visit.new
+      (grind only (overwrite, k.new-out.ensures.value, k.visit.ensures.levels))

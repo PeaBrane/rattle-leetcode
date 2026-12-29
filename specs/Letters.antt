@@ -1,0 +1,47 @@
+from RattleGenerated.Prelude use
+    List, [], ℕ, ◌++◌, ◌∷◌, cond, eqb, ◌≡◌, refl
+from std.List use map, append_assoc, map-append, map-id
+
+-- The input and each word consist of ASCII bytes.
+abbrev pub key : ℕ → List ℕ
+key d =
+  cond (eqb d 50) [ 97, 98, 99 ]
+  (cond (eqb d 51) [ 100, 101, 102 ]
+  (cond (eqb d 52) [ 103, 104, 105 ]
+  (cond (eqb d 53) [ 106, 107, 108 ]
+  (cond (eqb d 54) [ 109, 110, 111 ]
+  (cond (eqb d 55) [ 112, 113, 114, 115 ]
+  (cond (eqb d 56) [ 116, 117, 118 ]
+  (cond (eqb d 57) [ 119, 120, 121, 122 ] [])))))))
+
+-- Each letter heads its own block of suffixes in the Cartesian product.
+abbrev pub blocks : List ℕ → List (List ℕ) → List (List ℕ)
+blocks [] rows = []
+blocks (c ∷ cs) rows = map (λ row. c ∷ row) rows ++ blocks cs rows
+
+abbrev pub product : List ℕ → List (List ℕ)
+product [] = [ [] ]
+product (d ∷ ds) = blocks (key d) (product ds)
+
+-- There is one empty suffix inside the recursion, but no answer for
+-- an empty input at the public entry point.
+abbrev pub phone : List ℕ → List (List ℕ)
+phone [] = []
+phone (d ∷ ds) = product (d ∷ ds)
+
+abbrev pub prepend : List ℕ → List (List ℕ) → List (List ℕ)
+prepend p rows = map (λ row. p ++ row) rows
+
+pub no_prefix : (rows : List (List ℕ)) → prepend [] rows ≡ rows
+no_prefix rows = map-id rows
+
+prefix_letter : (p : List ℕ) (c : ℕ) (rows : List (List ℕ))
+    → prepend p (map (λ row. c ∷ row) rows) ≡ prepend (p ++ [ c ]) rows
+prefix_letter _ _ [] = refl
+prefix_letter p c (x ∷ xs) =
+    grind (prefix_letter p c xs, append_assoc p [ c ] x)
+
+pub emit_block : (p : List ℕ) (c : ℕ) (cs : List ℕ) (rows : List (List ℕ))
+    → prepend p (blocks (c ∷ cs) rows)
+      ≡ prepend (p ++ [ c ]) rows ++ prepend p (blocks cs rows)
+emit_block p c cs rows = grind (prefix_letter p c rows, map-append)

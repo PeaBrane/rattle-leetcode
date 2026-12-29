@@ -1,0 +1,78 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Spans ⦃this_target : ThisTarget⦄ where
+
+from RattleIntegers.Proofs.Integer use integers
+from native.List use get_or, get_elem?-eq-get_or
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use ℕ, pos, refl, ◌+◌, ◌-◌, ◌≡◌
+from Rattle.exercises.specs.Fixed use first_span, next_span, slide
+from Rattle.exercises.specs.Prefix use prefix, prefix_next
+from Rattle.exercises.specs.Vowels use vowels, weight, vowels_next, outgoing, most_vowels
+from Rattle.exercises.specs.Deletion use positive, delete_one
+
+pub average-find_max_average-loop-i-preserved {𝓁}
+    : needs.average-find_max_average-loop-i-preserved-goal {𝓁}
+average-find_max_average-loop-i-preserved g =
+  grind (integers, get_elem?-eq-get_or, prefix_next g.args.xs.now g.loop-i.i)
+
+pub average-find_max_average-slide-init {𝓁}
+    : needs.average-find_max_average-slide-init-goal {𝓁}
+average-find_max_average-slide-init g =
+  grind (integers, first_span (prefix g.args.xs.now) g.args.k refl)
+
+pub average-find_max_average-slide-preserved {𝓁}
+    : needs.average-find_max_average-slide-preserved-goal {𝓁}
+average-find_max_average-slide-preserved g =
+  let l = g.slide in
+  let xs = g.args.xs.now in
+  let k = g.args.k in
+  let shift = slide (prefix xs) k l.i _ _ l.invariant.0
+      (prefix_next xs (l.i - k)) (prefix_next xs l.i) in
+  let best = next_span (prefix xs) k l.i l.best g.if-sum-best.best
+      l.invariant.0 l.invariant.4 (grind (integers))
+      (grind (integers, get_elem?-eq-get_or)) (grind (integers, get_elem?-eq-get_or)) in
+  grind (integers, get_elem?-eq-get_or, best)
+
+pub vowels-max_vowels-loop-i-preserved {𝓁}
+    : needs.vowels-max_vowels-loop-i-preserved-goal {𝓁}
+vowels-max_vowels-loop-i-preserved g =
+  grind (integers, get_elem?-eq-get_or, vowels_next g.args.xs.now g.loop-i.i)
+
+pub vowels-max_vowels-slide-init {𝓁}
+    : needs.vowels-max_vowels-slide-init-goal {𝓁}
+vowels-max_vowels-slide-init g =
+  grind (integers, first_span (λ i. pos (vowels g.args.xs.now i)) g.args.k refl)
+
+pub vowels-max_vowels-slide-preserved {𝓁}
+    : needs.vowels-max_vowels-slide-preserved-goal {𝓁}
+vowels-max_vowels-slide-preserved g =
+  let l = g.slide in
+  let xs = g.args.xs.now in
+  let k = g.args.k in
+  let p = λ (i : ℕ). pos (vowels xs i) in
+  let shift = slide p k l.i (pos (weight (get_or xs (l.i - k) 0)))
+      (pos (weight (get_or xs l.i 0))) l.invariant.0
+      (vowels_next xs (l.i - k)) (vowels_next xs l.i) in
+  let safe = outgoing xs k l.i l.count g.requires.0 l.invariant.0 l.invariant.3 in
+  let best = next_span p k l.i (pos l.best) (pos g.if-count-best.best)
+      l.invariant.0 l.invariant.4 (grind (integers))
+      (grind (integers, get_elem?-eq-get_or)) (grind (integers, get_elem?-eq-get_or)) in
+  grind (integers, get_elem?-eq-get_or, best)
+
+pub vowels-max_vowels-returns-clause-optimum {𝓁}
+    : needs.vowels-max_vowels-returns-clause-optimum-goal {𝓁}
+vowels-max_vowels-returns-clause-optimum g = grind (most_vowels, integers)
+
+pub vowels-max_vowels-overflow_sub-count {𝓁}
+    : needs.vowels-max_vowels-overflow_sub-count-goal {𝓁}
+vowels-max_vowels-overflow_sub-count g =
+  let l = g.slide in
+  let safe = outgoing g.args.xs.now g.args.k l.i l.count g.requires.0 l.invariant.0 l.invariant.3 in
+  grind (get_elem?-eq-get_or, safe)
+
+pub deletion-longest_subarray-prove {𝓁} : needs.deletion-longest_subarray-prove-goal {𝓁}
+deletion-longest_subarray-prove g =
+  let r = g.longest_ones-width in
+  let nonzero = positive g.args.bits.now r.result.1 g.requires r.ensures.upper in
+  delete_one g.args.bits.now r.result.0 r.result.1 nonzero r.ensures.attained r.ensures.upper

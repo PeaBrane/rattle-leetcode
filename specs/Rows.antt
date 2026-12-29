@@ -1,0 +1,38 @@
+from RattleGenerated.Prelude use
+    List, length, ℕ, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌, inl, inr, [], ◌∷◌, ◌++◌
+from native.List use get_or, get_or-append, get_or-append_right,
+    set, get_or-set_same, get_or-set-ne
+
+-- row[k] holds column k + 1. Column zero lives in a register.
+abbrev pub Cells : (ℕ → ℕ → ℕ → Type 0) → List ℕ → ℕ → ℕ → ℕ → Type 0
+Cells P row i a b = (k : ℕ) → a ≤ k → k < b → P i (k + 1) (get_or row k 0)
+
+pub push_cell : (P : ℕ → ℕ → ℕ → Type 0) (row : List ℕ) (n v : ℕ)
+    → length row ≡ n → Cells P row 0 0 n → P 0 (n + 1) v
+    → Cells P (row ++ [ v ]) 0 0 (n + 1)
+push_cell P row n v len old cell k lo hi =
+  let split : (k < n) ⊎ (k ≡ n) = omega in
+  elim split [
+    inl prev ↦ grind only (old k lo prev, get_or-append row [ v ] 0 k (omega))
+  | inr last ↦
+      let at_end : get_or (row ++ [ v ]) (length row) 0 ≡ v =
+            grind only (get_or-append_right row [ v ] 0 (length row) omega) in
+      grind only (at_end, last, len, cell)
+  ]
+
+-- Crossing column j adds one cell to the new row and leaves the old
+-- row untouched strictly to its right.
+pub move_boundary : (P : ℕ → ℕ → ℕ → Type 0) (row : List ℕ) (i j n v : ℕ) → j < length row
+    → Cells P row (i + 1) 0 j → Cells P row i j n → P (i + 1) (j + 1) v
+    → Cells P (set row j v) (i + 1) 0 (j + 1) × Cells P (set row j v) i (j + 1) n
+move_boundary P row i j n v valid done old cell = (new, rest)
+  where
+    new : Cells P (set row j v) (i + 1) 0 (j + 1)
+    new k lo hi =
+      let split : (k < j) ⊎ (k ≡ j) = omega in
+      elim split [
+        inl prev ↦ grind only (done k lo prev, get_or-set-ne row j k v 0 (omega))
+      | inr last ↦ grind only (cell, last, get_or-set_same row j v 0 valid)
+      ]
+    rest : Cells P (set row j v) i (j + 1) n
+    rest k lo hi = grind only (old k (omega) hi, get_or-set-ne row j k v 0 (omega))

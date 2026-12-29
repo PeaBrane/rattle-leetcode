@@ -1,0 +1,83 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Components ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use inl, inr, length, ℕ, ◌≡◌, ◌<◌
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.exercises.specs.Marks use cell, free_slot
+from Rattle.exercises.specs.Provinces use begin, here, link, combine, count_city
+from Rattle.exercises.specs.Routes use start, degree, roads, road, toll, finish, discover, ignore
+
+pub provinces-join-returns-clause-merged {𝓁} : needs.provinces-join-returns-clause-merged-goal {𝓁}
+provinces-join-returns-clause-merged k =
+  let a = k.args in
+  combine a.g.now a.labels.old a.labels.new a.x a.y k.if-a-b-2.lo k.if-a-b-3.hi
+    k.requires.size.1 k.requires.size.2 k.requires.sound k.requires.edge
+    grind_qf (grind with_elements) (grind only (k.loop-k.invariant, k.loop-k-test.is,
+      k.loop-k.is-between, k.len.ensures.value, k.end-labels))
+
+pub provinces-find_circle_num-loop-i-init {𝓁} : needs.provinces-find_circle_num-loop-i-init-goal {𝓁}
+provinces-find_circle_num-loop-i-init k =
+  (λ i ok.
+    let eq = k.loop-k.invariant i grind_qf in
+    (omega eq, rw eq (here i)), λ i j p q scan edge. absurd grind)
+
+pub provinces-find_circle_num-join-requires-clause-edge {𝓁}
+    : needs.provinces-find_circle_num-join-requires-clause-edge-goal {𝓁}
+provinces-find_circle_num-join-requires-clause-edge k =
+  link k.loop-i.i k.loop-j.j grind_qf grind_qf (grind with_elements)
+
+pub provinces-find_circle_num-loop-p-init {𝓁} : needs.provinces-find_circle_num-loop-p-init-goal {𝓁}
+provinces-find_circle_num-loop-p-init k = (omega, begin)
+
+pub provinces-find_circle_num-loop-p-preserved {𝓁}
+    : needs.provinces-find_circle_num-loop-p-preserved-goal {𝓁}
+provinces-find_circle_num-loop-p-preserved k =
+  let p = k.loop-p in
+  let step = count_city k.args.g.now k.loop-i.labels p.p p.count k.if-labels-p.count
+      (grind only (k.loop-i.invariant, k.loop-i-test.is, k.loop-i.is-between, k.len-2.ensures.value))
+      grind_qf p.invariant.1 (λ eq. grind with_elements) (λ ne. grind with_elements) in
+  (grind_qf, grind_qf)
+
+pub routes-min_reorder-loop-c-init {𝓁} : needs.routes-min_reorder-loop-c-init-goal {𝓁}
+routes-min_reorder-loop-c-init k =
+  start _ _ _ omega (grind with_elements) (grind with_elements) (λ i h. grind with_elements)
+
+pub routes-min_reorder-loop-d-init {𝓁} : needs.routes-min_reorder-loop-d-init-goal {𝓁}
+routes-min_reorder-loop-d-init k =
+  let prev = k.loop-c.invariant in
+  let slot = prev.0.4 k.loop-c.c k.loop-c-test.is in
+  ((prev.0, k.loop-c-test.is, grind with_elements, grind with_elements, omega, λ a ha. absurd omega),
+   prev.1, prev.2, prev.3, degree k.args.g.now k.element-q.value)
+
+pub routes-min_reorder-in_bounds-q-2 {𝓁} : needs.routes-min_reorder-in_bounds-q-2-goal {𝓁}
+routes-min_reorder-in_bounds-q-2 k =
+  let space = free_slot k.loop-d.seen (length k.args.g.now) k.element-value.value.0
+        grind_qf (grind with_elements) in
+  grind_qf
+
+pub routes-min_reorder-loop-d-preserved {𝓁} : needs.routes-min_reorder-loop-d-preserved-goal {𝓁}
+routes-min_reorder-loop-d-preserved k =
+  let g = k.args.g.now in
+  let l = k.loop-d in
+  let c = k.loop-c.c in
+  let i = k.element-q.value in
+  let j = k.element-value.value.0 in
+  let nxt : l.d < length (roads g i) = grind with_elements in
+  let dest : j ≡ (road g i l.d).0 = grind with_elements in
+  elim k.after-if-j-len.branch [
+    inl way ↦
+      let step = discover g l.seen l.q l.t c l.changes i l.d j grind_qf grind_qf l.invariant
+           nxt dest grind_qf (grind with_elements) in
+      let cost : way.outward.result ≡ toll (road g i l.d).1 = grind with_elements in
+      rw (way.seen-is, way.q-is, way.t-is, way.t.is, way.changes-is, way.changes.is, cost, k.d.is) step
+  | inr way ↦
+      let step = ignore g l.seen l.q l.t c l.changes i l.d j l.invariant nxt dest (grind with_elements) in
+      rw (way.seen-is, way.q-is, way.t-is, way.changes-is, k.d.is) step
+  ]
+
+pub routes-min_reorder-returns-clause-optimum {𝓁}
+    : needs.routes-min_reorder-returns-clause-optimum-goal {𝓁}
+routes-min_reorder-returns-clause-optimum k =
+  let l = k.loop-c in
+  finish k.args.g.now l.seen l.q l.t l.c l.changes l.invariant k.loop-c-test.is

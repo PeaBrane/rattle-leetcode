@@ -1,0 +1,84 @@
+use crate::right::right_side_view;
+use crate::tree::Tree;
+ghost { from Rattle.exercises.specs.Tree use size };
+
+// One-based heap slots. Digit 3 marks a missing node, encoded here by 2.
+#[total]
+pub fn sample(mut code: usize) -> [i32; 8] {
+    let mut slots = [2i32; 8];
+    for i in 1..8 {
+        slots[i] = (code % 4) as i32 - 1;
+        code /= 4;
+    }
+    slots
+}
+
+#[total]
+pub fn valid(s: &[i32; 8]) -> bool {
+    for i in 2..8 {
+        if s[i] != 2 && s[i / 2] == 2 {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+fn leaf(x: i32) -> Tree
+    ensures { size result ≤ 1 }
+{
+    if x == 2 {
+        return Tree::Empty;
+    }
+    Tree::Node(x, Box::new(Tree::Empty), Box::new(Tree::Empty))
+}
+
+#[total]
+fn branch(x: i32, l: i32, r: i32) -> Tree
+    ensures { size result ≤ 3 }
+{
+    if x == 2 {
+        return Tree::Empty;
+    }
+    Tree::Node(x, Box::new(leaf(l)), Box::new(leaf(r)))
+}
+
+#[total]
+pub fn build(s: &[i32; 8]) -> Tree
+    ensures { (0 < size result) × (size result ≤ 7) }
+{
+    let l = branch(s[2], s[4], s[5]);
+    let r = branch(s[3], s[6], s[7]);
+    Tree::Node(s[1], Box::new(l), Box::new(r))
+}
+
+#[total]
+fn check(s: &[i32; 8]) -> bool {
+    let t = build(s);
+    let xs = right_side_view(&t);
+    // Read the slots from the right edge, independently of tree traversal.
+    let mut j = 7;
+    while j > 0 && s[j] == 2 {
+        j -= 1;
+    }
+    let depth = if j >= 4 { 3 } else if j >= 2 { 2 } else { 1 };
+    let second = if s[3] != 2 { s[3] } else { s[2] };
+    xs.len() == depth && xs[0] == s[1] as i128
+        && (depth < 2 || xs[1] == second as i128)
+        && (depth < 3 || xs[2] == s[j] as i128)
+}
+
+#[total]
+pub fn run() -> bool {
+    let empty = Tree::Empty;
+    if right_side_view(&empty).len() != 0 {
+        return false;
+    }
+    for code in 0..16384 {
+        let slots = sample(code);
+        if slots[1] != 2 && valid(&slots) && !check(&slots) {
+            return false;
+        }
+    }
+    check(&[2, 0, -2147483648, 2147483647, 2, -2147483648, 2, 2])
+}

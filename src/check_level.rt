@@ -1,0 +1,39 @@
+use crate::check_right::{build, sample, valid};
+use crate::level::max_level_sum;
+ghost { from Rattle.exercises.specs.Prefix use Fits };
+
+#[total]
+fn value(x: i32) -> i128
+    ensures { Fits 1 result }
+{
+    if x == 2 { 0 } else { x as i128 }
+}
+
+#[total]
+fn check(s: &[i32; 8]) -> bool {
+    let t = build(s);
+    let root = s[1] as i128;
+    let middle = value(s[2]) + value(s[3]);
+    let bottom = value(s[4]) + value(s[5]) + value(s[6]) + value(s[7]);
+    let two = s[2] != 2 || s[3] != 2;
+    let three = s[4] != 2 || s[5] != 2 || s[6] != 2 || s[7] != 2;
+    let actual = max_level_sum(&t);
+    if (!two || root >= middle) && (!three || root >= bottom) {
+        return actual == 1;
+    }
+    if !three || middle >= bottom {
+        return actual == 2;
+    }
+    actual == 3
+}
+
+#[total]
+pub fn run() -> bool {
+    for code in 0..16384 {
+        let slots = sample(code);
+        if slots[1] != 2 && valid(&slots) && !check(&slots) {
+            return false;
+        }
+    }
+    check(&[2, 2147483647, 2147483647, 2147483647, -2147483648, -2147483648, 2, 2])
+}

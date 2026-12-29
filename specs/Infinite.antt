@@ -1,0 +1,20 @@
+from RattleGenerated.Prelude use
+    List, length, ℕ, ◌+◌, ◌-◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌<◌
+from Rattle.exercises.specs.Common use First, Absent
+from native.List use get_or
+
+-- The unallocated tail denotes every positive integer past the high-water mark.
+abbrev pub Present : List ℕ → ℕ → Type 0
+Present m x = (0 < x) × (get_or m (x - 1) 0 ≡ 0)
+
+abbrev pub Skipped : List ℕ → ℕ → Type 0
+Skipped m cursor = (cursor ≤ length m) × Absent (Present m) (cursor + 1)
+
+abbrev pub Unchanged : List ℕ → List ℕ → ℕ → Type 0
+Unchanged m n x = (y : ℕ) → 0 < y → y ≢ x → get_or n (y - 1) 0 ≡ get_or m (y - 1) 0
+
+abbrev pub Popped : List ℕ → List ℕ → ℕ → Type 0
+Popped m n x = First (Present m) x × (Present n x → ⊥) × Unchanged m n x
+
+abbrev pub Restored : List ℕ → List ℕ → ℕ → Type 0
+Restored m n x = Present n x × Unchanged m n x

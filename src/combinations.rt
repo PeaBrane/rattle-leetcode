@@ -1,0 +1,39 @@
+//! #216. Take or skip the next available digit. A take advances too.
+ghost { from Rattle.exercises.specs.Combinations use sums, subsets };
+
+#[total]
+fn visit(ds: &[u8], k: usize, n: usize, prefix: &mut Vec<u8>, out: &mut Vec<Vec<u8>>)
+    ensures restored { prefix.new ≡ prefix.old }
+    ensures emitted { out.new ≡ out.old ++ subsets ds.now k n prefix.old }
+{
+    if k == 0 {
+        if n == 0 {
+            out.push(prefix.clone());
+        }
+        return;
+    }
+    if ds.len() == 0 {
+        return;
+    }
+    let d = ds[0];
+    let rest = &ds[1..];
+    if d as usize <= n {
+        prefix.push(d);
+        let slots = k - 1;
+        let balance = n - d as usize;
+        prove! { (slots + 1 ≡ k) × (balance + d ≡ n) };
+        visit(rest, slots, balance, prefix, out);
+        prefix.pop();
+    }
+    visit(rest, k, n, prefix, out);
+}
+
+#[total]
+pub fn combination_sum3(k: usize, n: usize) -> Vec<Vec<u8>>
+    ensures enumeration { result ≡ sums k n }
+{
+    let mut out = Vec::new();
+    let mut prefix = Vec::new();
+    visit(&[1u8, 2, 3, 4, 5, 6, 7, 8, 9], k, n, &mut prefix, &mut out);
+    out
+}

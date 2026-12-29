@@ -1,0 +1,76 @@
+from RattleGenerated.Prelude use ThisTarget
+mod SpansLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use
+    average-find_max_average-given, vowels-max_vowels-given,
+    check_average-check-given, check_average-run-given, check_vowels-check-given,
+    check_vowels-run-given, check_deletion-check-given, check_deletion-run-given
+from Rattle.exercises.specs.Prefix use Fits, prefix
+from Rattle.exercises.specs.Fixed use score, BestSpan
+from Rattle.exercises.specs.Vowels use vowels
+from RattleGenerated.Prelude use ℕ, ⊤, length, pos, ◌*◌, ◌+◌, ◌-◌, ◌≡◌, ◌≤◌, ◌<◌
+
+abbrev pub average-find_max_average {𝓁} : average-find_max_average-given {𝓁, _}
+average-find_max_average = record {
+  loop-i = λ l. (l.i ≤ l.k) × Fits l.i l.sum × (l.sum ≡ prefix l.xs.now l.i);
+  loop-i-measure = λ l. l.k - l.i;
+  slide = λ l.
+    let p = prefix l.xs.now in
+    (l.k ≤ l.i) × (l.i ≤ length l.xs.now) × Fits (2 * l.i) l.sum
+      × (l.sum ≡ score p l.k l.i) × BestSpan p l.k l.i l.best;
+  slide-measure = λ l. length l.xs - l.i;
+}
+
+abbrev pub vowels-max_vowels {𝓁} : vowels-max_vowels-given {𝓁, _}
+vowels-max_vowels = record {
+  loop-i = λ l. (l.i ≤ l.k) × (l.count ≤ l.i) × (l.count ≡ vowels l.xs.now l.i);
+  loop-i-measure = λ l. l.k - l.i;
+  slide = λ l.
+    let p = λ (i : ℕ). pos (vowels l.xs.now i) in
+    (l.k ≤ l.i) × (l.i ≤ length l.xs.now) × (l.count ≤ l.i)
+      × (pos l.count ≡ score p l.k l.i) × BestSpan p l.k l.i (pos l.best);
+  slide-measure = λ l. length l.xs - l.i;
+}
+
+abbrev pub check_average-check {𝓁} : check_average-check-given {𝓁, _}
+check_average-check = record {
+  loop-start = λ l. ⊤;
+  loop-j = λ l. (l.start + l.k ≤ length l.xs.now) × Fits l.j l.sum;
+}
+
+abbrev pub check_average-run {𝓁} : check_average-run-given {𝓁, _}
+check_average-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. (0 < l.n) × (l.n ≤ 5);
+  loop-j = λ l. l.n ≤ 5;
+  loop-k = λ l. l.n ≤ 5;
+}
+
+abbrev pub check_vowels-check {𝓁} : check_vowels-check-given {𝓁, _}
+check_vowels-check = record {
+  loop-start = λ l. ⊤;
+  loop-j = λ l. (l.start + l.k ≤ length l.xs.now) × (l.count ≤ 5 * l.j);
+  loop-p = λ l. (l.j < length l.xs.now) × (l.count ≤ 5 * l.j + l.p);
+}
+
+abbrev pub check_vowels-run {𝓁} : check_vowels-run-given {𝓁, _}
+check_vowels-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. (0 < l.n) × (l.n ≤ 5);
+  loop-j = λ l. l.n ≤ 5;
+  loop-k = λ l. l.n ≤ 5;
+  loop-byte = λ l. ⊤;
+}
+
+abbrev pub check_deletion-check {𝓁} : check_deletion-check-given {𝓁, _}
+check_deletion-check = record {
+  loop-skip = λ l. ⊤;
+  loop-j = λ l. l.streak ≤ l.j;
+}
+
+abbrev pub check_deletion-run {𝓁} : check_deletion-run-given {𝓁, _}
+check_deletion-run = record {
+  loop-n = λ l. ⊤;
+  loop-mask = λ l. (0 < l.n) × (l.n ≤ 8);
+  loop-i = λ l. l.n ≤ 8;
+}

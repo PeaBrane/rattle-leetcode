@@ -1,0 +1,50 @@
+// Scan and compact the actual row after each choice. Strict improvement
+// retains the first occurrence among tied costs in overlapping windows.
+#[total]
+fn check(xs: &[u32], k: usize, c: usize) -> bool
+    requires { (0 < c) × (c ≤ length xs.now) × (k ≤ length xs.now) × (length xs.now ≤ 9) }
+{
+    let mut row = [0u32; 9];
+    for i in 0..xs.len() {
+        row[i] = xs[i];
+    }
+    let mut sum = 0u64;
+    for turn in 0..k {
+        let n = xs.len() - turn;
+        let mut best = 0;
+        for j in 0..n {
+            if (j < c || n - j <= c) && row[j] < row[best] {
+                best = j;
+            }
+        }
+        sum += row[best] as u64;
+        for p in best..n-1 {
+            row[p] = row[p+1];
+        }
+    }
+    crate::hire::total_cost(xs, k, c) == sum
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 3, 9, 27, 81, 243, 729];
+    for n in 1..7 {
+        for code in 0..powers[n] {
+            let mut xs = [0u32; 6];
+            let mut digits = code;
+            for i in 0..n {
+                xs[i] = (digits % 3) as u32;
+                digits /= 3;
+            }
+            for c in 1..n+1 {
+                for k in 1..n+1 {
+                    if !check(&xs[..n], k, c) { return false; }
+                }
+            }
+        }
+    }
+    check(&[17, 12, 10, 2, 7, 2, 11, 20, 8], 3, 4)
+        && check(&[u32::MAX, u32::MAX, u32::MAX], 3, 2)
+        && check(&[2, 0, 4, 2], 2, 1)
+        && check(&[4, 1], 0, 1)
+}

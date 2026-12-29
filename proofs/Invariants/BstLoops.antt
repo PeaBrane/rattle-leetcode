@@ -1,0 +1,53 @@
+from RattleGenerated.Prelude use ThisTarget
+mod BstLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use List, Bool, ⊤, ℤ
+from Rattle.exercises.crate.given use check_bst-sample-given, check_bst-run-given, check_delete-matches-given, check_delete-run-given
+from RattleOwnership.References use RefValue
+from RattleGenerated.Prelude use ℕ
+from Rattle.exercises.specs.Tree use Tree, size
+
+abbrev pub bst-search_bst-size : RefValue Tree → ℤ → ℕ
+bst-search_bst-size t _ = size t.now
+
+abbrev pub delete-join-size : Tree → Tree → ℕ
+delete-join-size l _ = size l
+
+abbrev pub delete-delete_node-size : Tree → ℤ → ℕ
+delete-delete_node-size t _ = size t
+
+abbrev pub check_bst-insert-size : Tree → ℤ → ℕ
+check_bst-insert-size t _ = size t
+
+abbrev pub check_bst-scan-size : RefValue Tree → ℤ → ℕ
+check_bst-scan-size t _ = size t.now
+
+abbrev pub check_bst-same-size : RefValue Tree → RefValue Tree → ℕ
+check_bst-same-size a _ = size a.now
+
+abbrev pub check_delete-matches-size : RefValue Tree → RefValue (List Bool) → ℕ → ℕ → ℕ
+check_delete-matches-size t _ _ _ = size t.now
+
+abbrev pub check_bst-sample {𝓁} : check_bst-sample-given {𝓁, _}
+check_bst-sample = record { loop-i = λ now. ⊤; }
+
+abbrev pub check_bst-run {𝓁} : check_bst-run-given {𝓁, _}
+check_bst-run = record {
+    loop-n = λ now. ⊤;
+    loop-code = λ now. ⊤;
+    loop-i = λ now. ⊤;
+}
+
+abbrev pub check_delete-matches {𝓁} : check_delete-matches-given {𝓁, _}
+check_delete-matches = record {
+    loop-i = λ now. ⊤;
+    loop-j = λ now. ⊤;
+}
+
+abbrev pub check_delete-run {𝓁} : check_delete-run-given {𝓁, _}
+check_delete-run = record {
+    loop-n = λ now. ⊤;
+    loop-code = λ now. ⊤;
+    loop-i = λ now. ⊤;
+    loop-j = λ now. ⊤;
+}

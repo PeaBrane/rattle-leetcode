@@ -68,7 +68,7 @@ location (Memᴰ.tail later) =
   let found = location later in
   (suc found.0, found.1)
 
-least_finish : (x : Interval) (xs : List Interval) → Ordered (x ∷ xs)
+pub least_finish : (x : Interval) (xs : List Interval) → Ordered (x ∷ xs)
     → (y : Interval) → Memᴰ y (x ∷ xs) → x.1 ≤ℤ y.1
 least_finish x xs order y (Memᴰ.head same) = grind only (same, integers)
 least_finish x xs order y (Memᴰ.tail later) =
@@ -76,7 +76,7 @@ least_finish x xs order y (Memᴰ.tail later) =
   let bound = order 0 (suc found.0) x y (omega) refl found.1 in
   grind only (bound, integers)
 
-ordered_tail : (x : Interval) (xs : List Interval) → Ordered (x ∷ xs) → Ordered xs
+pub ordered_tail : (x : Interval) (xs : List Interval) → Ordered (x ∷ xs) → Ordered xs
 ordered_tail x xs order i j y z lt a b = order (suc i) (suc j) y z (omega) a b
 
 -- Once x is incompatible with t, remove it from the pool of choices.

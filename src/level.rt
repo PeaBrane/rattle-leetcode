@@ -1,0 +1,32 @@
+//! #1161. Seed with the root sum so all-negative trees work, then improve strictly.
+use crate::tree::Tree;
+use crate::right::collect;
+ghost { from Rattle.exercises.specs.Tree use size };
+ghost { from Rattle.exercises.specs.Common use First };
+ghost { from Rattle.exercises.specs.Level use Wins, Best };
+
+#[total]
+fn winner(xs: &[i128]) -> usize
+    requires { 0 < length xs.now }
+    ensures best { Best xs.now (length xs.now) result }
+{
+    let mut p = 0;
+    let mut i = 1;
+    while i < xs.len() {
+        if xs[i] > xs[p] {
+            p = i;
+        }
+        i += 1;
+    }
+    p
+}
+
+#[total]
+pub fn max_level_sum(t: &Tree) -> usize
+    requires nonempty { 0 < size t.now }
+    requires room { size t.now < 2 ^ 64 }
+    ensures first { First (Wins t.now) result }
+{
+    let sums = collect(t, true);
+    winner(&sums) + 1
+}

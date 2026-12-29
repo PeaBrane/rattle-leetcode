@@ -1,0 +1,42 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, inl, inr, ℕ, length, ◌-◌, ◌<◌, ◌⊎◌, ◌≡◌, ◌≢◌
+from native.List use
+    take, get_or, get_or-append, get_or-take, length-append, length-take_of_le
+from std.List use append_assoc
+from Rattle.exercises.specs.Reduction use Reduces, step, advance, top_split, appended
+
+-- The second rule extends the problem to inputs with unmatched stars.
+pub data Erasure : List ℕ → List ℕ → Type 0 where
+  cancel : (p q : List ℕ) (b : ℕ) → b ≢ 42 → Erasure (p ++ (b ∷ 42 ∷ q)) (p ++ q)
+  unmatched : (q : List ℕ) → Erasure (42 ∷ q) q
+
+abbrev pub Plain : List ℕ → Type 0
+Plain s = (i : ℕ) → i < length s → get_or s i 0 ≢ 42
+
+abbrev pub Editing : List ℕ → List ℕ → List ℕ → Type 0
+Editing src s rest = Plain s × Reduces Erasure src (s ++ rest)
+
+pub keep_byte : (src s rest : List ℕ) (x : ℕ) → Editing src s (x ∷ rest) → x ≢ 42
+    → Editing src (s ++ [ x ]) rest
+keep_byte src s rest x h byte = (clean, advance s x rest h.1)
+  where
+    clean : Plain (s ++ [ x ])
+    clean i bound =
+      let cases : (i < length s) ⊎ (i ≡ length s) = grind only (bound, length-append) in
+      elim cases [
+        inl lt ↦ grind only (lt, get_or-append, h.0 i lt)
+      | inr eq ↦ grind only (eq, appended s x 0, byte)
+      ]
+
+pub erase_pair : (src s rest : List ℕ) → Editing src s (42 ∷ rest) → 0 < length s
+    → Editing src (take (length s - 1) s) rest
+erase_pair src s rest h live =
+  let n = length s - 1 in
+  let p = take n s in
+  let b = get_or s n 0 in
+  let before : Reduces Erasure src (p ++ (b ∷ 42 ∷ rest)) =
+        grind only (h.1, top_split s 0 live, append_assoc p [ b ] (42 ∷ rest)) in
+  let clean : Plain p = λ i bound.
+        let lt : i < n = grind only (bound, length-take_of_le n s omega) in
+        grind only (get_or-take n s i 0 lt, h.0 i omega) in
+  (clean, step _ _ before (cancel p rest b (h.0 n omega)))

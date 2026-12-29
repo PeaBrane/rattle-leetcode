@@ -1,0 +1,32 @@
+//! Histogram plus a compact list of its keys, each appearing once.
+use std::collections::HashMap;
+
+ghost { from Rattle.exercises.specs.Pairs use pending, freq };
+ghost { from Rattle.exercises.specs.Frequency use Keys };
+
+#[total]
+pub fn count(table: &HashMap<i32, usize>, key: i32) -> usize
+    ensures { result ≡ pending table.now key }
+{
+    match table.get(&key) {
+        Some(&n) => n,
+        None => 0,
+    }
+}
+
+#[total]
+pub fn histogram(xs: &[i32]) -> (HashMap<i32, usize>, Vec<i32>)
+    ensures exact { (v : ℤ) → pending result.0 v ≡ freq xs.now v }
+    ensures keys { Keys result.1 (freq xs.now) }
+{
+    let mut table = HashMap::new();
+    let mut keys = Vec::new();
+    for &x in xs {
+        let n = count(&table, x);
+        if n == 0 {
+            keys.push(x);
+        }
+        table.insert(x, n + 1);
+    }
+    (table, keys)
+}

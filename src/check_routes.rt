@@ -1,0 +1,100 @@
+// Choose a reversal subset, then relax directed reachability for three
+// rounds. On four vertices a simple route has at most three edges.
+#[total]
+fn exhaustive(arrows: &[[u8; 4]; 4]) -> usize {
+    let mut best = 4;
+    for mask in 0usize..64 {
+        let mut rest = mask;
+        let mut flipped = 0;
+        let mut directed = [[false; 4]; 4];
+        for i in 0usize..4 {
+            for j in 0..i {
+                let bit = rest % 2;
+                rest /= 2;
+                let dir = arrows[i][j];
+                if dir != 0 {
+                    flipped += bit;
+                    if (dir == 1 && bit == 0) || (dir == 2 && bit == 1) {
+                        directed[i][j] = true;
+                    } else {
+                        directed[j][i] = true;
+                    }
+                }
+            }
+        }
+        let mut home = [true, false, false, false];
+        for pass in 0usize..3 {
+            for x in 0usize..4 {
+                for y in 0usize..4 {
+                    if directed[x][y] && home[y] {
+                        home[x] = true;
+                    }
+                }
+            }
+        }
+        if home[1] && home[2] && home[3] && flipped < best {
+            best = flipped;
+        }
+    }
+    best
+}
+
+#[total]
+pub fn run() -> bool {
+    // Each pair can have either direction or no road. A connected
+    // four-city graph with three roads is a tree.
+    let mut checked = 0usize;
+    for code in 0usize..729 {
+        let mut rest = code;
+        let mut arrows = [[0u8; 4]; 4];
+        let mut edges = 0usize;
+        for i in 0usize..4 {
+            for j in 0..i {
+                let dir = (rest % 3) as u8;
+                rest /= 3;
+                if dir != 0 {
+                    edges += 1;
+                    arrows[i][j] = dir;
+                    arrows[j][i] = 3 - dir;
+                }
+            }
+        }
+        if edges == 3 {
+            let expected = exhaustive(&arrows);
+            if expected < 4 {
+                let mut graph = Vec::new();
+                for x in 0usize..4 {
+                    let mut row = Vec::new();
+                    for y in 0usize..4 {
+                        if arrows[x][y] != 0 {
+                            let out = if arrows[x][y] == 1 { 1u8 } else { 0u8 };
+                            row.push((y, out));
+                        }
+                    }
+                    graph.push(row);
+                }
+                if crate::routes::min_reorder(&graph) != expected {
+                    return false;
+                }
+                checked += 1;
+            }
+        }
+    }
+    let lone = [Vec::new()];
+    if checked != 128 || crate::routes::min_reorder(&lone) != 0 {
+        return false;
+    }
+
+    let mut chain = Vec::new();
+    for k in 0usize..50000 {
+        let mut row = Vec::new();
+        if k > 0 {
+            row.push((k - 1, 0u8));
+        }
+        if k < 49999 {
+            row.push((k + 1, 1u8));
+        }
+        chain.push(row);
+    }
+    crate::routes::min_reorder(&chain) == 49999
+}

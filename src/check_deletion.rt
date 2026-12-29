@@ -1,0 +1,42 @@
+// Try every deletion, then count consecutive ones in the remaining stream.
+#[total]
+fn check(bits: &[bool]) -> bool
+    requires { 0 < length bits.now }
+{
+    let mut best = 0;
+    for skip in 0..bits.len() {
+        let mut streak = 0usize;
+        for j in 0..bits.len() {
+            if j != skip {
+                if bits[j] {
+                    streak += 1;
+                    if streak > best {
+                        best = streak;
+                    }
+                } else {
+                    streak = 0;
+                }
+            }
+        }
+    }
+    crate::deletion::longest_subarray(bits) == best
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 2, 4, 8, 16, 32, 64, 128, 256];
+    for n in 1..9 {
+        for mask in 0..powers[n] {
+            let mut xs = [false; 8];
+            let mut rest = mask;
+            for i in 0..n {
+                xs[i] = rest % 2 == 1;
+                rest /= 2;
+            }
+            if !check(&xs[..n]) {
+                return false;
+            }
+        }
+    }
+    true
+}

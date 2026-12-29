@@ -7,7 +7,57 @@ pub mod SequencesLoops
 pub mod RoomsLoops
 pub mod ReverseLoops
 pub mod IntervalsLoops
+pub mod TreeLoops
+pub mod SelectionLoops
+pub mod BstLoops
+pub mod BitsLoops
+pub mod ReductionsLoops
+pub mod WordsLoops
+pub mod DivisionLoops
+pub mod SpansLoops
+pub mod RecurrencesLoops
+pub mod ProductsLoops
+pub mod ChainsLoops
+pub mod TrieLoops
+pub mod QueuesLoops
+pub mod CodingLoops
+pub mod PathsLoops
+pub mod LevelsLoops
+pub mod EditLoops
+pub mod MazeLoops
+pub mod ArraysLoops
+pub mod ComponentsLoops
+pub mod OrderLoops
+pub mod RankingLoops
+pub mod EnumerationLoops
+pub mod CountsLoops
+pub mod SpanLoops
 
+pub from Rattle.exercises.crate.invariants.TreeLoops use *
+pub from Rattle.exercises.crate.invariants.SelectionLoops use *
+pub from Rattle.exercises.crate.invariants.BstLoops use *
+pub from Rattle.exercises.crate.invariants.BitsLoops use *
+pub from Rattle.exercises.crate.invariants.ReductionsLoops use *
+pub from Rattle.exercises.crate.invariants.WordsLoops use *
+pub from Rattle.exercises.crate.invariants.DivisionLoops use *
+pub from Rattle.exercises.crate.invariants.SpansLoops use *
+pub from Rattle.exercises.crate.invariants.RecurrencesLoops use *
+pub from Rattle.exercises.crate.invariants.ProductsLoops use *
+pub from Rattle.exercises.crate.invariants.ChainsLoops use *
+pub from Rattle.exercises.crate.invariants.TrieLoops use *
+pub from Rattle.exercises.crate.invariants.QueuesLoops use *
+pub from Rattle.exercises.crate.invariants.CodingLoops use *
+pub from Rattle.exercises.crate.invariants.PathsLoops use *
+pub from Rattle.exercises.crate.invariants.LevelsLoops use *
+pub from Rattle.exercises.crate.invariants.EditLoops use *
+pub from Rattle.exercises.crate.invariants.MazeLoops use *
+pub from Rattle.exercises.crate.invariants.ArraysLoops use *
+pub from Rattle.exercises.crate.invariants.ComponentsLoops use *
+pub from Rattle.exercises.crate.invariants.OrderLoops use *
+pub from Rattle.exercises.crate.invariants.RankingLoops use *
+pub from Rattle.exercises.crate.invariants.EnumerationLoops use *
+pub from Rattle.exercises.crate.invariants.CountsLoops use *
+pub from Rattle.exercises.crate.invariants.SpanLoops use *
 pub from Rattle.exercises.crate.invariants.SearchLoops use *
 pub from Rattle.exercises.crate.invariants.CostsLoops use *
 pub from Rattle.exercises.crate.invariants.SequencesLoops use *
@@ -21,7 +71,6 @@ from Rattle.exercises.crate.given use
     window-longest_ones-given,
     daily-daily_temperatures-given,
     pairs-max_operations-given,
-    grid-oranges_rotting-given,
     checks-check_pivot-given,
     checks-check_rob-given,
     checks-check_window-given,
@@ -37,7 +86,6 @@ from Rattle.exercises.specs.Rob use Best
 from Rattle.exercises.specs.Window use Window
 from Rattle.exercises.specs.Daily use Pending
 from Rattle.exercises.specs.Pairs use Scan, pending
-from Rattle.exercises.specs.Grid use Seeding, Search, Sound, Shortest, BestTime
 from Rattle.exercises.specs use Seen, NoPair, Packed, rank, Frontier, at, Least, Discarded, Tails, NoTriple
 from RattleGenerated.Prelude use ⊤, length, pos, ◌*◌, ◌+◌, ℕ, ◌≡◌, ◌<◌, ◌≤◌, ◌-◌
 
@@ -129,17 +177,6 @@ daily-daily_temperatures = record {
 abbrev pub pairs-max_operations {𝓁} : pairs-max_operations-given {𝓁, _}
 pairs-max_operations = record {
   loop-x = λ now. Scan now.xs.now now.k now.x-iterator now.pairs (pending now.waiting);
-}
-
-abbrev pub grid-oranges_rotting {𝓁} : grid-oranges_rotting-given {𝓁, _}
-grid-oranges_rotting = record {
-  loop-i = λ l. (l.i ≤ length l.grid.now) × Seeding l.grid.now l.cols l.label l.q l.t l.i;
-  loop-i-measure = λ l. length l.grid - l.i;
-  loop-c = λ l. (l.c ≤ 4 * l.t) × Search l.grid.now l.cols l.label l.q l.t l.c;
-  loop-c-measure = λ l. 4 * length l.grid - l.c;
-  loop-k = λ l. (l.k ≤ length l.grid.now) × Sound l.grid.now l.cols l.label
-    × Shortest l.grid.now l.cols l.label × BestTime l.grid.now l.cols l.k l.best;
-  loop-k-measure = λ l. length l.grid - l.k;
 }
 
 -- Runtime oracles carry only the loop facts required for safety.

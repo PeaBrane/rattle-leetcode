@@ -1,0 +1,56 @@
+// Exhaust all undirected four-city graphs. Warshall closure gives an
+// independent test for each city's connection to an earlier city.
+#[total]
+pub fn run() -> bool {
+    for code in 0usize..64 {
+        let mut rest = code;
+        let mut reach = [[0u8; 4]; 4];
+        for i in 0usize..4 {
+            reach[i][i] = 1;
+            for j in 0..i {
+                let bit = (rest % 2) as u8;
+                rest /= 2;
+                reach[i][j] = bit;
+                reach[j][i] = bit;
+            }
+        }
+        let mut g = Vec::new();
+        for u in 0usize..4 {
+            let mut row = Vec::new();
+            for v in 0usize..4 {
+                row.push(reach[u][v]);
+            }
+            g.push(row);
+        }
+        for k in 0usize..4 {
+            for a in 0usize..4 {
+                for b in 0usize..4 {
+                    if reach[a][k] != 0 && reach[k][b] != 0 {
+                        reach[a][b] = 1;
+                    }
+                }
+            }
+        }
+        let mut expected = 0;
+        for p in 0usize..4 {
+            let mut first = true;
+            for q in 0..p {
+                if reach[p][q] != 0 {
+                    first = false;
+                }
+            }
+            if first {
+                expected += 1;
+            }
+        }
+        if crate::provinces::find_circle_num(&g) != expected {
+            return false;
+        }
+    }
+    let mut isolated = Vec::new();
+    for city in 0usize..200 {
+        isolated.push(Vec::new());
+    }
+    crate::provinces::find_circle_num(&isolated) == 200
+        && crate::provinces::find_circle_num(&[]) == 0
+}

@@ -1,0 +1,49 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Bits ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.specs.Bits use extend, halve
+from Rattle.exercises.specs.Single use parity, unique
+from Rattle.exercises.specs.Flips use minimum
+from Rattle.core.specs.Numbers.Bits use count_ones
+from RattleGenerated.Prelude use ◌≡◌, ◌/◌
+from native.Bits use bit_xor-lt-two-pow, zero-bit_xor, bit_xor-zero, bit_xor_assoc
+from Rattle.core.specs.Numbers.Int use signed, unsigned
+from RattleLanguage.Value use to_bits
+from RattleLanguage.Syntax use i32
+from RattleGenerated.Prelude use refl, bit_xor
+use Rattle.exercises.crate.needs as needs
+from RattleIntegers.Proofs.Integer use integers
+from native.List use get_elem?-eq-get_or
+
+pub bits-count_bits-loop-i-preserved {𝓁} : needs.bits-count_bits-loop-i-preserved-goal {𝓁}
+bits-count_bits-loop-i-preserved k =
+  let l = k.loop-i in
+  let old = l.invariant.2 in
+  let prev = old.1 (l.i / 2) (omega only l.invariant.0) in
+  let value : k.total.result ≡ count_ones 32 l.i =
+        grind (prev, get_elem?-eq-get_or, halve l.i omega) in
+  let step = extend l.counts l.i k.total.result old value in
+  grind only (step, l.invariant.0, k.i.is, k.push-2.ensures.value, k.loop-i-test.is)
+
+pub single-single_number-loop-x-init {𝓁} : needs.single-single_number-loop-x-init-goal {𝓁}
+single-single_number-loop-x-init k = grind (zero-bit_xor)
+
+pub single-single_number-loop-x-preserved {𝓁} : needs.single-single_number-loop-x-preserved-goal {𝓁}
+single-single_number-loop-x-preserved k =
+  let a = k.loop-x.acc in
+  let x = k.in-Some.field-0.now in
+  let left : to_bits i32 a ≡ unsigned 32 a = refl in
+  let right : to_bits i32 x ≡ unsigned 32 x = refl in
+  let fit = bit_xor-lt-two-pow 32 (unsigned 32 a) (unsigned 32 x)
+        (grind only integers) (grind only integers) in
+  let bits : unsigned 32 k.acc.result ≡ bit_xor (unsigned 32 a) (unsigned 32 x) =
+        grind only (k.acc.is, left, right, fit, integers) in
+  grind (bits, bit_xor_assoc)
+
+pub single-single_number-prove {𝓁} : needs.single-single_number-prove-goal {𝓁}
+single-single_number-prove k =
+  let word : k.loop-x.acc ≡ signed 32 (parity k.args.xs.now) = grind (integers, bit_xor-zero) in
+  (word, unique k.args.xs.now k.loop-x.acc word)
+
+pub flips-min_flips-prove {𝓁} : needs.flips-min_flips-prove-goal {𝓁}
+flips-min_flips-prove k = minimum k.args.a k.args.b k.args.c

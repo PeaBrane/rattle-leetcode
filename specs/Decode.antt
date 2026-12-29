@@ -1,0 +1,81 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, length, cond, min, ℕ, refl, ◌++◌, ◌+◌, ◌*◌, ◌-◌, ◌≡◌, ◌≤◌, ◌<◌
+from native.Bool use leb, eqb
+from std.Bool use ◌&&◌
+from std.List use append_assoc, append-nil
+from native.List use get_or, take, length-append, take_left, get_or-append_right
+from Rattle.core.specs.Numbers.Decimal use IsNumeral, AreDigits, value_after
+from Rattle.core.specs.Lemmas.Numbers.Decimal use value_grows
+
+abbrev pub copies : List ℕ → ℕ → List ℕ
+copies block zero = []
+copies block (suc n) = copies block n ++ block
+
+-- A parse tree and its meaning. The count belongs to the bracketed body only.
+pub data Expands : List ℕ → List ℕ → Type 0 where
+  empty_text : Expands [] []
+  literal : (x : ℕ) (tail output : List ℕ) → 97 ≤ x → x ≤ 122 → Expands tail output
+      → Expands (x ∷ tail) (x ∷ output)
+  repeated : (digits body suffix part ending : List ℕ) (k : ℕ)
+      → IsNumeral digits k → 0 < k → k ≤ 300
+      → Expands body part → Expands suffix ending
+      → Expands (digits ++ (91 ∷ (body ++ (93 ∷ suffix)))) (copies part k ++ ending)
+
+abbrev pub Stack : Type 0
+Stack = List (List ℕ × ℕ)
+
+-- Meaning of the unprocessed suffix in an arbitrary surrounding context.
+abbrev pub finish : List ℕ → Stack → List ℕ → ℕ → List ℕ
+finish [] s out n = out
+finish (x ∷ tail) s out n =
+  let last = length s - 1 in
+  let frame = get_or s last (out, 0) in
+  cond (leb 48 x && leb x 57) (finish tail s out (min 300 (n * 10 + (x - 48))))
+    (cond (eqb x 91) (finish tail (s ++ [ (out, n) ]) [] 0)
+      (cond (eqb x 93) (finish tail (take last s) (frame.0 ++ copies out frame.1) 0)
+        (finish tail s (out ++ [ x ]) 0)))
+
+read_count : (digits rest : List ℕ) (s : Stack) (out : List ℕ) (n : ℕ)
+    → AreDigits digits → value_after n digits ≤ 300
+    → finish (digits ++ rest) s out n ≡ finish rest s out (value_after n digits)
+read_count [] rest s out n d bound = refl
+read_count (x ∷ xs) rest s out n d bound =
+  let next = n * 10 + (x - 48) in
+  let small : next ≤ 300 = omega only (bound, value_grows next xs) in
+  let read = read_count xs rest s out next d.1 bound in
+  grind only (d.0, small, read)
+
+close_frame : (rest : List ℕ) (s : Stack) (out part : List ℕ) (n : ℕ)
+    → finish (93 ∷ rest) (s ++ [ (out, n) ]) part 0
+        ≡ finish rest s (out ++ copies part n) 0
+close_frame rest s out part n =
+  let pop = get_or-append_right s [ (out, n) ] (part, 0) (length s) omega in
+  grind only (length-append, take_left s [ (out, n) ], pop)
+
+-- A complete phrase adds its expansion to the current buffer. It neither
+-- consumes a pending outer frame nor changes the meaning of the suffix.
+pub phrase : (source output : List ℕ) → Expands source output
+    → (rest : List ℕ) (s : Stack) (out : List ℕ)
+    → finish (source ++ rest) s out 0 ≡ finish rest s (out ++ output) 0
+phrase _ _ (empty_text) rest s out = grind only (append-nil out)
+phrase _ _ (literal x tail output lo hi text) rest s out =
+  let step = phrase tail output text rest s (out ++ [ x ]) in
+  grind only (lo, hi, step, append_assoc out [ x ] output)
+phrase _ _ (repeated digits body suffix part ending k count pos bounded inner more) rest s out =
+  let after = 93 ∷ (suffix ++ rest) in
+  let left = 91 ∷ (body ++ after) in
+  let read = read_count digits left s out 0 count.1 (omega (count.2)) in
+  let middle = phrase body part inner after (s ++ [ (out, k) ]) [] in
+  let pop = close_frame (suffix ++ rest) s out part k in
+  let right = phrase suffix ending more rest s (out ++ copies part k) in
+  grind only (append_assoc, read, count.2, middle, pop, right)
+
+pub decoded : (source output : List ℕ) → Expands source output → finish source [] [] 0 ≡ output
+decoded source output h = cc only (phrase source output h [] [] [], append-nil source)
+
+pub copies_next : (out part : List ℕ) (i : ℕ)
+    → (out ++ copies part i) ++ part ≡ out ++ copies part (i + 1)
+copies_next out part i =
+  let step : i + 1 ≡ suc i = omega in
+  cc only (append_assoc out (copies part i) part, step)

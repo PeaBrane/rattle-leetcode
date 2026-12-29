@@ -1,0 +1,39 @@
+//! #1431. Compare each boosted count with the original maximum, allowing ties.
+ghost { from Rattle.exercises.specs.Candies use Peak, Answers };
+
+#[total]
+fn largest(xs: &[u32]) -> u32
+    ensures maximum { Peak xs.now (length xs.now) result }
+{
+    let mut best = 0;
+    let mut i = 0;
+    while i < xs.len() {
+        if xs[i] > best {
+            best = xs[i];
+        }
+        i += 1;
+    }
+    best
+}
+
+#[total]
+fn reaches(count: u32, extra: u32, best: u32) -> bool
+    ensures threshold { result ≡ leb best (count + extra) }
+{
+    count as u64 + extra as u64 >= best as u64
+}
+
+#[total]
+pub fn kids_with_candies(xs: &[u32], extra: u32) -> Vec<bool>
+    ensures size { length result ≡ length xs.now }
+    ensures exact { Answers xs.now extra result (length xs.now) }
+{
+    let best = largest(xs);
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < xs.len() {
+        out.push(reaches(xs[i], extra, best));
+        i += 1;
+    }
+    out
+}

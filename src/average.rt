@@ -1,0 +1,25 @@
+//! #643. Exact maximum average as a numerator and a positive denominator.
+ghost { from Rattle.exercises.specs.Average use MaxAverage };
+
+#[total]
+pub fn find_max_average(xs: &[i32], k: usize) -> (i128, usize)
+    requires { (0 < k) × (k ≤ length xs.now) }
+    ensures optimum { MaxAverage xs.now k result.0 result.1 }
+{
+    let mut sum = 0i128;
+    let mut i = 0;
+    while i < k {
+        sum += xs[i] as i128;
+        i += 1;
+    }
+    let mut best = sum;
+    'slide: while i < xs.len() {
+        sum -= xs[i - k] as i128;
+        sum += xs[i] as i128;
+        i += 1;
+        if sum > best {
+            best = sum;
+        }
+    }
+    (best, k)
+}

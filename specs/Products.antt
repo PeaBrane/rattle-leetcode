@@ -1,0 +1,81 @@
+from Prim.Native.Nat use suc
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, length, pos, ℕ, ℤ, inl, inr,
+    ◌*ℤ◌, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from Rattle.core.specs.Numbers.Int use Fits
+from Rattle.core.specs.Lemmas.Unsafe.Elements use take_at, drop_at
+from RattleIntegers.Proofs.Integer use integers
+from native.List use
+    get_or, take, drop, set, get_elem?-eq-get_or, get_or-append, get_or-append_right,
+    get_or-set-ne, get_or-set_same
+from std.Path use ap, ◌∙◌
+
+abbrev pub product : List ℤ → ℤ
+product [] = pos 1
+product (x ∷ xs) = x *ℤ product xs
+
+abbrev pub except : List ℤ → ℕ → ℤ
+except xs i = product (take i xs ++ drop (i + 1) xs)
+
+abbrev pub Bounds : List ℤ → Type 0
+Bounds xs =
+    ((n : ℕ) → n ≤ length xs → Fits 32 (product (take n xs)))
+  × ((n : ℕ) → n ≤ length xs → Fits 32 (product (drop n xs)))
+  × ((i : ℕ) → i < length xs → Fits 32 (except xs i))
+
+abbrev pub Exact : List ℤ → List ℤ → Type 0
+Exact xs out = (length out ≡ length xs)
+  × ((i : ℕ) → i < length xs → get_or out i (pos 0) ≡ except xs i)
+
+abbrev pub Prefixes : List ℤ → List ℤ → ℕ → Type 0
+Prefixes xs out n = (i : ℕ) → i < n → get_or out i (pos 0) ≡ product (take i xs)
+
+abbrev pub Finished : List ℤ → List ℤ → ℕ → Type 0
+Finished xs out n = (i : ℕ) → n ≤ i → i < length xs → get_or out i (pos 0) ≡ except xs i
+
+pub product_append : (xs ys : List ℤ) → product (xs ++ ys) ≡ product xs *ℤ product ys
+product_append [] ys = grind (integers)
+product_append (x ∷ xs) ys = grind (product_append xs ys, integers)
+
+pub split_except : (xs : List ℤ) (i : ℕ)
+    → except xs i ≡ product (take i xs) *ℤ product (drop (i + 1) xs)
+split_except xs i = product_append (take i xs) (drop (i + 1) xs)
+
+pub left_step : (xs : List ℤ) (i : ℕ) → i < length xs
+    → product (take (i + 1) xs) ≡ product (take i xs) *ℤ get_or xs i (pos 0)
+left_step xs i lt =
+    let next : i + 1 ≡ suc i = omega in
+    ap (λ n. product (take n xs)) next
+    ∙ ap product (take_at xs i (get_elem?-eq-get_or xs (pos 0) lt))
+    ∙ product_append (take i xs) [ get_or xs i (pos 0) ]
+    ∙ grind (integers)
+
+pub right_step : (xs : List ℤ) (j : ℕ) → j < length xs
+    → product (drop j xs) ≡ get_or xs j (pos 0) *ℤ product (drop (j + 1) xs)
+right_step xs j lt =
+    let next : j + 1 ≡ suc j = omega in
+    grind only (next, drop_at xs j (get_elem?-eq-get_or xs (pos 0) lt))
+
+pub extend_prefixes : (xs out : List ℤ) (i : ℕ) (p : ℤ)
+    → length out ≡ i → p ≡ product (take i xs) → Prefixes xs out i
+    → Prefixes xs (out ++ [ p ]) (i + 1)
+extend_prefixes xs out i p size exact old k lt =
+    let split : (k < i) ⊎ (k ≡ i) = omega in
+    elim split [
+       inl prev ↦ get_or-append out [ p ] (pos 0) k omega ∙ old k prev
+     | inr last ↦ grind only (last, size, exact, get_or-append_right out [ p ] (pos 0) k omega)
+    ]
+
+-- Before writing j, precisely the cells above j hold their final products.
+pub finish_one : (xs out : List ℤ) (j : ℕ) (value : ℤ)
+    → j < length out → value ≡ except xs j
+    → Prefixes xs out (j + 1) → Finished xs out (j + 1)
+    → Prefixes xs (set out j value) j × Finished xs (set out j value) j
+finish_one xs out j value lt eq old done =
+    (λ k prev. get_or-set-ne out j k value (pos 0) omega ∙ old k omega,
+     λ k lo hi.
+       let split : (k ≡ j) ⊎ (j < k) = omega in
+       elim split [
+         inl same ↦ grind only (same, eq, get_or-set_same out j value (pos 0) lt)
+       | inr later ↦ get_or-set-ne out j k value (pos 0) omega ∙ done k omega hi
+       ])

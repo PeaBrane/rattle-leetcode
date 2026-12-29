@@ -1,0 +1,56 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Trie ⦃this_target : ThisTarget⦄ where
+
+from native.List use get_elem?-eq-get_or
+
+use Rattle.exercises.crate.needs as needs
+from Rattle.exercises.specs.Trie use added
+from Rattle.exercises.specs.Suggestions use start, next_row, narrow, matching
+from RattleGenerated.Prelude use [], ◌∷◌, inl, inr, ◌≡◌, ◌+◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use take_next
+from native.List use take, take-length, take_of_length-le
+from std.List use append_assoc, append-nil
+
+pub trie-insert-returns-clause-update {𝓁} : needs.trie-insert-returns-clause-update-goal {𝓁}
+trie-insert-returns-clause-update known =
+  λ q b. grind (added known.args.t.old.root known.args.word.now q b)
+
+pub suggestions-select-loop-word-preserved {𝓁} : needs.suggestions-select-loop-word-preserved-goal {𝓁}
+suggestions-select-loop-word-preserved known =
+  let w = known.in-Some.field-0.now in
+  let ws = known.borrow-next.new in
+  let loop = known.loop-word in
+  let split : loop.word-iterator ≡ w ∷ ws =
+      grind only (known.next.ensures.value, known.in-Some.is) in
+  let assoc = append_assoc loop.kept [ w ] (narrow ws known.args.i known.args.byte) in
+  grind (get_elem?-eq-get_or)
+
+pub suggestions-select-returns-clause-filtered {𝓁} : needs.suggestions-select-returns-clause-filtered-goal {𝓁}
+suggestions-select-returns-clause-filtered known =
+  grind (append-nil known.loop-word.kept)
+
+pub suggestions-first-loop-j-preserved {𝓁} : needs.suggestions-first-loop-j-preserved-goal {𝓁}
+suggestions-first-loop-j-preserved known =
+  grind (take_next known.args.words.now known.loop-j.j known.element-words.is)
+
+pub suggestions-first-returns {𝓁} : needs.suggestions-first-returns-goal {𝓁}
+suggestions-first-returns known =
+  let ws = known.args.words.now in
+  elim known.not-then-j-count.branch [
+    inl enough ↦ grind
+  | inr done ↦ grind (take_of_length-le ws {i = known.loop-j.j} grind,
+                      take_of_length-le ws {i = known.args.count} grind)
+  ]
+
+pub suggestions-suggest-loop-i-init {𝓁} : needs.suggestions-suggest-loop-i-init-goal {𝓁}
+suggestions-suggest-loop-i-init known =
+  grind (take-length known.args.words.now, start known.args.words.now)
+
+pub suggestions-suggest-loop-i-preserved {𝓁} : needs.suggestions-suggest-loop-i-preserved-goal {𝓁}
+suggestions-suggest-loop-i-preserved known =
+  let ws = known.args.words.now in
+  let q = known.args.query.now in
+  let i = known.loop-i.i in
+  let step = next_row ws q i grind in
+  let exact : known.select-current.result ≡ matching ws (take (i + 1) q) = grind (get_elem?-eq-get_or) in
+  grind

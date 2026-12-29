@@ -1,0 +1,109 @@
+//! #208. A sparse trie uses one sibling chain per node, with a separate word marker.
+use core::marker::Model;
+
+ghost { from Rattle.exercises.specs.Trie use Trie, empty, terminal, edge, ask, chain, put, Added };
+
+#[derive(Drop)]
+#[total]
+enum Node {
+    Empty,
+    Terminal(Box<Node>),
+    Edge(u8, Box<Node>, Box<Node>),
+}
+
+impl Model for Node {
+    ghost Value = { Trie };
+    ghost Empty = { empty };
+    ghost Terminal = { terminal };
+    ghost Edge = { edge };
+}
+
+#[total]
+fn path(word: &[u8]) -> Node
+    ensures { result ≡ chain word.now }
+{
+    match word.split_first() {
+        None => return Node::Terminal(Box::new(Node::Empty)),
+        Some((&x, rest)) => return Node::Edge(x, Box::new(path(rest)), Box::new(Node::Empty)),
+    }
+}
+
+#[total]
+fn add(t: Node, word: &[u8]) -> Node
+    ensures { result ≡ put t word.now }
+{
+    match t {
+        Node::Empty => return path(word),
+        Node::Terminal(child) => match word.split_first() {
+            None => return Node::Terminal(child),
+            Some(_) => return Node::Terminal(Box::new(add(*child, word))),
+        },
+        Node::Edge(k, down, next) => match word.split_first() {
+            None => return Node::Terminal(Box::new(Node::Edge(k, down, next))),
+            Some((&x, rest)) => {
+                if x == k {
+                    return Node::Edge(k, Box::new(add(*down, rest)), next);
+                }
+                return Node::Edge(k, down, Box::new(add(*next, word)));
+            }
+        },
+    }
+}
+
+#[derive(Drop)]
+#[total]
+pub struct Trie {
+    root: Node,
+}
+
+#[total]
+pub fn new() -> Trie
+    ensures { result.root ≡ empty }
+{
+    Trie { root: Node::Empty }
+}
+
+#[total]
+pub fn insert(t: &mut Trie, word: &[u8])
+    ensures update { Added t.old.root t.new.root word.now }
+{
+    // Move out the root so add can reuse every untouched subtree.
+    let old = core::mem::replace(&mut t.root, Node::Empty);
+    t.root = add(old, word);
+}
+
+#[total]
+fn query(t: &Node, q: &[u8], exact: bool) -> bool
+    ensures { result ≡ ask t.now q.now exact }
+{
+    match t {
+        Node::Empty => return false,
+        Node::Terminal(child) => match q.split_first() {
+            None => return true,
+            Some(_) => return query(child, q, exact),
+        },
+        Node::Edge(k, down, next) => match q.split_first() {
+            None => return !exact || query(next, q, exact),
+            Some((&x, rest)) => {
+                if x == *k {
+                    return query(down, rest, exact);
+                }
+                return query(next, q, exact);
+            }
+        },
+    }
+}
+
+#[total]
+pub fn search(t: &Trie, word: &[u8]) -> bool
+    ensures { result ≡ ask t.now.root word.now true }
+{
+    query(&t.root, word, true)
+}
+
+#[total]
+pub fn starts_with(t: &Trie, prefix: &[u8]) -> bool
+    ensures { result ≡ ask t.now.root prefix.now false }
+{
+    query(&t.root, prefix, false)
+}

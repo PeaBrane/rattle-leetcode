@@ -1,0 +1,35 @@
+//! #236. Node identity is the unique i32 label, as in the problem statement.
+use crate::tree::Tree;
+ghost { from Rattle.exercises.specs.Ancestor use occurrences, Missing, Lowest };
+ghost { from RattleGenerated.Prelude use ltb };
+
+#[total]
+fn visit(t: &Tree, p: i32, q: i32) -> (bool, bool, i32)
+    ensures first { result.0 ≡ ltb 0 (occurrences t.now p) }
+    ensures second { result.1 ≡ ltb 0 (occurrences t.now q) }
+    ensures lowest { result.0 ≡ true → result.1 ≡ true → Lowest p q t.now result.2 }
+{
+    match t {
+        Tree::Empty => (false, false, 0),
+        Tree::Node(x, l, r) => {
+            let (a, b, u) = visit(l, p, q);
+            if a && b {
+                return (true, true, u);
+            }
+            let (c, d, v) = visit(r, p, q);
+            if c && d {
+                return (true, true, v);
+            }
+            (a || c || *x == p, b || d || *x == q, *x)
+        }
+    }
+}
+
+#[total]
+pub fn lowest_common_ancestor(t: &Tree, p: i32, q: i32) -> Option<i32>
+    ensures found { (x : ℤ) → result ≡ Some x → Lowest p q t.now x }
+    ensures missing { result ≡ None → Missing t.now p q }
+{
+    let (a, b, x) = visit(t, p, q);
+    if a && b { Some(x) } else { None }
+}

@@ -1,0 +1,75 @@
+from RattleGenerated.Prelude use ThisTarget
+mod CodingLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use check_decode-matches-given, check_decode-generated-given, check_decode-run-given
+from Rattle.exercises.crate.given use decode-repeat-given, decode-decode_string-given
+from Rattle.exercises.specs.Decode use copies, finish
+from std.List use [], ◌++◌
+from Rattle.exercises.crate.given use compress-end_of_run-given, compress-compress-given,
+    check_compress-small-given, check_compress-run-given
+from RattleGenerated.Prelude use ⊤, ℕ, length, ◌≤◌, ◌<◌, ◌+◌, ◌-◌, ◌≡◌
+from Rattle.exercises.specs.Compress use Same, Encoded, Unread
+from native.List use take
+
+from Rattle.core.crate.declarations use slice-MutSlice-Value
+
+abbrev pub compress-decimal-size : slice-MutSlice-Value ℕ → ℕ → ℕ → ℕ
+compress-decimal-size xs start n = n
+
+abbrev pub compress-end_of_run {𝓁} : compress-end_of_run-given {𝓁, _}
+compress-end_of_run = record {
+  loop-j = λ l. (l.i < l.j) × (l.j ≤ length l.xs.now) × Same l.xs.now l.i l.j;
+  loop-j-measure = λ l. length l.xs - l.j;
+}
+
+abbrev pub compress-compress {𝓁} : compress-compress-given {𝓁, _}
+compress-compress = record {
+  loop-i = λ l. let xs = l.args.xs.old in let ys = l.xs.old in
+    (l.w ≤ l.i) × (l.i ≤ length ys) × (length ys ≡ length xs)
+      × Unread xs ys l.i × Encoded xs l.i (take l.w ys);
+  loop-i-measure = λ l. length l.xs - l.i;
+}
+
+abbrev pub check_compress-small {𝓁} : check_compress-small-given {𝓁, _}
+check_compress-small = record {
+  loop-i = λ l. ⊤;
+  loop-j = λ l. (l.i < length l.xs.old) × (l.n ≤ l.j + 1);
+  loop-k = λ l. (l.m ≤ length l.xs.old) × (l.m ≡ length l.wanted);
+}
+
+abbrev pub check_compress-run {𝓁} : check_compress-run-given {𝓁, _}
+check_compress-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. l.n ≤ 8;
+  loop-i = λ l. l.n ≤ 8;
+}
+
+abbrev pub decode-repeat {𝓁} : decode-repeat-given {𝓁, _}
+decode-repeat = record {
+  loop-i = λ l. l.out ≡ l.args.out ++ copies l.part.now l.i;
+}
+
+abbrev pub decode-decode_string {𝓁} : decode-decode_string-given {𝓁, _}
+decode-decode_string = record {
+  loop-x = λ l. (l.count ≤ 300) ×
+    (finish l.x-iterator l.stack l.out l.count ≡ finish l.encoded.now [] [] 0);
+}
+
+abbrev pub check_decode-matches {𝓁} : check_decode-matches-given {𝓁, _}
+check_decode-matches = record {
+  loop-i = λ l. length l.actual ≡ length l.wanted.now;
+}
+
+abbrev pub check_decode-generated {𝓁} : check_decode-generated-given {𝓁, _}
+check_decode-generated = record {
+  loop-i = λ l. ⊤;
+  loop-j = λ l. ⊤;
+  loop-k = λ l. ⊤;
+}
+
+abbrev pub check_decode-run {𝓁} : check_decode-run-given {𝓁, _}
+check_decode-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. ⊤;
+  loop-i = λ l. ⊤;
+}

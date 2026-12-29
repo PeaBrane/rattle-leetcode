@@ -1,0 +1,54 @@
+//! #437. Prefix multiplicities on the active branch count matching starts.
+use crate::tree::Tree;
+use std::collections::HashMap;
+ghost { from Rattle.exercises.specs.Tree use size };
+ghost { from Rattle.exercises.specs.Pairs use pending };
+ghost { from Rattle.exercises.specs.PathSum use Room, incoming, paths };
+
+#[total]
+fn count(m: &HashMap<i64, usize>, key: i64) -> usize
+    ensures { result ≡ pending m.now key }
+{
+    match m.get(&key) {
+        Some(&n) => n,
+        None => 0,
+    }
+}
+
+#[total]
+fn visit(t: &Tree, s: i64, k: i32, m: &mut HashMap<i64, usize>) -> usize
+    requires nodes { size t.now ≤ 1000 }
+    requires room { Room t.now s }
+    requires available { (v : ℤ) → pending m.old v + size t.now ≤ 1000 }
+    ensures bound { result ≤ 1000 * size t.now }
+    ensures restore { (v : ℤ) → pending m.new v ≡ pending m.old v }
+    ensures total { result ≡ paths t.now k + incoming t.now s k (pending m.old) }
+{
+    match t {
+        Tree::Empty => 0,
+        Tree::Node(x, l, r) => {
+            let sum = s + *x as i64;
+            let copies = count(m, s);
+            m.insert(s, copies + 1);
+            let here = count(m, sum - k as i64);
+            let left = visit(l, sum, k, m);
+            let right = visit(r, sum, k, m);
+            // Retain only active prefixes. Repeated sums need their old multiplicity.
+            if copies == 0 {
+                m.remove(&s);
+            } else {
+                m.insert(s, copies);
+            }
+            here + left + right
+        }
+    }
+}
+
+#[total]
+pub fn path_sum(t: &Tree, k: i32) -> usize
+    requires nodes { size t.now ≤ 1000 }
+    ensures exact { result ≡ paths t.now k }
+{
+    let mut m: HashMap<i64, usize> = HashMap::new();
+    visit(t, 0, k, &mut m)
+}

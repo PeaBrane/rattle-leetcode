@@ -21,7 +21,7 @@ The [program](src/rob.rt) stores two totals. The proof still exhibits a legal se
 
 ### Container and Koko
 
-[Container](specs/Lib.antt#L83) minimizes **upper bounds**. A feasible bound covers every pair. On an empty input every natural number qualifies, so the least one is zero. This avoids inventing a pair when none exists. [Endpoint dominance](proofs/Container.antt) lets a comparison exclude a whole set of pairs.
+[Container](specs/Lib.antt#L148) minimizes **upper bounds**. A feasible bound covers every pair. On an empty input every natural number qualifies, so the least one is zero. This avoids inventing a pair when none exists. [Endpoint dominance](proofs/Container.antt) lets a comparison exclude a whole set of pairs.
 
 For [Koko](specs/Koko.antt), a feasible speed has a separate allocation of hours to each pile. On `[3,3]` with three hours, speed 2 would need two hours for each pile. Summing bananas before dividing would incorrectly admit it. `allocate` constructs a schedule when the rounded sum fits. `faster_bound` excludes every slower rate when that sum is too large. The [binary search proof](proofs/Search.antt) retains a feasible upper endpoint and a lower bound on all feasible rates.
 
@@ -50,3 +50,27 @@ A useful shared definition survives a change of algorithm.
 [Reverse](proofs/Invariants/ReverseLoops.antt) uses the upstream list operation `reverse_aux`. Reversing the remaining chain onto the accumulator always gives the reversal of the original. The remaining length decreases at every turn. An independent [oracle](src/check_reverse.rt) checks both order and exact exhaustion of the result.
 
 To exercise a new claim, choose a small input and a change that breaks only the fact of interest. Record the exact function and goal that reject it in [verify.sh](verify.sh). Check the unchanged program again after restoring the source. See [the reproduction instructions](README.md#reproduce).
+
+## 5. Reuse the state that changes
+
+### Moving a row boundary
+
+Both [Edit Distance](specs/Edit.antt) and [LCS](specs/Lcs.antt) overwrite one row. The [shared row proof](specs/Rows.antt) takes a predicate describing a correct entry. It does not choose the recurrence.
+
+For `a` against `aa`, consider the second column of the first row. LCS has an old diagonal value of 0 and a left value of 1. The match adds 1 to the diagonal. Reusing the left value would produce a chain of length 2 with only one left byte. In edit distance the old diagonal is 1, since building the first `a` from an empty string costs one insertion. Matching the next byte adds zero. Both answers are 1 for different reasons.
+
+The proof uses `push_cell` while building row zero. During an update, `move_boundary` extends the verified prefix and retains the old suffix. The register holding the diagonal belongs to the caller. This separation makes a wrong register update detectable even when the array write is in bounds.
+
+### Two kinds of interval
+
+The selection and arrow problems share [sorting lemmas](specs/Intervals.antt), including `least_finish` and `ordered_tail`. On `[(1,2),(2,3)]`, a schedule can keep both intervals. A single arrow at 2 also hits both balloons. The scheduling proof admits a start equal to the last finish. The [arrow proof](src/arrows.rt) allows an arrow equal to either endpoint. Reusing one strictness test for both scans would get a boundary case wrong.
+
+### Branch-local state
+
+The [tree model](specs/Tree.antt) keeps shape and signed values. Its node count justifies recursion into either child. A borrowed call uses the size of the current tree. A mutable accumulator may grow while the measured tree shrinks.
+
+In [Path Sum III](src/pathsum.rt), the prefix map counts ancestors on the current branch. Seed it with the empty prefix. Query before incrementing so the path has positive length. Restore the old count after visiting the children. On a zero root with two zero children, the valid paths are three singletons and two edges. A count left over from the left child would invent a sixth path while visiting the right child.
+
+### What the implementation can reuse
+
+Start with the pinned library. [Kth Largest](src/kth.rt) consumes the upstream selection guarantee, [hiring](src/hire.rt) and [subsequence scoring](src/score.rt) share [heap lemmas](specs/Priority.antt), and the [queue problems](specs/Timeline.antt) use the standard deque. Keep the proof of what a data structure means to a problem beside that problem. A heap can certify its top entry without saying which workers are eligible.

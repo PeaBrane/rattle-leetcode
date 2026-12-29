@@ -1,0 +1,36 @@
+//! #1372. Count nodes internally so that a missing child contributes zero.
+use crate::tree::Tree;
+ghost { from Rattle.exercises.specs.Tree use size };
+ghost { from Rattle.exercises.specs.Zigzag use reach, span, Longest };
+
+#[total]
+fn visit(t: &Tree) -> (usize, usize, usize)
+    requires fits { size t.now < 2 ^ 64 }
+    ensures left { result.0 ≡ reach t.now true }
+    ensures right { result.1 ≡ reach t.now false }
+    ensures anywhere { result.2 ≡ span t.now }
+    ensures bound { (result.0 ≤ size t.now) × (result.1 ≤ size t.now) }
+{
+    match t {
+        Tree::Empty => (0, 0, 0),
+        Tree::Node(_, l, r) => {
+            let a = visit(l);
+            let b = visit(r);
+            let left = a.1 + 1;
+            let right = b.0 + 1;
+            let rooted = if left > right { left } else { right };
+            let below = if a.2 > b.2 { a.2 } else { b.2 };
+            let best = if rooted > below { rooted } else { below };
+            (left, right, best)
+        }
+    }
+}
+
+#[total]
+pub fn longest_zig_zag(t: &Tree) -> usize
+    requires fits { size t.now < 2 ^ 64 }
+    ensures optimum { Longest t.now result }
+{
+    let n = visit(t).2;
+    if n == 0 { 0 } else { n - 1 }
+}

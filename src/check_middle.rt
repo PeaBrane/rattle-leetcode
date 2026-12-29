@@ -1,0 +1,60 @@
+use crate::reverse::Chain;
+
+#[total]
+pub fn build(xs: &[i32]) -> Chain
+    ensures { length result ≡ length xs.now }
+{
+    let mut head = Chain::End;
+    for i in 0..xs.len() {
+        head = Chain::Link(xs[xs.len() - i - 1], Box::new(head));
+    }
+    head
+}
+
+#[total]
+pub fn matches(mut head: Chain, expected: &[i32]) -> bool {
+    for x in expected {
+        match head {
+            Chain::End => return false,
+            Chain::Link(value, next) => {
+                if value != *x {
+                    return false;
+                }
+                head = *next;
+            }
+        }
+    }
+    match head {
+        Chain::End => true,
+        Chain::Link(_, _) => false,
+    }
+}
+
+#[total]
+pub fn run() -> bool {
+    let counts = [1usize, 3, 9, 27, 81, 243, 729];
+    for n in 0..7 {
+        for code in 0..counts[n] {
+            let mut digits = code;
+            let mut xs = [0i32; 6];
+            let mut expected = [0i32; 6];
+            let mut used = 0;
+            for j in 0..n {
+                xs[j] = (digits % 3) as i32 + 1;
+                digits /= 3;
+                if j != n / 2 {
+                    expected[used] = xs[j];
+                    used += 1;
+                }
+            }
+            let actual = crate::middle::delete_middle(build(&xs[..n]));
+            if !matches(actual, &expected[..used]) {
+                return false;
+            }
+        }
+    }
+    let distinct = build(&[1, 3, 4, 7, 1, 2, 6]);
+    let edges = build(&[i32::MIN, i32::MAX, 1, 0]);
+    matches(crate::middle::delete_middle(distinct), &[1, 3, 4, 1, 2, 6])
+        && matches(crate::middle::delete_middle(edges), &[i32::MIN, i32::MAX, 0])
+}

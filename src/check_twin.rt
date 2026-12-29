@@ -1,0 +1,32 @@
+use crate::check_middle::build;
+use crate::twin::pair_sum;
+
+#[total]
+pub fn run() -> bool {
+    let counts = [1usize, 9, 81, 729];
+    for k in 1..4 {
+        let n = k * 2;
+        for code in 0..counts[k] {
+            let mut xs = [0i32; 6];
+            let mut digits = code;
+            for j in 0..n {
+                xs[j] = (digits % 3) as i32 * 3 - 1;
+                digits /= 3;
+            }
+            let mut expected = xs[0] as i64 + xs[n - 1] as i64;
+            for i in 1..k {
+                let sum = xs[i] as i64 + xs[n - 1 - i] as i64;
+                if sum > expected {
+                    expected = sum;
+                }
+            }
+            if pair_sum(build(&xs[..n])) != expected {
+                return false;
+            }
+        }
+    }
+    pair_sum(build(&[i32::MIN, i32::MIN])) == -4294967296i64
+        && pair_sum(build(&[1, i32::MAX, i32::MAX, 1])) == 4294967294i64
+        && pair_sum(build(&[5, 4, 2, 1])) == 6
+        && pair_sum(build(&[4, 2, 2, 3])) == 7
+}

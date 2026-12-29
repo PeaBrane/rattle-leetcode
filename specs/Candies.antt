@@ -1,0 +1,60 @@
+from Rattle.exercises.specs.Common use IsMaximum, Witness, choose_feasible
+from RattleGenerated.Prelude use
+    Bool, true, false, List, inl, inr, length, max, ℕ, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌, [], ◌∷◌, ◌++◌
+from native.List use get_or, get_or-append, get_or-append_right
+
+-- The sentinel zero makes an empty prefix meaningful. It cannot refute a win.
+abbrev Seen : List ℕ → ℕ → ℕ → Type 0
+Seen xs n v = (v ≡ 0) ⊎ Witness (λ j. (j < n) × (v ≡ get_or xs j 0))
+
+abbrev pub Peak : List ℕ → ℕ → ℕ → Type 0
+Peak xs n = IsMaximum (Seen xs n)
+
+extend : (xs : List ℕ) (n b : ℕ) → Seen xs n b → Seen xs (n + 1) b
+extend xs n b (inl z) = inl z
+extend xs n b (inr p) = inr (p.0, (omega p.1.0, p.1.1))
+
+pub add_child : (xs : List ℕ) (n b : ℕ) → Peak xs n b
+    → Peak xs (n + 1) (max b (get_or xs n 0))
+add_child xs n b best =
+  let old = extend xs n b best.0 in
+  let v = get_or xs n 0 in
+  let fresh : Seen xs (n + 1) v = inr (n, (omega, omega)) in
+  (choose_feasible (Seen xs (n + 1)) b v (max b v) old fresh omega, bound)
+  where
+    bound : (v : ℕ) → Seen xs (n + 1) v → v ≤ max b (get_or xs n 0)
+    bound v (inl z) = omega
+    bound v (inr p) =
+      let prior : p.0 < n → v ≤ b = λ lt. best.1 v (inr (p.0, (lt, p.1.1))) in
+      grind only (prior, p.1.0, p.1.1)
+
+abbrev pub Answer : List ℕ → ℕ → Bool → Type 0
+Answer xs total win =
+    (win ≡ true → (j : ℕ) → j < length xs → get_or xs j 0 ≤ total)
+  × (win ≡ false → Witness (λ j. (j < length xs) × (total < get_or xs j 0)))
+
+abbrev pub Answers : List ℕ → ℕ → List Bool → ℕ → Type 0
+Answers xs extra out n =
+    (i : ℕ) → i < n → Answer xs (get_or xs i 0 + extra) (get_or out i false)
+
+pub decide : (xs : List ℕ) (b total : ℕ) (win : Bool) → Peak xs (length xs) b
+    → (win ≡ true → b ≤ total) → (win ≡ false → total < b) → Answer xs total win
+decide xs b total win best higher lower =
+  (λ h j lt. omega (best.1 (get_or xs j 0) (inr (j, (lt, omega))), higher h),
+   λ h. elim best.0 [
+     inl z ↦ absurd (omega (lower h))
+   | inr p ↦ (p.0, (p.1.0, omega (lower h, p.1.1)))
+   ])
+
+pub add_answer : (xs : List ℕ) (extra : ℕ) (out : List Bool) (n : ℕ) (win : Bool)
+    → length out ≡ n → Answers xs extra out n → Answer xs (get_or xs n 0 + extra) win
+    → Answers xs extra (out ++ [ win ]) (n + 1)
+add_answer xs extra out n win len done current i hi =
+  let cases : (i < n) ⊎ (i ≡ n) = omega in
+  elim cases [
+    inl old ↦ grind only (done i old, get_or-append out [ win ] false i (omega))
+  | inr last ↦
+      let end : get_or (out ++ [ win ]) (length out) false ≡ win =
+            grind only (get_or-append_right out [ win ] false (length out) omega) in
+      grind only (end, len, last, current)
+  ]

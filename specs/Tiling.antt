@@ -1,0 +1,36 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use refl, ℕ, ◌+◌, ◌*◌, ◌%◌, ◌≡◌
+from Rattle.exercises.specs.Triple use Triple, slide
+
+-- Cells of the first column already occupied by tiles from the left.
+pub data Mask : Type 0 where
+  clear : Mask
+  top : Mask
+  bottom : Mask
+  both : Mask
+
+-- Count completions of n columns. On a clear column place a vertical
+-- domino, two horizontal dominoes or either L with two cells on the left.
+-- One empty cell allows a horizontal domino or an L extending both rows.
+abbrev pub covers : ℕ → Mask → ℕ
+covers zero clear = 1
+covers zero top = 0
+covers zero bottom = 0
+covers zero both = 0
+covers (suc n) clear = covers n clear + covers n both + covers n top + covers n bottom
+covers (suc n) top = covers n bottom + covers n both
+covers (suc n) bottom = covers n top + covers n both
+covers (suc n) both = covers n clear
+
+abbrev pub tilings : ℕ → ℕ
+tilings n = covers n clear % 1000000007
+
+-- Eliminate both partial columns and the fully occupied column.
+pub eliminate : (i : ℕ) → covers (suc (suc (suc i))) clear ≡ 2 * covers (suc (suc i)) clear + covers i clear
+eliminate i = omega
+
+pub shift : (i a b c : ℕ) → Triple tilings i a b c
+    → Triple tilings (i + 1) b c ((2 * c + a) % 1000000007)
+shift i a b c old =
+  let exact : covers (i + 3) clear ≡ 2 * covers (i + 2) clear + covers i clear = grind (eliminate i) in
+  slide tilings i a b c _ old (omega (old.0, old.2))

@@ -1,0 +1,69 @@
+from RattleGenerated.Prelude use ThisTarget
+mod ProductsLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use length, ⊤, ◌<◌, ◌≤◌, ◌≡◌, ◌-◌
+from Rattle.exercises.crate.given use
+    gcd-block_size-given, gcd-tiles-given, check_gcd-copies-given, check_gcd-word-given,
+    check_gcd-check-given, check_gcd-run-given
+from native.Gcd use gcd
+from Rattle.exercises.specs.Gcd use Matches
+
+from Rattle.exercises.crate.given use
+    products-product_except_self-given, check_products-check-given, check_products-run-given
+from Rattle.exercises.specs.Products use product, Prefixes, Finished
+from native.List use take, drop
+
+abbrev pub gcd-block_size {𝓁} : gcd-block_size-given {𝓁, _}
+gcd-block_size = record {
+  loop-b = λ l. gcd l.a l.b ≡ gcd l.args.a l.args.b;
+  loop-b-measure = λ l. l.b;
+}
+
+abbrev pub gcd-tiles {𝓁} : gcd-tiles-given {𝓁, _}
+gcd-tiles = record {
+  loop-i = λ l. (l.i ≤ length l.xs.now) × Matches l.xs.now l.block.now l.i;
+  loop-i-measure = λ l. length l.xs - l.i;
+}
+
+abbrev pub check_gcd-copies {𝓁} : check_gcd-copies-given {𝓁, _}
+check_gcd-copies = record { loop-i = λ l. l.cursor < length l.block.now; }
+
+abbrev pub check_gcd-word {𝓁} : check_gcd-word-given {𝓁, _}
+check_gcd-word = record { loop-i = λ l. ⊤; }
+
+abbrev pub check_gcd-check {𝓁} : check_gcd-check-given {𝓁, _}
+check_gcd-check = record {
+  loop-k = λ l. l.k ≤ length l.xs.now;
+  loop-k-measure = λ l. l.k;
+  loop-j = λ l. ⊤;
+}
+
+abbrev pub check_gcd-run {𝓁} : check_gcd-run-given {𝓁, _}
+check_gcd-run = record {
+  loop-a = λ l. ⊤;
+  loop-b = λ l. ⊤;
+}
+
+abbrev pub products-product_except_self {𝓁} : products-product_except_self-given {𝓁, _}
+products-product_except_self = record {
+  loop-i = λ l. (l.i ≤ length l.xs.now) × (length l.out ≡ l.i)
+      × (l.left ≡ product (take l.i l.xs.now)) × Prefixes l.xs.now l.out l.i;
+  loop-i-measure = λ l. length l.xs - l.i;
+  loop-j = λ l. (l.j ≤ length l.xs.now) × (length l.out ≡ length l.xs.now)
+      × (l.right ≡ product (drop l.j l.xs.now))
+      × Prefixes l.xs.now l.out l.j × Finished l.xs.now l.out l.j;
+  loop-j-measure = λ l. l.j;
+}
+
+abbrev pub check_products-check {𝓁} : check_products-check-given {𝓁, _}
+check_products-check = record {
+  loop-omitted = λ l. ⊤;
+  loop-i = λ l. ⊤;
+}
+
+abbrev pub check_products-run {𝓁} : check_products-run-given {𝓁, _}
+check_products-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. ⊤;
+  loop-k = λ l. ⊤;
+}

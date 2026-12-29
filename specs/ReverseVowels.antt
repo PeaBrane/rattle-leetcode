@@ -1,0 +1,35 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, length, ℕ, ◌≡◌, ◌≤◌, ◌++◌, cond
+from std.List use reverse, reverse-cons, append-nil
+from Rattle.exercises.specs.Bytes use vowel, backwards
+
+abbrev pub picked : List ℕ → List ℕ
+picked [] = []
+picked (x ∷ xs) = cond (vowel x) (x ∷ picked xs) (picked xs)
+
+-- Replace exactly the vowel slots, consuming one replacement per slot.
+-- The empty replacement list occurs only when all remaining bytes are non-vowels.
+abbrev pub fill : List ℕ → List ℕ → List ℕ
+fill [] _ = []
+fill (x ∷ xs) [] = x ∷ xs
+fill (x ∷ xs) (y ∷ ys) =
+  cond (vowel x) (y ∷ fill xs ys) (x ∷ fill xs (y ∷ ys))
+
+abbrev pub reversed_vowels : List ℕ → List ℕ
+reversed_vowels xs = fill xs (reverse (picked xs))
+
+-- At every step the supply on the right matches the demand on the left.
+abbrev pub Filling : List ℕ → List ℕ → List ℕ → ℕ → Type 0
+Filling xs rest out j =
+    (j ≤ length xs)
+  × (length (picked (backwards xs j)) ≡ length (picked rest))
+  × (out ++ fill rest (picked (backwards xs j)) ≡ reversed_vowels xs)
+
+picked_append : (xs ys : List ℕ) → picked (xs ++ ys) ≡ picked xs ++ picked ys
+picked_append [] ys = grind
+picked_append (x ∷ xs) ys = grind (picked_append xs ys)
+
+pub picked_reverse : (xs : List ℕ) → picked (reverse xs) ≡ reverse (picked xs)
+picked_reverse [] = grind
+picked_reverse (x ∷ xs) =
+  grind (picked_reverse xs, reverse-cons, picked_append (reverse xs) [ x ], append-nil)

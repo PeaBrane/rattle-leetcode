@@ -1,7 +1,8 @@
 from RattleGenerated.Prelude use ThisTarget
 mod IntervalsLoops ⦃this_target : ThisTarget⦄ where
 
-from Rattle.exercises.crate.given use intervals-scan-given, check_intervals-check-given
+from Rattle.exercises.crate.given use intervals-scan-given, check_intervals-check-given,
+    check_intervals-reordered-given
 from Rattle.exercises.specs.Intervals use Progress
 from RattleGenerated.Prelude use ⊤, ◌≤◌
 
@@ -16,6 +17,10 @@ check_intervals-check = record {
   loop-i = λ now. now.kept ≤ now.i;
   loop-j = λ now. ⊤;
   loop-a = λ now. ⊤;
+}
+
+abbrev pub check_intervals-reordered {𝓁} : check_intervals-reordered-given {𝓁, _}
+check_intervals-reordered = record {
   loop-b = λ now. ⊤;
   loop-c = λ now. ⊤;
 }

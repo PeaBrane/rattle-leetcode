@@ -1,0 +1,82 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, inl, inr, ℕ, ℤ, pos, length, ◌+◌, ◌-◌, ◌<◌, ◌⊎◌, ◌≡◌,
+    ◌<ℤ◌, ◌≤ℤ◌, ◌+ℤ◌
+from native.List use
+    take, get_or, get_or-append, get_or-take, length-append, length-take_of_le
+from std.List use append_assoc
+from Rattle.exercises.specs.Reduction use Reduces, step, advance, top_split, appended
+
+-- Any adjacent pair moving toward one another can collide.
+pub data Collision : List ℤ → List ℤ → Type 0 where
+  loses_left : (p q : List ℤ) (a b : ℤ) → pos 0 <ℤ a → b <ℤ pos 0 → a +ℤ b <ℤ pos 0
+    → Collision (p ++ (a ∷ b ∷ q)) (p ++ (b ∷ q))
+  loses_right : (p q : List ℤ) (a b : ℤ) → pos 0 <ℤ a → b <ℤ pos 0 → pos 0 <ℤ a +ℤ b
+    → Collision (p ++ (a ∷ b ∷ q)) (p ++ (a ∷ q))
+  tie : (p q : List ℤ) (a b : ℤ) → pos 0 <ℤ a → b <ℤ pos 0 → a +ℤ b ≡ pos 0
+    → Collision (p ++ (a ∷ b ∷ q)) (p ++ q)
+
+abbrev pub at : List ℤ → ℕ → ℤ
+at s i = get_or s i (pos 0)
+
+abbrev pub Stable : List ℤ → Type 0
+Stable s = (i : ℕ) → i + 1 < length s → pos 0 <ℤ at s i → pos 0 ≤ℤ at s (i + 1)
+
+abbrev pub Drifting : List ℤ → List ℤ → List ℤ → Type 0
+Drifting src s rest = Stable s × Reduces Collision src (s ++ rest)
+
+pub push_rock : (src s rest : List ℤ) (x : ℤ) → Drifting src s (x ∷ rest)
+    → (0 < length s → pos 0 <ℤ at s (length s - 1) → pos 0 ≤ℤ x)
+    → Drifting src (s ++ [ x ]) rest
+push_rock src s rest x h safe = (stable, advance s x rest h.1)
+  where
+    stable : Stable (s ++ [ x ])
+    stable i bound right =
+      let cases : (i + 1 < length s) ⊎ (i + 1 ≡ length s) =
+            grind only (bound, length-append) in
+      let lt : i < length s = omega in
+      let old : pos 0 <ℤ at s i = grind only (right, get_or-append, lt) in
+      elim cases [
+        inl prev ↦ grind only (prev, get_or-append, h.0 i prev old)
+      | inr last ↦
+          let top : pos 0 <ℤ at s (length s - 1) = grind only (last, old) in
+          grind only (last, appended s x (pos 0), safe omega top)
+      ]
+
+pub stable_pop : (s : List ℤ) → Stable s → Stable (take (length s - 1) s)
+stable_pop s h i bound right =
+  let n = length s - 1 in
+  let lt : i + 1 < n = grind only (bound, length-take_of_le n s omega) in
+  let old : pos 0 <ℤ at s i = grind only (right, get_or-take n s i (pos 0) omega) in
+  grind only (get_or-take n s (i + 1) (pos 0) lt, h i omega old)
+
+pub facing : (src s rest : List ℤ) (x : ℤ) → Drifting src s (x ∷ rest) → 0 < length s
+    → Reduces Collision src (take (length s - 1) s ++ (at s (length s - 1) ∷ x ∷ rest))
+facing src s rest x h live =
+  let p = take (length s - 1) s in
+  let a = at s (length s - 1) in
+  grind only (h.1, top_split s (pos 0) live, append_assoc p [ a ] (x ∷ rest))
+
+pub right_survives : (src s q : List ℤ) (b : ℤ) → Drifting src s (b ∷ q) → 0 < length s
+    → pos 0 <ℤ at s (length s - 1) → b <ℤ pos 0 → at s (length s - 1) +ℤ b <ℤ pos 0
+    → Drifting src (take (length s - 1) s) (b ∷ q)
+right_survives src s q b h live right left small =
+  let p = take (length s - 1) s in
+  let a = at s (length s - 1) in
+  (stable_pop s h.0, step _ _ (facing src s q b h live) (loses_left p q a b right left small))
+
+pub both_vanish : (src s q : List ℤ) (b : ℤ) → Drifting src s (b ∷ q) → 0 < length s
+    → pos 0 <ℤ at s (length s - 1) → b <ℤ pos 0 → at s (length s - 1) +ℤ b ≡ pos 0
+    → Drifting src (take (length s - 1) s) q
+both_vanish src s q b h live right left equal =
+  let p = take (length s - 1) s in
+  let a = at s (length s - 1) in
+  (stable_pop s h.0, step _ _ (facing src s q b h live) (tie p q a b right left equal))
+
+pub left_survives : (src s q : List ℤ) (b : ℤ) → Drifting src s (b ∷ q) → 0 < length s
+    → pos 0 <ℤ at s (length s - 1) → b <ℤ pos 0 → pos 0 <ℤ at s (length s - 1) +ℤ b
+    → Drifting src s q
+left_survives src s q b h live right left large =
+  let p = take (length s - 1) s in
+  let a = at s (length s - 1) in
+  let after = step _ _ (facing src s q b h live) (loses_right p q a b right left large) in
+  (h.0, grind only (after, top_split s (pos 0) live, append_assoc p [ a ] q))

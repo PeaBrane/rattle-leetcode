@@ -1,0 +1,83 @@
+use crate::tree::Tree;
+
+pub const KEYS: [i32; 5] = [i32::MIN, -2, 0, 2, i32::MAX];
+pub const PROBES: [i32; 7] = [i32::MIN, -2, -1, 0, 1, 2, i32::MAX];
+pub const COUNTS: [usize; 6] = [1, 5, 25, 125, 625, 3125];
+
+#[total]
+fn insert(t: Tree, k: i32) -> Tree {
+    match t {
+        Tree::Empty => Tree::Node(k, Box::new(Tree::Empty), Box::new(Tree::Empty)),
+        Tree::Node(x, l, r) => {
+            if k < x {
+                Tree::Node(x, Box::new(insert(*l, k)), r)
+            } else if x < k {
+                Tree::Node(x, l, Box::new(insert(*r, k)))
+            } else {
+                Tree::Node(x, l, r)
+            }
+        }
+    }
+}
+
+// Every BST over these five keys can be built by inserting its preorder.
+#[total]
+pub fn sample(n: usize, mut code: usize) -> (Tree, [bool; 5]) {
+    let mut root = Tree::Empty;
+    let mut present = [false; 5];
+    for i in 0..n {
+        let slot = code % 5;
+        code /= 5;
+        root = insert(root, KEYS[slot]);
+        present[slot] = true;
+    }
+    (root, present)
+}
+
+// Scan without using the BST property.
+#[total]
+fn scan(t: &Tree, k: i32) -> &Tree {
+    match t {
+        Tree::Empty => t,
+        Tree::Node(x, l, r) => {
+            if *x == k {
+                return t;
+            }
+            let found = scan(l, k);
+            match found {
+                Tree::Empty => scan(r, k),
+                Tree::Node(_, _, _) => found,
+            }
+        }
+    }
+}
+
+#[total]
+pub fn same(a: &Tree, b: &Tree) -> bool {
+    match a {
+        Tree::Empty => match b {
+            Tree::Empty => true,
+            Tree::Node(_, _, _) => false,
+        },
+        Tree::Node(x, l, r) => match b {
+            Tree::Empty => false,
+            Tree::Node(y, u, v) => *x == *y && same(l, u) && same(r, v),
+        },
+    }
+}
+
+#[total]
+pub fn run() -> bool {
+    for n in 0..6 {
+        for code in 0..COUNTS[n] {
+            let (root, _) = sample(n, code);
+            for i in 0..7 {
+                let k = PROBES[i];
+                if !same(scan(&root, k), crate::bst::search_bst(&root, k)) {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}

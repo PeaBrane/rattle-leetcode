@@ -1,0 +1,20 @@
+from RattleGenerated.Prelude use List, [], ◌∷◌, ◌++◌, ℤ, ◌≡◌
+from std.List use reverse_aux
+
+-- Select one-based positions 1, 3, ... without inspecting values.
+abbrev pub odd : List ℤ → List ℤ
+odd [] = []
+odd (x ∷ []) = [ x ]
+odd (x ∷ y ∷ xs) = x ∷ odd xs
+
+abbrev pub even : List ℤ → List ℤ
+even [] = []
+even (x ∷ xs) = odd xs
+
+abbrev pub Grouped : List ℤ → List ℤ → Type 0
+Grouped xs ys = ys ≡ odd xs ++ even xs
+
+abbrev pub Buckets : List ℤ → List ℤ → List ℤ → List ℤ → Type 0
+Buckets xs odds evens rest =
+    (reverse_aux odds (odd rest) ≡ odd xs)
+  × (reverse_aux evens (even rest) ≡ even xs)

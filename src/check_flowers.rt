@@ -1,0 +1,57 @@
+// Overlay every subset of new flowers. Check conflicts on the combined bed.
+#[total]
+fn check(bed: &[bool], n: usize) -> bool
+    requires { length bed.now ≤ 6 }
+{
+    let mut possible = false;
+    let powers = [1usize, 2, 4, 8, 16, 32, 64];
+    for mask in 0..powers[bed.len()] {
+        let mut rest = mask;
+        let mut valid = true;
+        let mut count = 0;
+        let mut previous = false;
+        let mut planted = false;
+        for i in 0..bed.len() {
+            let put = rest % 2 == 1;
+            rest /= 2;
+            if put {
+                if bed[i] || previous {
+                    valid = false;
+                }
+                count += 1;
+            }
+            if planted && bed[i] {
+                valid = false;
+            }
+            previous = bed[i] || put;
+            planted = put;
+        }
+        if valid && count == n {
+            possible = true;
+        }
+    }
+    possible == crate::flowers::can_place_flowers(bed, n)
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 2, 4, 8, 16, 32, 64];
+    for len in 0..7 {
+        for code in 0..powers[len] {
+            let mut bed = [false; 6];
+            let mut rest = code;
+            for k in 0..len {
+                bed[k] = rest % 2 == 1;
+                rest /= 2;
+            }
+            for n in 0..len + 2 {
+                if !check(&bed[..len], n) {
+                    return false;
+                }
+            }
+        }
+    }
+    let empty = [false; 20000];
+    crate::flowers::can_place_flowers(&empty, 10000)
+        && !crate::flowers::can_place_flowers(&empty, 10001)
+}

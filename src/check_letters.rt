@@ -1,0 +1,73 @@
+// A word's index is a mixed-radix number. Read it right to left, using
+// a prefix-offset table instead of computing letter groups as in keypad.
+#[total]
+fn rank_matches(ds: &[u8], word: &[u8], rank: usize) -> bool {
+    if word.len() != ds.len() {
+        return false;
+    }
+    let offsets = [97usize, 100, 103, 106, 109, 112, 116, 119, 123];
+    let mut q = rank;
+    for j in 0..ds.len() {
+        let i = ds.len() - 1 - j;
+        let d = ds[i];
+        if d < 50 || d > 57 {
+            return false;
+        }
+        let key = (d - 50) as usize;
+        let lo = offsets[key];
+        let hi = offsets[key + 1];
+        if hi <= lo || word[i] as usize != lo + q % (hi - lo) {
+            return false;
+        }
+        q /= hi - lo;
+    }
+    q == 0
+}
+
+#[total]
+fn check(ds: &[u8]) -> bool {
+    let words = crate::letters::letter_combinations(ds);
+    if ds.len() == 0 {
+        return words.len() == 0;
+    }
+    let mut count = words.len();
+    for &d in ds {
+        if d < 50 || d > 57 {
+            return words.len() == 0;
+        }
+        let width = if d == 55 || d == 57 { 4usize } else { 3 };
+        if count % width != 0 {
+            return false;
+        }
+        count /= width;
+    }
+    if count != 1 {
+        return false;
+    }
+    for r in 0..words.len() {
+        if !rank_matches(ds, &words[r], r) {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    let counts = [1usize, 8, 64, 512, 4096];
+    for len in 0usize..5 {
+        for code in 0usize..counts[len] {
+            let mut ds = [0u8; 4];
+            let mut q = code;
+            for i in 0..len {
+                ds[i] = (50 + q % 8) as u8;
+                q /= 8;
+            }
+            if !check(&ds[..len]) {
+                return false;
+            }
+        }
+    }
+    check(&[48]) && check(&[55, 49, 57]) && check(&[57, 255])
+        && check(&[57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 48])
+}

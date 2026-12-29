@@ -1,0 +1,81 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Words ⦃this_target : ThisTarget⦄ where
+
+from native.List use get_elem?-eq-get_or
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use inl, inr
+from native.List use take-length, drop_of_length-le, length-reverse
+from std.List use append_assoc, append-nil
+from Rattle.core.specs.Lemmas.Unsafe.Elements use drop_next
+from Rattle.exercises.specs.Bytes use peel
+from Rattle.exercises.specs.Merge use right_empty
+from Rattle.exercises.specs.Words use grow, flush
+from Rattle.exercises.specs.ReverseVowels use picked_reverse
+
+pub merge-merge_alternately-loop-x-preserved {𝓁} : needs.merge-merge_alternately-loop-x-preserved-goal {𝓁}
+merge-merge_alternately-loop-x-preserved known =
+  elim known.if-j-len.branch [
+    inl way ↦ grind (append_assoc, drop_next known.args.ys.now known.loop-x.j way.element-ys.is)
+  | inr way ↦ grind (append_assoc, drop_of_length-le, right_empty known.borrow-next.new)
+  ]
+
+pub merge-merge_alternately-loop-j-preserved {𝓁} : needs.merge-merge_alternately-loop-j-preserved-goal {𝓁}
+merge-merge_alternately-loop-j-preserved known =
+  grind (append_assoc, drop_next known.args.ys.now known.loop-j.j known.element-ys.is)
+
+pub merge-merge_alternately-returns-clause-order {𝓁} : needs.merge-merge_alternately-returns-clause-order-goal {𝓁}
+merge-merge_alternately-returns-clause-order known =
+  grind (drop_of_length-le, append-nil)
+
+pub reverse_vowels-reverse_vowels-loop-x-init {𝓁} : needs.reverse_vowels-reverse_vowels-loop-x-init-goal {𝓁}
+reverse_vowels-reverse_vowels-loop-x-init known =
+  grind (take-length, length-reverse, picked_reverse known.args.xs.now)
+
+pub reverse_vowels-reverse_vowels-returns-clause-order {𝓁} : needs.reverse_vowels-reverse_vowels-returns-clause-order-goal {𝓁}
+reverse_vowels-reverse_vowels-returns-clause-order known =
+  grind (append-nil)
+
+pub reverse_vowels-reverse_vowels-loop-j-preserved {𝓁} : needs.reverse_vowels-reverse_vowels-loop-j-preserved-goal {𝓁}
+reverse_vowels-reverse_vowels-loop-j-preserved known =
+  let step = peel known.args.xs.now known.loop-j.j known.if-j-gt0.is known.loop-j.invariant.0 in
+  grind (step, get_elem?-eq-get_or)
+
+pub reverse_vowels-reverse_vowels-loop-x-preserved {𝓁} : needs.reverse_vowels-reverse_vowels-loop-x-preserved-goal {𝓁}
+reverse_vowels-reverse_vowels-loop-x-preserved known =
+  elim known.if-is_vowel.branch [
+    inl way ↦
+      let j = way.loop-j.j in
+      let enough = way.loop-j.invariant.1 in
+      let step = peel known.args.xs.now j
+            (grind only (enough, known.is_vowel.ensures, way.if-is_vowel.is)) way.loop-j.invariant.0 in
+      grind (step, get_elem?-eq-get_or, append_assoc)
+  | inr way ↦ grind (append_assoc)
+  ]
+
+pub words-append_word-loop-c-preserved {𝓁} : needs.words-append_word-loop-c-preserved-goal {𝓁}
+words-append_word-loop-c-preserved known =
+  grind (append_assoc)
+
+pub words-append_word-returns-clause-text {𝓁} : needs.words-append_word-returns-clause-text-goal {𝓁}
+words-append_word-returns-clause-text known =
+  grind (append-nil)
+
+pub words-reverse_words-loop-end-init {𝓁} : needs.words-reverse_words-loop-end-init-goal {𝓁}
+words-reverse_words-loop-end-init known =
+  grind (take-length)
+
+pub words-reverse_words-loop-i-preserved {𝓁} : needs.words-reverse_words-loop-i-preserved-goal {𝓁}
+words-reverse_words-loop-i-preserved known =
+  let i = known.loop-i.i in
+  let xs = known.args.xs.now in
+  let step = peel xs i (grind) (grind) in
+  let extend = grow xs i known.loop-end.end (grind) (grind) (grind) in
+  grind (step, extend, get_elem?-eq-get_or)
+
+pub words-reverse_words-loop-end-preserved {𝓁} : needs.words-reverse_words-loop-end-preserved-goal {𝓁}
+words-reverse_words-loop-end-preserved known =
+  let i = known.loop-i.i in
+  let xs = known.args.xs.now in
+  let step = peel xs i (grind) (grind) in
+  grind (step, flush, get_elem?-eq-get_or)

@@ -1,0 +1,103 @@
+use crate::suggestions::suggested_products;
+
+// Compare bytes directly, including proper prefixes and repeated product names.
+#[total]
+fn before(a: &[u8], b: &[u8]) -> bool {
+    for i in 0..a.len() {
+        if i == b.len() {
+            return false;
+        }
+        if a[i] != b[i] {
+            return a[i] < b[i];
+        }
+    }
+    a.len() < b.len()
+}
+
+#[total]
+fn covers(word: &[u8], p: &[u8]) -> bool {
+    word.len() >= p.len() && &word[..p.len()] == p
+}
+
+// Rank each match by counting smaller matches in the original, unsorted list.
+#[total]
+fn check(products: &[&[u8]], q: &[u8]) -> bool {
+    let mut copy = Vec::new();
+    for &w in products {
+        copy.push(w);
+    }
+    let answer = suggested_products(&mut copy, q);
+    if answer.len() != q.len() {
+        return false;
+    }
+    if copy.len() != products.len() {
+        return false;
+    }
+    for a in 0..products.len() {
+        let word = products[a];
+        let mut position = 0;
+        for b in 0..products.len() {
+            let other = products[b];
+            if before(other, word) || (other == word && b < a) {
+                position += 1;
+            }
+        }
+        if position >= copy.len() || copy[position] != word {
+            return false;
+        }
+    }
+    for i in 0..q.len() {
+        let p = &q[..i + 1];
+        let mut count = 0;
+        for j in 0..products.len() {
+            let word = products[j];
+            if covers(word, p) {
+                count += 1;
+                let mut rank = 0;
+                for k in 0..products.len() {
+                    let other = products[k];
+                    if covers(other, p) && (before(other, word) || (other == word && k < j)) {
+                        rank += 1;
+                    }
+                }
+                if rank < 3 && (rank >= answer[i].len() || answer[i][rank] != word) {
+                    return false;
+                }
+            }
+        }
+        let expected = if count < 3 { count } else { 3 };
+        if answer[i].len() != expected {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    let catalogue: [&[u8]; 8] = [
+        &[1, 0], &[1], &[0, 1], &[0, 0, 1], &[0, 0, 0], &[0, 0], &[0], &[],
+    ];
+    let queries: [&[u8]; 15] = [
+        &[], &[0], &[1], &[0, 0], &[0, 1], &[1, 0], &[1, 1],
+        &[0, 0, 0], &[0, 0, 1], &[0, 1, 0], &[0, 1, 1],
+        &[1, 0, 0], &[1, 0, 1], &[1, 1, 0], &[1, 1, 1],
+    ];
+    for mask in 0usize..256 {
+        let mut bits = mask;
+        let mut products = Vec::new();
+        for d in 0..catalogue.len() {
+            if bits % 2 == 1 {
+                products.push(catalogue[d]);
+            }
+            bits /= 2;
+        }
+        for n in 0..queries.len() {
+            if !check(&products, queries[n]) {
+                return false;
+            }
+        }
+    }
+    let repeated: [&[u8]; 5] = [&[255, 0], &[255, 255], &[255], &[0], &[255, 255]];
+    check(&repeated, &[255, 255, 0])
+}

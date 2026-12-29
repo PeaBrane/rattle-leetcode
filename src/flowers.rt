@@ -1,0 +1,38 @@
+//! #605. Two prefix optima suffice. At a clear site we can add one flower
+//! to the prefix that excludes its left neighbor.
+ghost { from Rattle.exercises.specs.Flowers use Free, Planting, Capacity };
+
+#[total]
+fn clear(bed: &[bool], i: usize) -> bool
+    requires { i < length bed.now }
+    ensures safe { result ≡ true → Free bed.now i }
+    ensures blocked { result ≡ false → Free bed.now i → ⊥ }
+{
+    !bed[i] && (i == 0 || !bed[i - 1]) && (i + 1 == bed.len() || !bed[i + 1])
+}
+
+#[total]
+pub fn capacity(bed: &[bool]) -> usize
+    ensures optimum { Capacity bed.now (length bed.now) result }
+{
+    let mut prev = 0;
+    let mut best = 0;
+    let mut i = 0;
+    while i < bed.len() {
+        let old = best;
+        if clear(bed, i) {
+            best = prev + 1;
+        }
+        prev = old;
+        i += 1;
+    }
+    best
+}
+
+#[total]
+pub fn can_place_flowers(bed: &[bool], n: usize) -> bool
+    ensures possible { result ≡ true → Planting bed.now (length bed.now) n }
+    ensures impossible { result ≡ false → Planting bed.now (length bed.now) n → ⊥ }
+{
+    capacity(bed) >= n
+}

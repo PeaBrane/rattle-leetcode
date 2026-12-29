@@ -1,0 +1,85 @@
+from RattleGenerated.Prelude use ThisTarget
+mod CountsLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, length, ◌+◌, ◌≤◌
+from Rattle.exercises.crate.given use
+    frequency-histogram-given, difference-outside-given, unique-unique_occurrences-given,
+    close-agree-given, close-counts-given,
+    check_difference-word-given, check_difference-copies-given, check_difference-valid-given,
+    check_difference-run-given, check_unique-brute-given, check_unique-run-given,
+    check_close-candidate-given, check_close-run-given
+from Rattle.exercises.specs.Close use Checking, Collect
+from Rattle.exercises.specs.Unique use Owners
+from Rattle.exercises.specs.Pairs use pending
+from Rattle.exercises.specs.Frequency use Counting
+from Rattle.exercises.specs.Difference use Keep
+
+abbrev pub frequency-histogram {𝓁} : frequency-histogram-given {𝓁, _}
+frequency-histogram = record {
+  loop-x = λ k. Counting k.xs.now k.x-iterator k.keys (pending k.table);
+}
+
+abbrev pub difference-outside {𝓁} : difference-outside-given {𝓁, _}
+difference-outside = record {
+  loop-x = λ k. Keep k.ks.now (pending k.other.now) k.x-iterator k.out;
+}
+
+abbrev pub unique-unique_occurrences {𝓁} : unique-unique_occurrences-given {𝓁, _}
+unique-unique_occurrences = record {
+  loop-x = λ k. Owners k.xs.now k.x-iterator k.seen;
+}
+
+abbrev pub close-agree {𝓁} : close-agree-given {𝓁, _}
+close-agree = record {
+  loop-x = λ k. Checking k.ks.now k.x-iterator (pending k.a.now) (pending k.b.now);
+}
+
+abbrev pub close-counts {𝓁} : close-counts-given {𝓁, _}
+close-counts = record {
+  loop-x = λ k. Collect k.ks.now (pending k.table.now) k.x-iterator k.out;
+}
+
+abbrev pub check_difference-word {𝓁} : check_difference-word-given {𝓁, _}
+check_difference-word = record {
+  loop-i = λ k. ⊤;
+}
+
+abbrev pub check_difference-copies {𝓁} : check_difference-copies-given {𝓁, _}
+check_difference-copies = record {
+  loop-v = λ k. k.n + length k.v-iterator ≤ length k.xs.now;
+}
+
+abbrev pub check_difference-valid {𝓁} : check_difference-valid-given {𝓁, _}
+check_difference-valid = record {
+  loop-v = λ k. ⊤;
+  loop-w = λ k. ⊤;
+}
+
+abbrev pub check_difference-run {𝓁} : check_difference-run-given {𝓁, _}
+check_difference-run = record {
+  loop-a = λ k. ⊤;
+  loop-b = λ k. ⊤;
+}
+
+abbrev pub check_unique-brute {𝓁} : check_unique-brute-given {𝓁, _}
+check_unique-brute = record {
+  loop-x = λ k. ⊤;
+  loop-y = λ k. ⊤;
+}
+
+abbrev pub check_unique-run {𝓁} : check_unique-run-given {𝓁, _}
+check_unique-run = record {
+  loop-a = λ k. ⊤;
+}
+
+abbrev pub check_close-candidate {𝓁} : check_close-candidate-given {𝓁, _}
+check_close-candidate = record {
+  loop-x = λ k. ⊤;
+  loop-j = λ k. ⊤;
+}
+
+abbrev pub check_close-run {𝓁} : check_close-run-given {𝓁, _}
+check_close-run = record {
+  loop-a = λ k. ⊤;
+  loop-b = λ k. ⊤;
+}

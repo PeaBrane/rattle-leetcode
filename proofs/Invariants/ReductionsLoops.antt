@@ -1,0 +1,48 @@
+from RattleGenerated.Prelude use ThisTarget
+mod ReductionsLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use
+    stars-remove_stars-given, asteroids-asteroid_collision-given,
+    check_stars-check-given, check_stars-run-given,
+    check_asteroids-check-given, check_asteroids-run-given
+from RattleGenerated.Prelude use ◌∷◌, length, ⊤, ◌≤◌
+from Rattle.exercises.specs.Stars use Editing
+from Rattle.exercises.specs.Asteroids use Drifting
+
+abbrev pub stars-remove_stars {𝓁} : stars-remove_stars-given {𝓁, _}
+stars-remove_stars = record {
+  loop-x = λ now. Editing now.xs.now now.stack now.x-iterator;
+}
+
+abbrev pub asteroids-asteroid_collision {𝓁} : asteroids-asteroid_collision-given {𝓁, _}
+asteroids-asteroid_collision = record {
+  loop-x = λ now. Drifting now.xs.now now.stack now.x-iterator;
+  impact = λ now. Drifting now.xs.now now.stack (now.x ∷ now.x-iterator);
+  impact-measure = λ now. length now.stack;
+}
+
+abbrev pub check_stars-check {𝓁} : check_stars-check-given {𝓁, _}
+check_stars-check = record {
+  loop-i = λ now. (now.pending ≤ now.i) × (now.j ≤ length now.out);
+}
+
+abbrev pub check_stars-run {𝓁} : check_stars-run-given {𝓁, _}
+check_stars-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. now.n ≤ 8;
+  loop-i = λ now. now.n ≤ 8;
+}
+
+abbrev pub check_asteroids-check {𝓁} : check_asteroids-check-given {𝓁, _}
+check_asteroids-check = record {
+  loop-pass = λ now. ⊤;
+  loop-i = λ now. ⊤;
+  loop-j = λ now. ⊤;
+}
+
+abbrev pub check_asteroids-run {𝓁} : check_asteroids-run-given {𝓁, _}
+check_asteroids-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. now.n ≤ 6;
+  loop-i = λ now. now.n ≤ 6;
+}

@@ -1,0 +1,12 @@
+//! #1318. Every mismatching column costs one, plus one if both bits must clear.
+ghost { from Rattle.exercises.specs.Flips use Cheapest, quote };
+
+#[total]
+pub fn min_flips(a: u32, b: u32, c: u32) -> u32
+    ensures optimum { Cheapest a b c result }
+{
+    prove! { Cheapest a b c (quote a b c 32) };
+    let mismatch = (a | b) ^ c;
+    let twice = (a & b) & mismatch;
+    mismatch.count_ones() + twice.count_ones()
+}

@@ -1,0 +1,8 @@
+from RattleGenerated.Prelude use List, length, ℕ, ℤ, ◌≡◌, ◌<◌
+from Rattle.exercises.specs.Fixed use BestSpan
+from Rattle.exercises.specs.Prefix use prefix
+
+-- All candidates have the same positive denominator, so compare their numerators.
+abbrev pub MaxAverage : List ℤ → ℕ → ℤ → ℕ → Type 0
+MaxAverage xs k num den =
+    (den ≡ k) × (0 < den) × BestSpan (prefix xs) k (length xs) num

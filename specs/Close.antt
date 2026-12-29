@@ -1,0 +1,139 @@
+from RattleGenerated.Prelude use
+    List, [], cond, inl, inr, pos, refl, ℕ, ℤ,
+    ◌+◌, ◌*◌, ◌<◌, ◌≤◌, ◌≡◌, ◌≢◌, ◌⊎◌, ◌∷◌
+from Rattle.core.specs.Traits.Cmp use int_cmp, is_eq
+from Rattle.exercises.specs.Pairs use freq, hit
+from Rattle.exercises.specs.Frequency use present, Keys, freq_perm, perm_freq
+from std.List use Permᴰ, map
+
+abbrev pub Same : List ℤ → List ℤ → Type 0
+Same xs ys = (v : ℤ) → freq xs v ≡ freq ys v
+
+abbrev pub Agree : List ℤ → (ℤ → ℕ) → (ℤ → ℕ) → Type 0
+Agree ks f g = (v : ℤ) → 0 < freq ks v → f v ≡ g v
+
+abbrev pub Checking : List ℤ → List ℤ → (ℤ → ℕ) → (ℤ → ℕ) → Type 0
+Checking ks rest f g =
+    ((v : ℤ) → freq rest v ≤ freq ks v)
+  × ((v : ℤ) → 0 < freq ks v → freq rest v ≡ 0 → f v ≡ g v)
+
+-- Each distinct letter contributes one copy of its frequency.
+abbrev pub spectrum : List ℤ → (ℤ → ℕ) → ℤ → ℕ
+spectrum [] f n = 0
+spectrum (x ∷ ks) f n = hit (pos (f x)) n + spectrum ks f n
+
+abbrev pub Collect : List ℤ → (ℤ → ℕ) → List ℤ → List ℤ → Type 0
+Collect ks f rest out = (n : ℤ) → freq out n + spectrum rest f n ≡ spectrum ks f n
+
+abbrev pub exchange : ℤ → ℤ → ℤ → ℤ
+exchange x y v = cond (is_eq (int_cmp v x)) y (cond (is_eq (int_cmp v y)) x v)
+
+-- A derivation can interleave arbitrary position permutations with exchanges
+-- of all occurrences of two distinct letters that exist in the current word.
+pub data Close : List ℤ → List ℤ → Type 0 where
+  done : (xs : List ℤ) → Close xs xs
+  reorder : (xs zs ys : List ℤ) → Permᴰ xs zs → Close zs ys → Close xs ys
+  rename : (xs ys : List ℤ) (x y : ℤ) → x ≢ y → 0 < freq xs x → 0 < freq xs y
+      → Close (map (exchange x y) xs) ys → Close xs ys
+
+rename_freq : (xs : List ℤ) (x y v : ℤ)
+    → freq (map (exchange x y) xs) v ≡ freq xs (exchange x y v)
+rename_freq [] x y v = refl
+rename_freq (a ∷ xs) x y v =
+  let step : hit (exchange x y a) v ≡ hit a (exchange x y v) = grind in
+  omega only (step, rename_freq xs x y v)
+
+pub same_spectrum : (ks : List ℤ) (f g : ℤ → ℕ) → ((v : ℤ) → f v ≡ g v)
+    → (n : ℤ) → spectrum ks f n ≡ spectrum ks g n
+same_spectrum [] f g eq n = refl
+same_spectrum (x ∷ ks) f g eq n =
+  grind only (eq x, same_spectrum ks f g eq n)
+
+-- An arbitrary partial key list may contain only one endpoint of a swap.
+-- Add back its opposite contribution on each side before using induction.
+balance : (ks xs : List ℤ) (x y n : ℤ)
+    → spectrum ks (freq xs) n + freq ks x * hit (pos (freq xs y)) n + freq ks y * hit (pos (freq xs x)) n
+    ≡ spectrum ks (freq (map (exchange x y) xs)) n
+      + freq ks x * hit (pos (freq xs x)) n + freq ks y * hit (pos (freq xs y)) n
+balance [] xs x y n = omega
+balance (v ∷ ks) xs x y n =
+  let a = hit (pos (freq xs x)) n in
+  let b = hit (pos (freq xs y)) n in
+  let c = hit (pos (freq (map (exchange x y) xs) v)) n in
+  let point : hit (pos (freq xs v)) n + hit v x * b + hit v y * a
+           ≡ c + hit v x * a + hit v y * b = grind only (rename_freq xs x y v) in
+  omega only (balance ks xs x y n, point)
+
+both : (ks xs : List ℤ) (x y : ℤ) → freq ks x ≡ 1 → freq ks y ≡ 1
+    → (n : ℤ) → spectrum ks (freq xs) n ≡ spectrum ks (freq (map (exchange x y) xs)) n
+both ks xs x y px py n = grind only (px, py, balance ks xs x y n)
+
+support : (xs : List ℤ) (x y : ℤ) → 0 < freq xs x → 0 < freq xs y
+    → (v : ℤ) → present (freq xs v) ≡ present (freq (map (exchange x y) xs) v)
+support xs x y px py v = grind (rename_freq xs x y v)
+
+pub preserved : (ks xs ys : List ℤ) → Keys ks (freq xs) → Close xs ys
+    → Keys ks (freq ys) × ((n : ℤ) → spectrum ks (freq xs) n ≡ spectrum ks (freq ys) n)
+preserved ks _ _ keys (done xs) = (keys, λ n. refl)
+preserved ks _ _ keys (reorder xs zs ys perm tail) =
+  let eq = perm_freq xs zs perm in
+  let rest = preserved ks zs ys (λ v. grind only (keys v, eq v)) tail in
+  (rest.0, λ n. grind only (same_spectrum ks _ _ eq n, rest.1 n))
+preserved ks _ _ keys (rename xs ys x y diff px py tail) =
+  let next : Keys ks (freq (map (exchange x y) xs)) =
+        λ v. grind only (keys v, support xs x y px py v) in
+  let rest = preserved ks _ ys next tail in
+  let step = both ks xs x y (grind only (keys x, px)) (grind only (keys y, py)) in
+  (rest.0, λ n. grind only (step n, rest.1 n))
+
+-- Locate the letter that can supply the desired count.
+source : (ks : List ℤ) (f : ℤ → ℕ) (m : ℕ) → 0 < spectrum ks f (pos m)
+    → (v : ℤ) × (0 < freq ks v) × (f v ≡ m)
+source [] f m exists = absurd omega
+source (x ∷ ks) f m exists =
+  let cases : (f x ≡ m) ⊎ (f x ≢ m) = omega in
+  elim cases [
+    inl here ↦ (x, grind, here)
+  | inr other ↦
+      let y = source ks f m (grind only (exists, other)) in
+      (y.0, omega y.1, y.2)
+  ]
+
+-- Fix the leading letter, remove it from consideration and recurse. The
+-- invariant outside ks prevents later renamings from undoing earlier ones.
+arrange : (ks xs ys : List ℤ)
+    → ((v : ℤ) → freq ks v ≤ 1)
+    → ((v : ℤ) → 0 < freq ks v → 0 < freq xs v)
+    → ((v : ℤ) → freq ks v ≡ 0 → freq xs v ≡ freq ys v)
+    → ((n : ℤ) → spectrum ks (freq xs) n ≡ spectrum ks (freq ys) n) → Close xs ys
+arrange [] xs ys once active fixed same =
+  reorder xs ys ys (freq_perm xs ys (λ v. fixed v refl)) (done ys)
+arrange (x ∷ ks) xs ys once active fixed same =
+  let full = x ∷ ks in
+  let px : 0 < freq full x = grind in
+  let found = source full (freq xs) (freq ys x) (grind only (same (pos (freq ys x)))) in
+  let y = found.0 in
+  let cases : (x ≡ y) ⊎ (x ≢ y) = grind in
+  elim cases [
+    inl equal ↦ arrange ks xs ys (λ v. omega only (once v))
+      (λ v p. active v (omega))
+      (λ v empty. grind only (equal, found.2, fixed v, empty))
+      (λ n. grind only (same n, equal, found.2))
+  | inr diff ↦
+      let a = active x px in
+      let b = active y found.1 in
+      let zs = map (exchange x y) xs in
+      let step = both full xs x y (omega only (px, once x)) (omega only (found.1, once y)) in
+      let placed : freq zs x ≡ freq ys x = grind only (found.2, rename_freq xs x y x) in
+      rename xs ys x y diff a b (arrange ks zs ys
+        (λ v. omega only (once v))
+        (λ v p. grind only (active v (omega), support xs x y a b v))
+        (λ v empty. grind only (placed, fixed v, found.1, empty, rename_freq xs x y v))
+        (λ n. grind only (same n, step n, placed)))
+  ]
+
+pub can_swap : (ks xs ys : List ℤ) → Keys ks (freq xs) → Keys ks (freq ys)
+    → ((n : ℤ) → spectrum ks (freq xs) n ≡ spectrum ks (freq ys) n) → Close xs ys
+can_swap ks xs ys left right same =
+  arrange ks xs ys (λ v. grind only (left v)) (λ v p. grind only (left v, p))
+    (λ v none. grind only (left v, right v, none)) same

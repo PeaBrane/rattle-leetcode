@@ -1,0 +1,59 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Division ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from RattleGenerated.Prelude use [], inl, inr, ◌<◌, ◌≡◌
+from Rattle.exercises.specs.Marks use cell
+from Rattle.exercises.specs.Division use
+    Route, unit, step, edge, Legal, certify, blocked, begin, advance
+
+pub division-calc_equation-returns-clause-hit {𝓁} : needs.division-calc_equation-returns-clause-hit-goal {𝓁}
+division-calc_equation-returns-clause-hit k r hit =
+    let path = k.visit.ensures.hit r hit in
+    (k.known.ensures.yes k.if-not-known.is, path, certify _ _ _ _ path)
+
+pub division-calc_equation-returns-clause-miss {𝓁} : needs.division-calc_equation-returns-clause-miss-goal {𝓁}
+division-calc_equation-returns-clause-miss k miss known r path =
+    let failed = k.visit.ensures.miss miss in
+    blocked _ _ _ _ _ _ (λ i valid. grind with_elements) failed.3 known.0 failed.1 path
+
+pub division-visit-returns-then-x-y-clause-hit {𝓁} : needs.division-visit-returns-then-x-y-clause-hit-goal {𝓁}
+division-visit-returns-then-x-y-clause-hit k r hit =
+    let same : Route k.args.g.now k.args.y k.args.y [] = unit in grind
+
+pub division-visit-loop-i-init {𝓁} : needs.division-visit-loop-i-init-goal {𝓁}
+division-visit-loop-i-init k = begin _ _ _ _ k.requires.0 k.requires.1 k.requires.2 omega
+
+pub division-visit-returns-in-Some-clause-hit {𝓁} : needs.division-visit-returns-in-Some-clause-hit-goal {𝓁}
+division-visit-returns-in-Some-clause-hit k r hit =
+    let g = k.args.g.now in
+    let x = k.args.x in
+    let i = k.loop-i.i in
+    let eq : k.turn-e.result ≡ edge g x i = grind with_elements in
+    let tail = k.visit.ensures.hit k.in-Some.field-0 k.in-Some.is in
+    let rest : Route g k.args.y (edge g x i).0 k.in-Some.field-0 = grind only (tail, eq) in
+    let next = step x i k.in-Some.field-0 k.requires.0 grind_qf
+          (grind_qf) rest in
+    grind only (next, eq, hit, k.push.ensures.value)
+
+pub division-visit-loop-i-preserved {𝓁} : needs.division-visit-loop-i-preserved-goal {𝓁}
+division-visit-loop-i-preserved k =
+    let g = k.args.g.now in
+    let x = k.args.x in
+    let old = k.args.seen.old in
+    let l = k.loop-i in
+    let eq : k.turn-e.result ≡ edge g x l.i = grind with_elements in
+    elim k.after-if-e-lt40.branch [
+      inl way ↦
+        let child = way.visit.ensures.miss way.in-None.is in
+        let next = advance g old l.seen way.borrow-visit.new x k.args.y l.i l.invariant
+            child.0 child.2 child.3 (λ _. grind only (eq, child.1)) in
+        grind_qf
+    | inr way ↦
+        let covered : Legal (edge g x l.i) → 0 < cell l.seen (edge g x l.i).0 =
+              λ legal. grind with_elements in
+        let next = advance g old l.seen l.seen x k.args.y l.i l.invariant l.invariant.0
+            (λ _ h. h) (λ i empty on. absurd omega) covered in
+        grind_qf
+    ]

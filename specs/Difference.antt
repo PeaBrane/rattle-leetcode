@@ -1,0 +1,11 @@
+from RattleGenerated.Prelude use List, cond, eqb, ℕ, ℤ, ◌+◌, ◌≡◌
+from Rattle.exercises.specs.Pairs use freq
+from Rattle.exercises.specs.Frequency use present
+
+-- The multiplicity equation rules out both duplicate answers and stray values.
+abbrev pub Difference : List ℤ → List ℤ → List ℤ → Type 0
+Difference xs ys out = (v : ℤ) → freq out v ≡ cond (eqb (freq ys v) 0) (present (freq xs v)) 0
+
+abbrev pub Keep : List ℤ → (ℤ → ℕ) → List ℤ → List ℤ → Type 0
+Keep ks f rest out = (v : ℤ) → freq out v + cond (eqb (f v) 0) (freq rest v) 0
+    ≡ cond (eqb (f v) 0) (freq ks v) 0

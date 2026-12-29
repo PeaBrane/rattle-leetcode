@@ -1,0 +1,36 @@
+//! #452. Shoot the earliest right endpoint still needed. Intervals are closed.
+ghost { from Rattle.exercises.specs.Intervals use Ordered, Reordered };
+ghost { from Rattle.exercises.specs.Arrows use Optimum, Need };
+
+#[total]
+pub fn find_min_arrow_shots(xs: &mut [(i32, i32)]) -> usize
+    ensures optimum { Optimum xs.old result }
+    ensures reordered { Reordered xs.old xs.new }
+{
+    xs.sort_unstable_by_key(|x: &(i32, i32)| x.1);
+    scan(xs)
+}
+
+#[total]
+fn needs_shot(last: i32, shots: usize, x: (i32, i32)) -> bool
+    ensures fire { result ≡ true → Need last shots x }
+    ensures skip { Need last shots x → result ≡ true }
+{
+    x.0 <= x.1 && (shots == 0 || last < x.0)
+}
+
+#[total]
+fn scan(xs: &[(i32, i32)]) -> usize
+    requires { Ordered xs.now }
+    ensures optimum { Optimum xs.now result }
+{
+    let mut last = 0;
+    let mut shots = 0;
+    for &x in xs {
+        if needs_shot(last, shots, x) {
+            last = x.1;
+            shots += 1;
+        }
+    }
+    shots
+}

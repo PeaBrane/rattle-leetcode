@@ -1,0 +1,25 @@
+use crate::check_middle::{build, matches};
+
+#[total]
+pub fn run() -> bool {
+    let counts = [1usize, 3, 9, 27, 81, 243, 729];
+    for n in 0..7 {
+        for code in 0..counts[n] {
+            let mut digits = code;
+            let mut xs = [0i32; 6];
+            let mut expected = [0i32; 6];
+            for j in 0..n {
+                xs[j] = (digits % 3) as i32 - 1;
+                digits /= 3;
+                let slot = if j % 2 == 0 { j / 2 } else { (n + 1) / 2 + j / 2 };
+                expected[slot] = xs[j];
+            }
+            let actual = crate::odd_even::odd_even_list(build(&xs[..n]));
+            if !matches(actual, &expected[..n]) {
+                return false;
+            }
+        }
+    }
+    let distinct = build(&[2, 1, 3, 5, 6, 4, 7]);
+    matches(crate::odd_even::odd_even_list(distinct), &[2, 3, 6, 7, 1, 5, 4])
+}

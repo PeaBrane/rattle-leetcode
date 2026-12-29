@@ -1,0 +1,17 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, ℕ, ⊤, ◌+◌, ◌<◌, ◌≤◌
+
+-- Chronological events in the half-open time interval [lo, hi).
+abbrev pub Ordered : ℕ → ℕ → List ℕ → Type 0
+Ordered lo hi [] = ⊤
+Ordered lo hi (x ∷ xs) = (lo ≤ x) × (x < hi) × Ordered (x + 1) hi xs
+
+pub widen : (lo hi a b : ℕ) (xs : List ℕ)
+    → lo ≤ a → b ≤ hi → Ordered a b xs → Ordered lo hi xs
+widen lo hi a b [] left right order = tt
+widen lo hi a b (x ∷ xs) left right order =
+  (omega order.0, omega order.1, widen (x + 1) hi (x + 1) b xs omega right order.2)
+
+pub stamp : (lo t : ℕ) (xs : List ℕ) → lo ≤ t → Ordered lo t xs → Ordered lo (t + 1) (xs ++ [ t ])
+stamp lo t [] bound order = (bound, omega, tt)
+stamp lo t (x ∷ xs) bound order = (order.0, omega order.1, stamp (x + 1) t xs (omega order.1) order.2)

@@ -1,0 +1,17 @@
+from RattleGenerated.Prelude use ℤ, ◌<ℤ◌, ◌≡◌, ◌≢◌, ◌⊎◌
+from Rattle.exercises.specs.Tree use Tree, empty, node
+from Rattle.exercises.specs.Bst use Has, Ordered
+
+abbrev pub Before : Tree → Tree → Type 0
+Before l r = (x y : ℤ) → Has l x → Has r y → x <ℤ y
+
+abbrev pub Joined : Tree → Tree → Tree → Type 0
+Joined l r out = Ordered out
+  × ((y : ℤ) → Has out y → Has l y ⊎ Has r y)
+  × ((y : ℤ) → Has l y ⊎ Has r y → Has out y)
+
+abbrev pub Removed : Tree → ℤ → Tree → Type 0
+Removed t k out = Ordered out
+  × ((y : ℤ) → Has out y → Has t y × (y ≢ k))
+  × ((y : ℤ) → Has t y → y ≢ k → Has out y)
+  × ((Has t k → ⊥) → out ≡ t)

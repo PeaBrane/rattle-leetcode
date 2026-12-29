@@ -1,0 +1,116 @@
+// On three variables every connection has a simple path of length at
+// most two. Compare products to the potentials used to generate the graph.
+#[total]
+fn agrees(answer: Option<Vec<(u64, u64)>>, connected: bool, a: u64, b: u64) -> bool {
+    match answer {
+        None => !connected,
+        Some(v) => {
+            if !connected || a > 7 || b > 7 || v.len() > 2 {
+                return false;
+            }
+            if v.len() == 0 {
+                return a == b;
+            }
+            let p = v[0];
+            if p.0 == 0 || p.1 == 0 || p.0 > 7 || p.1 > 7 {
+                return false;
+            }
+            if v.len() == 1 {
+                return a * p.1 == b * p.0;
+            }
+            let q = v[1];
+            if q.0 == 0 || q.1 == 0 || q.0 > 7 || q.1 > 7 {
+                return false;
+            }
+            a * p.1 * q.1 == b * p.0 * q.0
+        }
+    }
+}
+
+#[total]
+fn small(values: [u64; 4]) -> bool {
+    for mask in 0usize..512 {
+        let mut bits = mask;
+        let mut g = Vec::new();
+        let mut link = [false; 16];
+        for u in 0usize..3 {
+            for v in 0usize..3 {
+                if bits % 2 == 1 {
+                    g.push((u, v, values[u], values[v]));
+                    link[4 * u + v] = true;
+                    link[4 * v + u] = true;
+                    link[4 * u + u] = true;
+                    link[4 * v + v] = true;
+                }
+                bits /= 2;
+            }
+        }
+        for x in 0usize..4 {
+            for y in 0usize..4 {
+                let mut connected = link[4 * x + y];
+                for z in 0usize..3 {
+                    if link[4 * x + z] && link[4 * z + y] {
+                        connected = true;
+                    }
+                }
+                let result = crate::division::calc_equation(&g, x, y);
+                if !agrees(result, connected, values[x], values[y]) {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    if !small([2, 3, 5, 7]) || !small([1, 1, 2, 2]) {
+        return false;
+    }
+
+    // The first branch loops back to the source. A later branch
+    // leads to the target through a reversed equation.
+    let branches = [(0usize, 1usize, 2u64, 1u64), (1, 2, 1, 3), (2, 0, 3, 2),
+                    (0, 3, 2, 5), (4, 3, 7, 5), (8, 9, 1, 2)];
+    let Some(path) = crate::division::calc_equation(&branches, 0, 4) else {
+        return false;
+    };
+    if path.len() != 2 || path[0].0 != 5 || path[0].1 != 7 || path[1].0 != 2 || path[1].1 != 5 {
+        return false;
+    }
+    if !agrees(crate::division::calc_equation(&branches, 3, 9), false, 5, 2) {
+        return false;
+    }
+
+    // Invalid ratios and endpoints cannot introduce a variable, even
+    // when the query has identical endpoints.
+    let bad = [(0usize, 2usize, 0u64, 1u64), (0, 1, 1, 0), (0, 40, 1, 1)];
+    if !agrees(crate::division::calc_equation(&bad, 0, 0), false, 1, 1) {
+        return false;
+    }
+    if !agrees(crate::division::calc_equation(&bad, 40, 40), false, 1, 1) {
+        return false;
+    }
+
+    // The reciprocal product is representable even though its expanded
+    // denominator is much larger than u128.
+    let mut chain = Vec::new();
+    for i in 19usize..39 {
+        chain.push((i, i + 1, u64::MAX, 1u64));
+    }
+    match crate::division::calc_equation(&chain, 39, 19) {
+        None => false,
+        Some(v) => {
+            if v.len() != 20 {
+                return false;
+            }
+            for k in 0..v.len() {
+                if v[k].0 != 1 || v[k].1 != u64::MAX {
+                    return false;
+                }
+            }
+            true
+        }
+    }
+}

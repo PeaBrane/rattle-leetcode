@@ -1,0 +1,78 @@
+from Prim.Native.Nat use suc
+from std.List use reverse, reverse-reverse
+from RattleGenerated.Prelude use
+    List, ◌∷◌, length, inl, inr, pos, ℕ, ℤ, ◌+◌, ◌-◌, ◌+ℤ◌, ◌-ℤ◌, ◌/◌, ◌%◌, ◌<◌,
+    ◌≤◌, ◌≤ℤ◌, ◌<ℤ◌, ◌≡◌, ◌⊎◌
+from native.List use get_or, get_or-reverse, get_or-take, get_or-drop, take, length-take
+from Rattle.exercises.specs.Common use Witness
+from Rattle.exercises.specs.Middle use Half, cut
+from RattleIntegers.Proofs.Integer use integers
+
+abbrev pub score : List ℤ → ℕ → ℤ
+score xs i = get_or xs i (pos 0) +ℤ get_or xs (length xs - 1 - i) (pos 0)
+
+abbrev AtPair : List ℤ → ℕ → ℤ → ℕ → Type 0
+AtPair xs k b i = (k ≤ i) × (i < length xs / 2) × (score xs i ≡ b)
+
+abbrev Bound : List ℤ → ℕ → ℤ → Type 0
+Bound xs k b = (i : ℕ) → k ≤ i → i < length xs / 2 → score xs i ≤ℤ b
+
+-- The score is signed. Keep the index witness even for all-negative inputs.
+abbrev pub Strongest : List ℤ → ℤ → Type 0
+Strongest xs b = Witness (AtPair xs 0 b) × Bound xs 0 b
+
+abbrev pub Larger : ℤ → ℤ → ℤ → Type 0
+Larger a b c = (a ≤ℤ c) × (b ≤ℤ c) × ((c ≡ a) ⊎ ((c ≡ b) × (a <ℤ b)))
+
+-- The unvisited pairs have left indices 0 through k - 1.
+abbrev pub Champions : List ℤ → ℕ → ℤ → Type 0
+Champions xs k b =
+    (k ≤ length xs / 2) × Bound xs k b
+  × (((k ≡ length xs / 2) × (b ≡ pos 0 -ℤ pos 9223372036854775808)) ⊎ Witness (AtPair xs k b))
+
+abbrev pub Facing : List ℤ → List ℤ → List ℤ → Type 0
+Facing xs left right =
+    (length left ≡ length right)
+  × ((j : ℕ) → j < length left →
+     get_or left j (pos 0) +ℤ get_or right j (pos 0) ≡ score xs (length left - 1 - j))
+
+pub align : (xs left right : List ℤ) → length xs % 2 ≡ 0 → Half xs left right
+    → Facing xs left right
+align xs left right even halves = (omega (halves.0, halves.1), λ j lt.
+  let k = length xs / 2 in
+  let parts = cut xs left right halves in
+  let size : length (take k xs) ≡ k = grind only (length-take) in
+  let undo : reverse (take k xs) ≡ left = grind only (parts.0, reverse-reverse left) in
+  let front = get_or-reverse (take k xs) j (pos 0) (omega (halves.0, size)) in
+  let back = get_or-drop k xs j (pos 0) in
+  let keep = get_or-take k xs (k - 1 - j) (pos 0) (omega halves.0) in
+  let mirror : length xs - 1 - (length left - 1 - j) ≡ k + j = omega halves.0 in
+  grind only (front, back, keep, undo, parts.1, mirror, size, halves.0))
+
+pub step : (xs : List ℤ) (x y : ℤ) (left right : List ℤ) →
+    Facing xs (x ∷ left) (y ∷ right) →
+    (x +ℤ y ≡ score xs (length left)) × Facing xs left right
+step xs x y left right h =
+  (grind only (h.1 0 omega), (omega h.0, λ j lt. grind only (h.1 (suc j) omega)))
+
+pub advance : (xs : List ℤ) (k : ℕ) (b c : ℤ) →
+    Champions xs (k + 1) b → Larger (score xs k) b c →
+    pos 0 -ℤ pos 9223372036854775808 ≤ℤ score xs k → Champions xs k c
+advance xs k b c h update floor = (omega h.0, bound, inr choice)
+  where
+    bound : Bound xs k c
+    bound i lo hi =
+      let cases : (i ≡ k) ⊎ (k + 1 ≤ i) = omega in
+      elim cases [
+        inl same ↦ grind only (same, update.0)
+      | inr old ↦ grind only (integers, update.1, h.1 i old hi)
+      ]
+    choice : Witness (AtPair xs k c)
+    choice =
+      elim update.2 [
+        inl new ↦ (k, (omega, omega h.0, grind only new))
+      | inr old ↦ elim h.2 [
+          inl empty ↦ absurd (grind only (integers, floor, old.1, empty.1))
+        | inr hit ↦ (hit.0, (omega hit.1.0, hit.1.1, grind only (hit.1.2, old.0)))
+        ]
+      ]

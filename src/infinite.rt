@@ -1,0 +1,71 @@
+//! #2336. A removed flag for each visited number, with the rest implicitly present.
+ghost { from Rattle.exercises.specs.Common use First };
+ghost { from Rattle.exercises.specs.Infinite use Present, Skipped, Popped, Restored };
+
+#[derive(Drop)]
+#[total]
+pub struct SmallestInfiniteSet {
+    removed: Vec<u8>,
+    // Every positive number through cursor is absent, even after duplicate adds.
+    cursor: usize,
+}
+
+#[total]
+fn locate(removed: &[u8], start: usize) -> usize
+    requires { Skipped removed.now start }
+    ensures first { First (Present removed.now) (result + 1) }
+    ensures index { result ≤ length removed.now }
+{
+    let mut i = start;
+    while i < removed.len() {
+        if removed[i] == 0 {
+            break;
+        }
+        i += 1;
+    }
+    i
+}
+
+impl SmallestInfiniteSet {
+    #[total]
+    pub fn new() -> Self
+        ensures initial { (x : ℕ) → 0 < x → Present result.removed x }
+        ensures ready { Skipped result.removed result.cursor }
+        ensures size { length result.removed ≡ 0 }
+    {
+        Self { removed: Vec::new(), cursor: 0 }
+    }
+
+    #[total]
+    pub fn pop_smallest(&mut self) -> usize
+        requires { Skipped self.old.removed self.old.cursor }
+        ensures pop { Popped self.old.removed self.new.removed result }
+        ensures ready { Skipped self.new.removed self.new.cursor }
+        ensures size { length self.new.removed ≤ length self.old.removed + 1 }
+    {
+        let i = locate(&self.removed, self.cursor);
+        if i == self.removed.len() {
+            self.removed.push(1);
+        } else {
+            self.removed[i] = 1;
+        }
+        self.cursor = i + 1;
+        self.cursor
+    }
+
+    #[total]
+    pub fn add_back(&mut self, x: usize)
+        requires { Skipped self.old.removed self.old.cursor }
+        requires { 0 < x }
+        ensures add { Restored self.old.removed self.new.removed x }
+        ensures ready { Skipped self.new.removed self.new.cursor }
+        ensures size { length self.new.removed ≡ length self.old.removed }
+    {
+        if x <= self.removed.len() {
+            self.removed[x - 1] = 0;
+            if x <= self.cursor {
+                self.cursor = x - 1;
+            }
+        }
+    }
+}

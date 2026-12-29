@@ -1,0 +1,62 @@
+// Enumerate all subsets of right endpoints, without sorting. Any useful
+// shot can move right to the least right endpoint among intervals it hits.
+#[total]
+fn check(xs: &mut [(i32, i32)]) -> bool
+    requires { length xs.old ≤ 5 }
+{
+    let mut best = xs.len();
+    for mask in 0usize..32 {
+        let mut covers = true;
+        let mut count = 0;
+        let mut chosen = mask;
+        for i in 0..xs.len() {
+            if chosen % 2 == 1 {
+                count += 1;
+            }
+            chosen /= 2;
+            let x = xs[i];
+            let mut hit = x.0 > x.1;
+            let mut bits = mask;
+            for j in 0..xs.len() {
+                let point = xs[j].1;
+                if bits % 2 == 1 && x.0 <= point && point <= x.1 {
+                    hit = true;
+                }
+                bits /= 2;
+            }
+            if !hit {
+                covers = false;
+            }
+        }
+        if covers && count < best {
+            best = count;
+        }
+    }
+    let mut original = [(0i32, 0i32); 5];
+    for a in 0..xs.len() {
+        original[a] = xs[a];
+    }
+    crate::arrows::find_min_arrow_shots(xs) == best
+        && crate::check_intervals::reordered(&original, xs)
+}
+
+#[total]
+pub fn run() -> bool {
+    let choices = [(-1i32, -1i32), (-1, 0), (-1, 1), (0, 0), (0, 1), (1, 1)];
+    let powers = [1usize, 6, 36, 216, 1296, 7776];
+    for n in 0..6 {
+        for code in 0..powers[n] {
+            let mut xs = [(0i32, 0i32); 5];
+            let mut digits = code;
+            for i in 0..n {
+                xs[i] = choices[digits % 6];
+                digits /= 6;
+            }
+            if !check(&mut xs[..n]) {
+                return false;
+            }
+        }
+    }
+    let mut edges = [(i32::MIN, i32::MIN), (1, -1), (i32::MAX, i32::MAX), (i32::MIN, i32::MAX)];
+    check(&mut edges)
+}

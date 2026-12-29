@@ -1,0 +1,68 @@
+use crate::compress::compress;
+
+// Every run in this family fits in one digit. Derive its length by counting
+// consecutive copies backwards at a run boundary.
+#[total]
+fn small(xs: &mut [u8]) -> bool
+    requires { length xs.old ≤ 8 }
+{
+    let mut wanted = Vec::new();
+    for i in 0..xs.len() {
+        if i + 1 == xs.len() || xs[i] != xs[i + 1] {
+            let mut n = 1u8;
+            for j in 0..i {
+                if xs[i - 1 - j] != xs[i] {
+                    break;
+                }
+                n += 1;
+            }
+            wanted.push(xs[i]);
+            if n > 1 {
+                wanted.push(b'0' + n);
+            }
+        }
+    }
+    let m = compress(xs);
+    if m != wanted.len() {
+        return false;
+    }
+    for k in 0..m {
+        if xs[k] != wanted[k] {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    let counts = [1usize, 3, 9, 27, 81, 243, 729, 2187, 6561];
+    let alphabet = [b'0', b'A', 255];
+    for n in 0..9 {
+        for code in 0..counts[n] {
+            let mut xs = [0u8; 8];
+            let mut value = code;
+            for i in 0..n {
+                xs[i] = alphabet[value % 3];
+                value /= 3;
+            }
+            if !small(&mut xs[..n]) {
+                return false;
+            }
+        }
+    }
+    let mut tens = [b'0'; 10];
+    if compress(&mut tens) != 3 || tens[0] != b'0' || tens[1] != b'1' || tens[2] != b'0' {
+        return false;
+    }
+    let mut big = [b'a'; 2000];
+    let n = compress(&mut big);
+    if n != 5 || big[0] != b'a' || big[1] != b'2' || big[2] != b'0' || big[3] != b'0' || big[4] != b'0' {
+        return false;
+    }
+    let mut middle = [b'b'; 14];
+    middle[0] = b'a';
+    middle[13] = b'c';
+    let m = compress(&mut middle);
+    m == 5 && middle[0] == b'a' && middle[1] == b'b' && middle[2] == b'1' && middle[3] == b'2' && middle[4] == b'c'
+}

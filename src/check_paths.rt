@@ -1,0 +1,17 @@
+// A Pascal row checks every rectangle, including answers beyond the cap.
+#[total]
+pub fn run() -> bool {
+    let mut row = [1u32; 100];
+    for i in 0..100 {
+        for j in 0..100 {
+            if i > 0 && j > 0 {
+                let sum = row[j] as u64 + row[j - 1] as u64;
+                row[j] = if sum > 2000000000 { 2000000001 } else { sum as u32 };
+            }
+            if crate::paths::unique_paths(i + 1, j + 1) != row[j] as u64 {
+                return false;
+            }
+        }
+    }
+    true
+}

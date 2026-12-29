@@ -1,0 +1,70 @@
+use crate::trie::{insert, new, search, starts_with};
+
+// Read bits up to a leading sentinel. Codes 1..15 cover lengths 0 through 3.
+#[total]
+fn decode(code: usize) -> Vec<u8> {
+    let mut word = Vec::new();
+    let mut n = code;
+    for i in 0..3 {
+        if n == 1 {
+            break;
+        }
+        word.push((n % 2) as u8);
+        n /= 2;
+    }
+    word
+}
+
+#[total]
+fn covers(word: &[u8], q: &[u8]) -> bool {
+    if word.len() < q.len() {
+        return false;
+    }
+    for i in 0..q.len() {
+        if word[i] != q[i] {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    let mut t = new();
+    for q in 1usize..16 {
+        let query = decode(q);
+        if search(&t, &query) || starts_with(&t, &query) {
+            return false;
+        }
+    }
+
+    for a in 1usize..16 {
+        let x = decode(a);
+        for b in 1usize..16 {
+            let y = decode(b);
+            for c in 1usize..16 {
+                let z = decode(c);
+                let mut trial = new();
+                insert(&mut trial, &x);
+                insert(&mut trial, &y);
+                insert(&mut trial, &z);
+                for d in 1usize..16 {
+                    let query = decode(d);
+                    let hit = a == d || b == d || c == d;
+                    let prefix = covers(&x, &query) || covers(&y, &query) || covers(&z, &query);
+                    if search(&trial, &query) != hit || starts_with(&trial, &query) != prefix {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+
+    insert(&mut t, &[255, 0, 1]);
+    if search(&t, &[255, 0]) || !starts_with(&t, &[255, 0]) {
+        return false;
+    }
+    insert(&mut t, &[255, 0]);
+    search(&t, &[255, 0]) && starts_with(&t, &[255, 0])
+        && search(&t, &[255, 0, 1]) && starts_with(&t, &[255, 0, 1])
+}

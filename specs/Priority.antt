@@ -1,0 +1,46 @@
+from RattleGenerated.Prelude use length, List, [], ◌∷◌, inl, inr, refl, ℕ, ◌≡◌, ◌⊎◌, ◌<◌, ◌≤◌
+from std.Logic use ∥∥₁_elim
+from native.List use Perm-length-eq
+from std.List use Mem, Memᴰ, Mem-prop, Perm, Permᴰ, mem-cons_self
+use std.List.Memᴰ
+use std.List.Permᴰ
+use std.List.Perm
+from Rattle.core.specs.Traits.Cmp use IsAtMost, nat_cmp
+
+-- Heap contracts hide the permutation derivation. With decidable keys we
+-- can find a matching occurrence and cancel it before continuing.
+extract : (x : ℕ) (xs : List ℕ) → Mem x xs → (ys : List ℕ) × Permᴰ xs (x ∷ ys)
+extract x [] found = absurd (∥∥₁_elim found (hlevel) Memᴰ.not-nil)
+extract x (y ∷ ys) found =
+  let cases : (x ≡ y) ⊎ ((x < y) ⊎ (y < x)) = omega in
+  elim cases [
+    inl eq ↦ (ys, Permᴰ.cons (grind only eq) (Permᴰ.refl ys))
+  | inr ne ↦
+      let later : Mem x ys = ∥∥₁_elim found Mem-prop λ m.
+        elim (Memᴰ.cases_cons m) [ inl eq ↦ absurd omega | inr later ↦ ∣ later ∣₁ ] in
+      let next = extract x ys later in
+      (y ∷ next.0, Permᴰ.trans (Permᴰ.cons refl next.1) (Permᴰ.swap refl refl))
+  ]
+
+pub recover : (xs ys : List ℕ) → Perm xs ys → Permᴰ xs ys
+recover [] ys moves = rw (← Perm.nil-eq moves) Permᴰ.nil
+recover (x ∷ xs) ys moves =
+  let found = extract x ys (Perm.subset moves x mem-cons_self) in
+  let rest = Perm.cons_inv (Perm.trans moves ∣ found.1 ∣₁) in
+  Permᴰ.trans (Permᴰ.cons refl (recover xs found.0 rest)) (Permᴰ.symm found.1)
+
+pub at_most : (x y : ℕ) → IsAtMost nat_cmp x y → x ≤ y
+at_most x y bound = grind
+
+pub perm_length : {A : Type 0} {xs ys : List A} → Permᴰ xs ys → length xs ≡ length ys
+perm_length moves = Perm-length-eq ∣ moves ∣₁
+
+-- Pop removes one occurrence and all remaining priorities are no larger.
+abbrev pub Out : List ℕ → List ℕ → ℕ → Type 0
+Out h g key = Permᴰ (key ∷ g) h × ((y : ℕ) → Memᴰ y g → y ≤ key)
+
+pub removed : (h g : List ℕ) (key : ℕ) → Perm (key ∷ g) h
+    → ((y : ℕ) → Mem y h → IsAtMost nat_cmp y key) → Out h g key
+removed h g key contents greatest =
+  let moves = recover (key ∷ g) h contents in
+  (moves, λ y m. at_most y key (greatest y (Permᴰ.mem moves ∣ Memᴰ.tail m ∣₁)))

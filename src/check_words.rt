@@ -1,0 +1,60 @@
+// Build the reference answer left to right by prepending each completed word.
+#[total]
+fn prepend(mut word: Vec<u8>, rest: Vec<u8>) -> Vec<u8> {
+    if word.len() == 0 {
+        return rest;
+    }
+    if rest.len() != 0 {
+        word.push(32);
+    }
+    for &b in &rest {
+        word.push(b);
+    }
+    word
+}
+
+#[total]
+fn check(xs: &[u8]) -> bool {
+    let mut rest = Vec::new();
+    let mut word = Vec::new();
+    for &x in xs {
+        if x == 32 {
+            rest = prepend(word, rest);
+            word = Vec::new();
+        } else {
+            word.push(x);
+        }
+    }
+    let want = prepend(word, rest);
+    let out = crate::words::reverse_words(xs);
+    if want.len() != out.len() {
+        return false;
+    }
+    for i in 0..want.len() {
+        if want[i] != out[i] {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    let alphabet = [32u8, 97, 98];
+    let counts = [1usize, 3, 9, 27, 81, 243, 729];
+    for n in 0..7 {
+        for code in 0..counts[n] {
+            let mut xs = [0u8; 6];
+            let mut digits = code;
+            for i in 0..n {
+                xs[i] = alphabet[digits % 3];
+                digits /= 3;
+            }
+            if !check(&xs[..n]) {
+                return false;
+            }
+        }
+    }
+    check(&[32, 32, 116, 104, 101, 32, 32, 115, 107, 121, 32, 105, 115, 32, 98, 108, 117, 101, 32])
+        && check(&[0, 9, 32, 32, 255, 32, 9, 10])
+}

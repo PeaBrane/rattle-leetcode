@@ -1,0 +1,66 @@
+#[total]
+fn member(c: u8) -> bool {
+    let vowels = [65u8, 97, 69, 101, 73, 105, 79, 111, 85, 117];
+    for &v in &vowels {
+        if c == v {
+            return true;
+        }
+    }
+    false
+}
+
+// Collect the selected subsequence, then consume it as a stack.
+#[total]
+fn check(xs: &[u8]) -> bool {
+    let out = crate::reverse_vowels::reverse_vowels(xs);
+    if out.len() != xs.len() {
+        return false;
+    }
+    let mut vowels = Vec::new();
+    for &x in xs {
+        if member(x) {
+            vowels.push(x);
+        }
+    }
+    let mut j = vowels.len();
+    for i in 0..xs.len() {
+        let mut want = xs[i];
+        if member(want) {
+            if j == 0 {
+                return false;
+            }
+            j -= 1;
+            want = vowels[j];
+        }
+        if out[i] != want {
+            return false;
+        }
+    }
+    j == 0
+}
+
+#[total]
+pub fn run() -> bool {
+    let alphabet = [97u8, 88, 69];
+    let counts = [1usize, 3, 9, 27, 81, 243, 729];
+    for n in 0..7 {
+        for code in 0..counts[n] {
+            let mut xs = [0u8; 6];
+            let mut digits = code;
+            for i in 0..n {
+                xs[i] = alphabet[digits % 3];
+                digits /= 3;
+            }
+            if !check(&xs[..n]) {
+                return false;
+            }
+        }
+    }
+    // Cover every byte, paired with two distinct vowels to expose misclassification.
+    for b in 0usize..256 {
+        if !check(&[b as u8, 97, 69]) {
+            return false;
+        }
+    }
+    check(&[65, 97, 69, 101, 73, 105, 79, 111, 85, 117])
+}

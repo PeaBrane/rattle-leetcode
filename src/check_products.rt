@@ -1,0 +1,60 @@
+use crate::products::product_except_self;
+
+// Recompute each answer directly by skipping one index.
+#[total]
+fn check(xs: &[i32]) -> bool {
+    let Some(got) = product_except_self(xs) else {
+        return false;
+    };
+    if got.len() != xs.len() {
+        return false;
+    }
+    for omitted in 0..xs.len() {
+        let mut reference = 1i64;
+        for i in 0..xs.len() {
+            if i != omitted {
+                let Some(next) = reference.checked_mul(xs[i] as i64) else {
+                    return false;
+                };
+                reference = next;
+            }
+        }
+        if got[omitted] as i64 != reference {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+fn rejects_overflow(xs: &[i32]) -> bool {
+    match product_except_self(xs) {
+        None => true,
+        Some(_) => false,
+    }
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 5, 25, 125, 625, 3125];
+    for n in 2..6 {
+        for code in 0..powers[n] {
+            let mut digits = code;
+            let mut xs = [0i32; 5];
+            for k in 0..n {
+                xs[k] = (digits % 5) as i32 - 2;
+                digits /= 5;
+            }
+            if !check(&xs[..n]) {
+                return false;
+            }
+        }
+    }
+    check(&[1, 2, 3, 4]) && check(&[-2147483648, 1, 1])
+        && check(&[2147483647, 0, -1]) && check(&[30, -30, 30, -30, 30, 30])
+        && check(&[-1, 1, 0, -3, 3])
+        // Isolate overflow in a prefix, a suffix, and just the answer at the zero.
+        && rejects_overflow(&[2147483647, 2, 0, 0])
+        && rejects_overflow(&[0, 0, 2, 2147483647])
+        && rejects_overflow(&[2147483647, 0, 2])
+}

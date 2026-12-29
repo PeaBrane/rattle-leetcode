@@ -1,0 +1,22 @@
+from RattleGenerated.Prelude use
+    List, Bool, eqb, length, ℕ, ◌||◌, ◌-◌, ◌≤◌, ◌<◌, ◌≡◌, ◌∷◌
+from native.List use get_or, take, get_elem?-eq-get_or
+from std.List use reverse, reverse-append
+from Rattle.core.specs.Lemmas.Unsafe.Elements use take_next
+
+abbrev pub lower_vowel : ℕ → Bool
+lower_vowel x = eqb x 97 || eqb x 101 || eqb x 105 || eqb x 111 || eqb x 117
+
+abbrev pub vowel : ℕ → Bool
+vowel x = lower_vowel x || eqb x 65 || eqb x 69 || eqb x 73 || eqb x 79 || eqb x 85
+
+abbrev pub backwards : List ℕ → ℕ → List ℕ
+backwards xs i = reverse (take i xs)
+
+-- Expose the next byte of a right-to-left scan at the head of a list.
+pub peel : (xs : List ℕ) (i : ℕ) → 0 < i → i ≤ length xs
+    → backwards xs i ≡ get_or xs (i - 1) 0 ∷ backwards xs (i - 1)
+peel xs i pos bound =
+  let at = get_elem?-eq-get_or xs 0 {n = i - 1} omega in
+  let step = take_next xs (i - 1) at in
+  grind only (pos, step, reverse-append)

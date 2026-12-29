@@ -1,0 +1,35 @@
+//! #238. Save exclusive prefixes, then multiply by a running exclusive suffix.
+//! On unrestricted input a failed 32-bit product is reported explicitly.
+ghost { from Rattle.exercises.specs.Products use Bounds, Exact };
+
+#[total]
+pub fn product_except_self(xs: &[i32]) -> Option<Vec<i32>>
+    ensures exact { (out : List ℤ) → result ≡ Some out → Exact xs.now out }
+    ensures complete { Bounds xs.now → (out : List ℤ) × (result ≡ Some out) × Exact xs.now out }
+{
+    let mut out = Vec::new();
+    let mut left = 1i32;
+    let mut i = 0;
+    while i < xs.len() {
+        out.push(left);
+        let Some(next) = left.checked_mul(xs[i]) else {
+            return None;
+        };
+        left = next;
+        i += 1;
+    }
+    let mut right = 1i32;
+    let mut j = xs.len();
+    while j > 0 {
+        j -= 1;
+        let Some(value) = out[j].checked_mul(right) else {
+            return None;
+        };
+        out[j] = value;
+        let Some(next) = xs[j].checked_mul(right) else {
+            return None;
+        };
+        right = next;
+    }
+    Some(out)
+}

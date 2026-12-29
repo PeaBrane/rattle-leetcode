@@ -1,0 +1,54 @@
+from RattleGenerated.Prelude use ThisTarget
+mod PathsLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleOwnership.References use RefValue, MutValue
+from RattleGenerated.Prelude use List, ℤ, ⊤, ◌-◌, ◌<◌, ◌≤◌, ◌+◌, ◌*◌, ◌≤ℤ◌, pos, ◌+ℤ◌
+from Rattle.std.specs.Collections.Hashed use Map
+from Rattle.exercises.crate.given use check_leaves-run-given, check_pathsum-run-given,
+    check_pathsum-expected-given, check_ancestor-run-given, check_ancestor-expected-given
+
+from RattleGenerated.Prelude use ℕ
+from Rattle.exercises.specs.Tree use Tree, size
+
+abbrev pub leaves-collect-size : RefValue Tree → MutValue (List ℤ) → ℕ
+leaves-collect-size t _ = size t.now
+
+abbrev pub check_leaves-run {𝓁} : check_leaves-run-given {𝓁, _}
+check_leaves-run = record {
+  loop-i = λ now. ⊤;
+  loop-j = λ now. ⊤;
+}
+
+abbrev pub ancestor-visit-size : RefValue Tree → ℤ → ℤ → ℕ
+ancestor-visit-size t _ _ = size t.now
+
+abbrev pub pathsum-visit-size : RefValue Tree → ℤ → ℤ → MutValue (Map ℤ ℕ) → ℕ
+pathsum-visit-size t _ _ _ = size t.now
+
+abbrev pub check_pathsum-run {𝓁} : check_pathsum-run-given {𝓁, _}
+check_pathsum-run = record {
+  loop-code = λ now. ⊤;
+  loop-i = λ now. size now.t ≤ 15;
+}
+
+abbrev pub check_pathsum-expected {𝓁} : check_pathsum-expected-given {𝓁, _}
+check_pathsum-expected = record {
+  loop-end = λ now. now.count ≤ 3 * now.end;
+  loop-step = λ now. (now.i < 8) × (now.count ≤ 3 * now.end + now.step)
+      × (now.sum ≤ℤ pos (now.step * 2147483648))
+      × (pos 0 ≤ℤ now.sum +ℤ pos (now.step * 2147483648));
+}
+
+abbrev pub check_ancestor-run {𝓁} : check_ancestor-run-given {𝓁, _}
+check_ancestor-run = record {
+  loop-code = λ now. ⊤;
+  loop-index = λ now. ⊤;
+  loop-i = λ now. ⊤;
+  loop-j = λ now. now.i < 8;
+}
+
+abbrev pub check_ancestor-expected {𝓁} : check_ancestor-expected-given {𝓁, _}
+check_ancestor-expected = record {
+  loop-i = λ now. (now.i < 8) × (now.j < 8);
+  loop-i-measure = λ now. now.i + now.j;
+}

@@ -1,0 +1,45 @@
+from RattleGenerated.Prelude use ℕ, ℤ, ◌+◌, max, ◌≤◌, ◌<◌, ◌⊎◌, inl, inr, ◌≡◌, refl
+from Rattle.exercises.specs.Common use IsMaximum
+from Rattle.exercises.specs.Tree use Tree, empty, node
+
+-- A path must end at a leaf. Positive child length rules out a missing branch.
+pub data Path : Tree → ℕ → Type 0 where
+  no_nodes : Path empty 0
+  leaf : (x : ℤ) → Path (node x empty empty) 1
+  step_left : (x : ℤ) (l r : Tree) (n : ℕ) → 0 < n → Path l n → Path (node x l r) (n + 1)
+  step_right : (x : ℤ) (l r : Tree) (n : ℕ) → 0 < n → Path r n → Path (node x l r) (n + 1)
+
+abbrev pub Deepest : Tree → ℕ → Type 0
+Deepest t = IsMaximum (Path t)
+
+abbrev pub height : Tree → ℕ
+height empty = 0
+height (node x l r) = max (height l) (height r) + 1
+
+bounded : (t : Tree) (n : ℕ) → Path t n → n ≤ height t
+bounded _ _ no_nodes = omega
+bounded _ _ (leaf x) = omega
+bounded _ _ (step_left x l r n pos tail) = omega (bounded l n tail)
+bounded _ _ (step_right x l r n pos tail) = omega (bounded r n tail)
+
+no_height : (t : Tree) → height t ≡ 0 → t ≡ empty
+no_height empty z = refl
+no_height (node x l r) z = absurd omega
+
+reaches : (t : Tree) → Path t (height t)
+reaches empty = no_nodes
+reaches (node x l r) =
+  let h = height (node x l r) in
+  let cases : ((height l ≡ 0) × (height r ≡ 0))
+            ⊎ ((0 < height l) × (h ≡ height l + 1))
+            ⊎ ((0 < height r) × (h ≡ height r + 1)) = omega in
+  elim cases [
+    inl ends ↦ rw (no_height l ends.0, no_height r ends.1) (leaf x)
+  | inr way ↦ elim way [
+      inl a ↦ rw a.1 (step_left x l r _ a.0 (reaches l))
+    | inr b ↦ rw b.1 (step_right x l r _ b.0 (reaches r))
+    ]
+  ]
+
+pub deepest : (t : Tree) → Deepest t (height t)
+deepest t = (reaches t, bounded t)

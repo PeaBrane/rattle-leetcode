@@ -1,0 +1,63 @@
+// Count products directly in the unsorted input, preserving duplicates.
+#[total]
+fn check(spells: &[u32], ps: &[u32], target: u64) -> bool {
+    let mut sorted = Vec::new();
+    for &p in ps {
+        sorted.push(p);
+    }
+    let answers = crate::spells::successful_pairs(spells, &mut sorted, target);
+    if answers.len() != spells.len() {
+        return false;
+    }
+    if sorted.len() != ps.len() {
+        return false;
+    }
+    for a in 0..ps.len() {
+        let word = ps[a];
+        let mut position = 0;
+        for b in 0..ps.len() {
+            let other = ps[b];
+            if other < word || (other == word && b < a) {
+                position += 1;
+            }
+        }
+        if position >= sorted.len() || sorted[position] != word {
+            return false;
+        }
+    }
+    for i in 0..spells.len() {
+        let mut expected = 0;
+        for j in 0..ps.len() {
+            if spells[i] as u64 * ps[j] as u64 >= target {
+                expected += 1;
+            }
+        }
+        if answers[i] != expected {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 4, 16, 64, 256];
+    for n in 0..5 {
+        for code in 0..powers[n] {
+            let mut ps = [0u32; 4];
+            let mut digits = code;
+            for k in 0..n {
+                ps[k] = (digits % 4) as u32;
+                digits /= 4;
+            }
+            for target in 0u64..11 {
+                if !check(&[3, 1, 2, 0, 3], &ps[..n], target) {
+                    return false;
+                }
+            }
+        }
+    }
+    check(&[], &[3, 1], 2)
+        && check(&[u32::MAX, 1], &[u32::MAX, 0, u32::MAX], 18446744065119617025)
+        && check(&[u32::MAX], &[u32::MAX], u64::MAX)
+}

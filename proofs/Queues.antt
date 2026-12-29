@@ -1,0 +1,64 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Queues ⦃this_target : ThisTarget⦄ where
+
+from native.List use get_or, get_elem?-eq-get_or
+
+use Rattle.exercises.crate.needs as needs
+from Rattle.exercises.specs.Recent use start, expire, finish
+from Rattle.exercises.specs.Senate use empty, seat, seat_other, begin, moves_r, moves_d, decide
+from RattleGenerated.Prelude use inl, inr, length, ◌<◌, ◌≡◌
+
+pub recent-record-expire-init {𝓁} : needs.recent-record-expire-init-goal {𝓁}
+recent-record-expire-init k = start k.args.q.old k.args.t
+
+pub recent-record-expire-preserved {𝓁} : needs.recent-record-expire-preserved-goal {𝓁}
+recent-record-expire-preserved k =
+  rw k.pop_front.ensures.rest (expire _ _ k.expire.q k.expire.invariant grind (grind get_elem?-eq-get_or))
+
+pub recent-record-returns-clause-window {𝓁} : needs.recent-record-returns-clause-window-goal {𝓁}
+recent-record-returns-clause-window k =
+  rw (k.end-q, k.len-2.ensures.value, k.push_back.ensures.value)
+    (finish _ _ k.expire.q k.expire.invariant (grind get_elem?-eq-get_or))
+
+pub senate-seats-loop-i-init {𝓁} : needs.senate-seats-loop-i-init-goal {𝓁}
+senate-seats-loop-i-init k =
+  rw (k.new-r.ensures.value, k.new-d.ensures.value) (empty, omega, tt, tt, λ i j hi hj. absurd omega)
+
+pub senate-seats-loop-i-preserved {𝓁} : needs.senate-seats-loop-i-preserved-goal {𝓁}
+senate-seats-loop-i-preserved k =
+  let l = k.loop-i in
+  elim k.if-senate.branch [
+    inl way ↦
+      let step = seat k.args.senate.now l.i l.r l.d l.invariant (grind get_elem?-eq-get_or) in
+      grind (step, way.r-is, way.d-is, way.push_back.ensures.value)
+  | inr way ↦
+      let step = seat_other k.args.senate.now l.i l.r l.d l.invariant (grind get_elem?-eq-get_or) in
+      grind (step, way.r-is, way.d-is, way.push_back-else-senate.ensures.value)
+  ]
+
+pub senate-radiant_wins-ban-init {𝓁} : needs.senate-radiant_wins-ban-init-goal {𝓁}
+senate-radiant_wins-ban-init k = begin _ _ _ k.requires.size.0 k.requires.size.1 k.seats-r.ensures.schedule
+
+pub senate-radiant_wins-ban-preserved {𝓁} : needs.senate-radiant_wins-ban-preserved-goal {𝓁}
+senate-radiant_wins-ban-preserved k =
+  let l = k.ban in
+  let a : k.index-r.result.now ≡ get_or l.r 0 0 = grind get_elem?-eq-get_or in
+  let b : k.index-d.result.now ≡ get_or l.d 0 0 = grind get_elem?-eq-get_or in
+  let hr : 0 < length l.r = grind_qf in
+  let hd : 0 < length l.d = grind_qf in
+  elim k.if-a-b.branch [
+    inl way ↦
+      let step = moves_r k.args.senate.now l.r l.d k.requires.size.1 l.invariant hr hd
+           (grind only (a, b, way.if-a-b.is)) in
+      grind only (step, way.r-is, way.d-is, a, way.len-then-a-b.ensures.value,
+          way.push_back.ensures.value, k.pop_front.ensures.rest, k.pop_front-then-len-gt0.ensures.rest)
+  | inr way ↦
+      let step = moves_d k.args.senate.now l.r l.d k.requires.size.1 l.invariant hr hd
+           (grind only (a, b, way.if-a-b.is)) in
+      grind only (step, way.r-is, way.d-is, b, way.len-else-a-b.ensures.value,
+          way.push_back-else-a-b.ensures.value, k.pop_front.ensures.rest, k.pop_front-then-len-gt0.ensures.rest)
+  ]
+
+pub senate-radiant_wins-returns-clause-strategy {𝓁} : needs.senate-radiant_wins-returns-clause-strategy-goal {𝓁}
+senate-radiant_wins-returns-clause-strategy k =
+  rw k.len-2.ensures.value (decide _ _ _ k.ban.invariant grind)

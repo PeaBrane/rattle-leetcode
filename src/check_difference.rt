@@ -1,0 +1,65 @@
+// Bijective base three encodes all 121 words of length 0..4 over -1, 0, 1.
+#[total]
+pub fn word(code: usize) -> ([i32; 4], usize)
+    ensures { result.1 ≤ 4 }
+{
+    let mut rest = code;
+    let mut xs = [0i32; 4];
+    for i in 0..4 {
+        if rest == 0 {
+            return (xs, i);
+        }
+        rest -= 1;
+        xs[i] = (rest % 3) as i32 - 1;
+        rest /= 3;
+    }
+    (xs, 4)
+}
+
+#[total]
+pub fn copies(xs: &[i32], x: i32) -> usize {
+    let mut n = 0;
+    for &v in xs {
+        if v == x {
+            n += 1;
+        }
+    }
+    n
+}
+
+// Check both membership directions and reject every repeated output value.
+#[total]
+fn valid(xs: &[i32], ys: &[i32], out: &[i32]) -> bool {
+    for &v in xs {
+        if copies(ys, v) == 0 && copies(out, v) != 1 {
+            return false;
+        }
+    }
+    for &w in out {
+        if copies(xs, w) == 0 || copies(ys, w) > 0 {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+fn check(xs: &[i32], ys: &[i32]) -> bool {
+    let (left, right) = crate::difference::find_difference(xs, ys);
+    valid(xs, ys, &left) && valid(ys, xs, &right)
+}
+
+#[total]
+pub fn run() -> bool {
+    for a in 0usize..121 {
+        for b in 0usize..121 {
+            let (xs, m) = word(a);
+            let (ys, n) = word(b);
+            if !check(&xs[..m], &ys[..n]) {
+                return false;
+            }
+        }
+    }
+    check(&[-1000, -1000, 7, 0], &[0, 1000, 1000])
+        && check(&[42, 42, -19], &[-19, -19, 42])
+}

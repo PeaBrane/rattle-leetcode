@@ -1,0 +1,61 @@
+use crate::infinite::SmallestInfiniteSet;
+
+// Replay the operations on each candidate independently, using the last
+// operation on that number to decide whether it is currently available.
+#[total]
+fn trace(code: usize) -> bool {
+    let mut set = SmallestInfiniteSet::new();
+    let mut popped = [0usize; 10];
+    let mut added = [0usize; 10];
+    let mut rest = code;
+    for i in 0..10 {
+        let action = rest % 4;
+        rest /= 4;
+        if action > 0 {
+            set.add_back(action);
+            added[i] = action;
+        } else {
+            let mut want = 0;
+            for x in 1..12 {
+                let mut present = true;
+                for j in 0..i {
+                    if added[j] == x {
+                        present = true;
+                    }
+                    if popped[j] == x {
+                        present = false;
+                    }
+                }
+                if present && want == 0 {
+                    want = x;
+                }
+            }
+            popped[i] = set.pop_smallest();
+            if popped[i] != want {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    // All six-operation traces, each followed by four more pops.
+    for code in 0..4096 {
+        if !trace(code) {
+            return false;
+        }
+    }
+    let mut set = SmallestInfiniteSet::new();
+    set.add_back(usize::MAX);
+    for i in 0..1000 {
+        if set.pop_smallest() != i + 1 {
+            return false;
+        }
+    }
+    set.add_back(1000);
+    set.add_back(1);
+    set.add_back(1);
+    set.pop_smallest() == 1 && set.pop_smallest() == 1000 && set.pop_smallest() == 1001
+}

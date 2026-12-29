@@ -1,0 +1,73 @@
+// Compare whole copies of each candidate prefix without using Euclid or remainders.
+#[total]
+fn copies(word: &[u8], block: &[u8]) -> bool
+    requires { 0 < length block.now }
+{
+    let mut cursor = 0;
+    for i in 0..word.len() {
+        if word[i] != block[cursor] {
+            return false;
+        }
+        cursor += 1;
+        if cursor == block.len() {
+            cursor = 0;
+        }
+    }
+    cursor == 0
+}
+
+#[total]
+fn check(xs: &[u8], ys: &[u8]) -> bool
+    requires { (0 < length xs.now) × (0 < length ys.now) }
+{
+    let answer = crate::gcd::gcd_of_strings(xs, ys);
+    let mut k = xs.len();
+    while k > 0 {
+        let candidate = &xs[..k];
+        if copies(xs, candidate) && copies(ys, candidate) {
+            if answer.len() != k {
+                return false;
+            }
+            for j in 0..k {
+                if answer[j] != xs[j] {
+                    return false;
+                }
+            }
+            return true;
+        }
+        k -= 1;
+    }
+    answer.len() == 0
+}
+
+#[total]
+fn word(code: usize) -> ([u8; 5], usize)
+    ensures { (0 < result.1) × (result.1 ≤ 5) }
+{
+    let mut bits = code;
+    let mut xs = [0u8; 5];
+    for i in 0..5 {
+        xs[i] = (bits % 2) as u8;
+        bits /= 2;
+        if bits == 1 {
+            return (xs, i + 1);
+        }
+    }
+    (xs, 5)
+}
+
+#[total]
+pub fn run() -> bool {
+    for a in 2usize..64 {
+        for b in 2usize..64 {
+            let (xs, m) = word(a);
+            let (ys, n) = word(b);
+            if !check(&xs[..m], &ys[..n]) {
+                return false;
+            }
+        }
+    }
+    check(&[65, 66, 67, 65, 66, 67], &[65, 66, 67])
+        && check(&[255, 0, 255, 0, 255, 0], &[255, 0, 255, 0])
+        && check(&[65, 66, 65, 66, 65, 67], &[65, 66, 65, 66])
+}

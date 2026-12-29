@@ -1,0 +1,69 @@
+from RattleGenerated.Prelude use
+    List, [], ℕ, ◌++◌, ◌∷◌, ◌-◌, ◌+◌, cond, eqb, leb, ◌≡◌, refl, length, ◌&&◌
+from std.List use append_assoc, append-nil, map
+
+-- Enumerate the entire power set before testing either constraint. A
+-- subset includes d or it does not, so the two blocks are disjoint.
+abbrev pub powerset : List ℕ → List (List ℕ)
+powerset [] = [ [] ]
+powerset (d ∷ ds) =
+    map (λ row. d ∷ row) (powerset ds) ++ powerset ds
+
+abbrev pub total : List ℕ → ℕ
+total [] = 0
+total (d ∷ ds) = d + total ds
+
+-- p is a fixed prefix. Only the selected suffix counts toward k and n.
+abbrev pub select : List (List ℕ) → ℕ → ℕ → List ℕ → List (List ℕ)
+select [] k n p = []
+select (row ∷ rows) k n p =
+    cond (eqb (length row) k && eqb (total row) n)
+        ((p ++ row) ∷ select rows k n p) (select rows k n p)
+
+abbrev pub digits : List ℕ
+digits = [ 1, 2, 3, 4, 5, 6, 7, 8, 9 ]
+
+pub sums : ℕ → ℕ → List (List ℕ)
+sums k n = select (powerset digits) k n []
+
+-- Operational form. Spend one slot and d units before visiting the
+-- take branch. Never visit a branch whose budget would go negative.
+abbrev pub subsets : List ℕ → ℕ → ℕ → List ℕ → List (List ℕ)
+subsets [] k n p = cond (eqb k 0) (cond (eqb n 0) [ p ] []) []
+subsets (d ∷ ds) k n p =
+  cond (eqb k 0) (cond (eqb n 0) [ p ] [])
+    ((cond (leb d n) (subsets ds (k - 1) (n - d) (p ++ [ d ])) [])
+       ++ subsets ds k n p)
+
+pub quota_met : (ds : List ℕ) (n : ℕ) (p : List ℕ)
+    → subsets ds 0 n p ≡ cond (eqb n 0) [ p ] []
+quota_met [] _ _ = refl
+quota_met (d ∷ ds) _ _ = refl
+
+select_append : (xs ys : List (List ℕ)) (k n : ℕ) (p : List ℕ)
+    → select (xs ++ ys) k n p ≡ select xs k n p ++ select ys k n p
+select_append [] _ _ _ _ = refl
+select_append (x ∷ xs) ys k n p = grind (select_append xs ys k n p)
+
+-- Even a rejected take branch must be accounted for in the power set.
+select_take : (rows : List (List ℕ)) (d k n : ℕ) (p : List ℕ)
+    → select (map (λ row. d ∷ row) rows) k n p
+      ≡ cond (leb 1 k && leb d n) (select rows (k - 1) (n - d) (p ++ [ d ])) []
+select_take [] _ _ _ _ = grind
+select_take (x ∷ xs) d k n p =
+    grind (select_take xs d k n p, append_assoc p [ d ] x)
+
+pub pruning_exact : (ds : List ℕ) (k n : ℕ) (p : List ℕ)
+    → subsets ds k n p ≡ select (powerset ds) k n p
+pruning_exact [] k n p = grind (append-nil p)
+pruning_exact (d ∷ ds) k n p =
+    let rows = powerset ds in
+    let split = select_append (map (λ row. d ∷ row) rows) rows k n p in
+    let take = select_take rows d k n p in
+    let rest = pruning_exact ds k n p in
+    let paid = pruning_exact ds (k - 1) (n - d) (p ++ [ d ]) in
+    grind (quota_met ds n p)
+
+pub sums_eq : (k n : ℕ) → subsets digits k n [] ≡ sums k n
+unfolding sums
+sums_eq k n = pruning_exact digits k n []

@@ -1,0 +1,65 @@
+//! #443. Finish reading each run before reusing any of its storage.
+ghost { from Rattle.exercises.specs.Compress use Run, Encoded, Unread, code };
+ghost { from Rattle.core.specs.Numbers.Decimal use of_natural };
+ghost { from native.List use take };
+ghost { from std.List use ◌++◌ };
+
+#[total]
+fn end_of_run(xs: &[u8], i: usize) -> usize
+    requires { i < length xs.now }
+    ensures run { Run xs.now i result }
+{
+    let mut j = i + 1;
+    while j < xs.len() && xs[j] == xs[i] {
+        j += 1;
+    }
+    j
+}
+
+// The recursion has at most 20 frames for a 64-bit length.
+#[total]
+fn decimal(xs: &mut [u8], start: usize, n: usize) -> usize
+    requires { (0 < n) × (start + n ≤ length xs.old + 1) × (start < length xs.old) }
+    ensures room { (start < result) × (result ≤ start + n) × (1 < n → result < start + n) }
+    ensures size { length xs.new ≡ length xs.old }
+    ensures digits { take result xs.new ≡ take start xs.old ++ of_natural n }
+    ensures tail { Unread xs.old xs.new result }
+{
+    let mut j = start;
+    if n >= 10 {
+        j = decimal(xs, start, n / 10);
+    }
+    xs[j] = b'0' + (n % 10) as u8;
+    j + 1
+}
+
+#[total]
+fn emit(xs: &mut [u8], w: usize, x: u8, count: usize) -> usize
+    requires { (0 < count) × (w + count ≤ length xs.old) }
+    ensures room { result ≤ w + count }
+    ensures size { length xs.new ≡ length xs.old }
+    ensures spelling { take result xs.new ≡ take w xs.old ++ code x count }
+    ensures tail { Unread xs.old xs.new result }
+{
+    xs[w] = x;
+    if count > 1 {
+        return decimal(xs, w + 1, count);
+    }
+    w + 1
+}
+
+#[total]
+pub fn compress(xs: &mut [u8]) -> usize
+    ensures size { (length xs.new ≡ length xs.old) × (result ≤ length xs.new) }
+    ensures encoded { Encoded xs.old (length xs.old) (take result xs.new) }
+{
+    let mut i = 0;
+    let mut w = 0;
+    while i < xs.len() {
+        let j = end_of_run(xs, i);
+        let x = xs[i];
+        w = emit(xs, w, x, j - i);
+        i = j;
+    }
+    w
+}

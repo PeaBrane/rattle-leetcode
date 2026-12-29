@@ -1,0 +1,35 @@
+from RattleGenerated.Prelude use List, [], ◌∷◌, ℤ, ℕ, ◌≡◌, refl
+from Rattle.core.specs.Numbers.Int use unsigned, signed, Fits
+from RattleIntegers.Proofs.Integer use integers
+from Prim.Native.Nat use bit_xor
+from native.Bits use bit_xor_left_comm, bit_xor_cancel_left, bit_xor-zero
+from std.List use foldr, Perm
+use std.List.Perm
+from std.Path use ap, ◌∙◌
+
+abbrev pub mix : ℤ → ℕ → ℕ
+mix x tail = bit_xor (unsigned 32 x) tail
+
+abbrev pub parity : List ℤ → ℕ
+parity = foldr mix 0
+
+abbrev pub doubles : List ℤ → List ℤ
+doubles [] = []
+doubles (x ∷ xs) = x ∷ x ∷ doubles xs
+
+-- Equal pairs may even repeat. The order of their occurrences is arbitrary.
+abbrev pub Unpaired : List ℤ → ℤ → Type 0
+Unpaired xs result = (x : ℤ) (pairs : List ℤ) → Fits 32 x
+    → Perm xs (x ∷ doubles pairs) → result ≡ x
+
+cancel : (pairs : List ℤ) → parity (doubles pairs) ≡ 0
+cancel [] = refl
+cancel (x ∷ xs) = bit_xor_cancel_left (unsigned 32 x) (parity (doubles xs)) ∙ cancel xs
+
+pub unique : (xs : List ℤ) (r : ℤ) → r ≡ signed 32 (parity xs) → Unpaired xs r
+unique xs r done x pairs fits order =
+  let perm = Perm.foldr-eq hlevel mix (λ a b. bit_xor_left_comm (unsigned 32 a) (unsigned 32 b)) order 0 in
+  let same : parity xs ≡ unsigned 32 x =
+        perm ∙ ap (mix x) (cancel pairs) ∙ bit_xor-zero (unsigned 32 x) in
+  let roundtrip : signed 32 (unsigned 32 x) ≡ x = grind only (integers, fits) in
+  done ∙ ap (signed 32) same ∙ roundtrip

@@ -1,0 +1,50 @@
+//! #901. A later day at least as expensive makes an earlier blocker redundant.
+ghost { from Rattle.exercises.specs.Common use IsMaximum };
+ghost { from Rattle.exercises.specs.Span use State, Suffix };
+
+#[derive(Drop)]
+#[total]
+pub struct StockSpanner {
+    prices: Vec<u32>,
+    days: Vec<usize>,
+    pops: usize,
+}
+
+impl StockSpanner {
+    #[total]
+    pub fn new() -> StockSpanner
+        ensures empty { length result.prices ≡ 0 }
+        ensures ready { State result.prices result.days result.pops 0 }
+    {
+        StockSpanner { prices: Vec::new(), days: Vec::new(), pops: 0 }
+    }
+
+    #[total]
+    pub fn next(&mut self, price: u32) -> usize
+        requires ready { State self.old.prices self.old.days self.old.pops 0 }
+        requires room { length self.old.prices < 4294967296 }
+        ensures history { self.new.prices ≡ self.old.prices ++ [ price ] }
+        ensures ready { State self.new.prices self.new.days self.new.pops 0 }
+        ensures accounting { (self.old.pops ≤ self.new.pops) × (self.new.pops ≤ length self.new.prices) }
+        ensures maximum { IsMaximum (Suffix self.old.prices price) result }
+    {
+        let n = self.prices.len();
+        'trim: while self.days.len() > 0 {
+            let j = self.days[self.days.len() - 1];
+            if self.prices[j] > price {
+                break;
+            }
+            self.days.truncate(self.days.len() - 1);
+            self.pops += 1;
+        }
+        let mut start = 0;
+        if self.days.len() > 0 {
+            start = self.days[self.days.len() - 1] + 1;
+        }
+        // Prove the answer while prices still denotes the old history.
+        prove! { IsMaximum (Suffix self.old.prices price) (n + 1 - start) };
+        self.prices.push(price);
+        self.days.push(n);
+        n + 1 - start
+    }
+}

@@ -1,0 +1,24 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, ℕ, length, ◌-◌, ◌<◌, ◌≡◌
+from std.List use append_assoc
+from native.List use take, get_or, get_elem?-eq-get_or, get_or-append_right
+from Rattle.core.specs.Lemmas.Unsafe.Elements use with_last
+
+-- Each link names the entire configuration before and after one legal rewrite.
+pub data Reduces {A : Type 0} (rule : List A → List A → Type 0) (src : List A)
+    : List A → Type 0 where
+  unchanged : Reduces rule src src
+  step : (old new : List A) → Reduces rule src old → rule old new → Reduces rule src new
+
+-- Advancing the boundary without rewriting leaves the physical sequence intact.
+pub advance : {A : Type 0} {rule : List A → List A → Type 0} {src : List A}
+    (s : List A) (x : A) (rest : List A)
+    → Reduces rule src (s ++ (x ∷ rest)) → Reduces rule src ((s ++ [ x ]) ++ rest)
+advance s x rest h = rw (append_assoc s [ x ] rest) h
+
+pub top_split : {A : Type 0} (s : List A) (d : A)
+    → 0 < length s → s ≡ take (length s - 1) s ++ [ get_or s (length s - 1) d ]
+top_split s d live = with_last s (length s - 1) omega (get_elem?-eq-get_or s d omega)
+
+pub appended : {A : Type 0} (s : List A) (x d : A) → get_or (s ++ [ x ]) (length s) d ≡ x
+appended s x d = grind only (get_or-append_right s [ x ] d (length s) omega)

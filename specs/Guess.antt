@@ -1,0 +1,18 @@
+from RattleGenerated.Prelude use ℕ, ◌+◌, ◌*◌, ◌^◌, ◌<◌, ◌≤◌, ◌≡◌
+from native.Nat use mul-le-mul_right, pow-succ'
+
+-- For n > 0 this is equivalent to calls ≤ ceil(log₂ n).
+abbrev pub LogBound : ℕ → ℕ → Type 0
+LogBound n calls = 2 ^ calls < 2 * n
+
+-- The width counts gaps, so the initial width n - 1 is strictly below n.
+abbrev pub Budget : ℕ → ℕ → ℕ → Type 0
+Budget n w c = (c + w < n) × (w * (2 ^ c) < n) × LogBound n c
+
+pub halve : (n w c v : ℕ) → Budget n w c → 0 < w → 2 * v ≤ w → Budget n v (c + 1)
+halve n w c v old positive half =
+  let next : 2 ^ (c + 1) ≡ 2 * 2 ^ c = grind only (pow-succ' 2 c) in
+  let ge : 1 ≤ w = omega in
+  (omega only (old.0, half, positive),
+   grind only (old.1, next, mul-le-mul_right (2 ^ c) half),
+   grind only (old.1, next, mul-le-mul_right (2 ^ c) ge))

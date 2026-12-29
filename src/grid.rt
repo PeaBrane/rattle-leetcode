@@ -1,36 +1,40 @@
-//! #994. Multi-source BFS on a row-major grid of at most 100 cells.
-//! 2 starts rotten, 1 starts fresh, and every other value blocks the path.
-
-ghost { from Rattle.exercises.specs.Grid use By, dest };
+//! Multi-source BFS on a row-major grid. Sources are 2, open cells 1,
+//! and every other value blocks the path.
+ghost { from Rattle.exercises.specs.Grid use By, dest, Sound, Shortest };
 
 // Row-major neighbors. Indices past the grid denote missing edges.
 #[total]
 fn neighbor(i: usize, cols: usize, d: usize) -> usize
-    requires { (i < 100) × (0 < cols) × (cols ≤ 100) × (d < 4) }
+    requires { (i < 10000) × (0 < cols) × (cols ≤ 100) × (d < 4) }
     ensures { result ≡ dest cols i d }
 {
     if d == 0 {
         i + cols
     } else if d == 1 {
-        if i < cols { 100 } else { i - cols }
+        if i < cols { 10000 } else { i - cols }
     } else if d == 2 {
-        if i % cols + 1 == cols { 100 } else { i + 1 }
+        if i % cols + 1 == cols { 10000 } else { i + 1 }
     } else {
-        if i == 0 || i % cols == 0 { 100 } else { i - 1 }
+        if i == 0 || i % cols == 0 { 10000 } else { i - 1 }
     }
 }
 
-// A label is one plus the arrival minute, or zero if unseen.
+/// Return distance plus one at every reachable cell, zero elsewhere.
+/// Mark on enqueue so each cell needs at most one queue slot.
 #[total]
-pub fn oranges_rotting(grid: &[u8], cols: usize) -> Option<usize>
-    requires size { length grid.now ≤ 100 }
+pub fn distances(grid: &[u8], cols: usize) -> Vec<usize>
+    requires size { length grid.now ≤ 10000 }
     requires width { (0 < cols) × (cols ≤ 100) }
-    ensures possible { (b : ℕ) → result ≡ Some b → By grid.now cols (length grid.now) b }
-    ensures earliest { (b u : ℕ) → result ≡ Some b → By grid.now cols (length grid.now) u → b ≤ u }
-    ensures impossible { result ≡ None → (u : ℕ) → By grid.now cols (length grid.now) u → ⊥ }
+    ensures size { length result ≡ length grid.now }
+    ensures sound { Sound grid.now cols result }
+    ensures shortest { Shortest grid.now cols result }
 {
-    let mut label = [0usize; 100];
-    let mut q = [0usize; 100];
+    let mut label = Vec::new();
+    let mut q = Vec::new();
+    for n in 0..grid.len() {
+        label.push(0usize);
+        q.push(0usize);
+    }
     let mut t = 0;
     let mut i = 0;
     while i < grid.len() {
@@ -42,7 +46,7 @@ pub fn oranges_rotting(grid: &[u8], cols: usize) -> Option<usize>
         i += 1;
     }
 
-    // Each queued orange contributes four consecutive neighbor checks.
+    // Each queued cell contributes four consecutive neighbor checks.
     let mut c = 0;
     while c < 4 * t {
         let p = q[c / 4];
@@ -54,7 +58,19 @@ pub fn oranges_rotting(grid: &[u8], cols: usize) -> Option<usize>
         }
         c += 1;
     }
+    label
+}
 
+// #994. All fresh oranges must be reachable. The slowest one sets the time.
+#[total]
+pub fn oranges_rotting(grid: &[u8], cols: usize) -> Option<usize>
+    requires size { length grid.now ≤ 100 }
+    requires width { (0 < cols) × (cols ≤ 100) }
+    ensures possible { (b : ℕ) → result ≡ Some b → By grid.now cols (length grid.now) b }
+    ensures earliest { (b u : ℕ) → result ≡ Some b → By grid.now cols (length grid.now) u → b ≤ u }
+    ensures impossible { result ≡ None → (u : ℕ) → By grid.now cols (length grid.now) u → ⊥ }
+{
+    let label = distances(grid, cols);
     let mut best = 0;
     let mut k = 0;
     while k < grid.len() {

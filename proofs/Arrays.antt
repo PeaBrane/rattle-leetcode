@@ -1,0 +1,91 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Arrays ⦃this_target : ThisTarget⦄ where
+
+from Rattle.std.specs.Lemmas.Lookups use with_maps
+from native.List use get_or, get_elem?-eq-get_or
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use inl, inr, length, leb, max, cond, ◌+◌, ◌≤◌, ◌*◌, ◌≡◌
+from native.Nat use mul-le-mul_right
+from native.List use length-append
+from Rattle.core.specs.Lemmas.Traits.Hash use default_hasher
+from Rattle.exercises.specs.Candies use add_child, decide, add_answer
+from Rattle.exercises.specs.Flowers use initial, trim, clear_step, blocked_step
+from Rattle.exercises.specs.Equal use next_matches, next_pairs, bound, frequency, same
+
+pub candies-largest-loop-i-preserved {𝓁} : needs.candies-largest-loop-i-preserved-goal {𝓁}
+candies-largest-loop-i-preserved known =
+  let it = known.loop-i in
+  let step = add_child known.args.xs.now it.i it.best it.invariant.1 in
+  let actual : known.if-xs-best.best ≡ max it.best (get_or known.args.xs.now it.i 0) =
+        grind (get_elem?-eq-get_or) in
+  (grind, rw (known.i.is, actual) step)
+
+pub candies-kids_with_candies-loop-i-preserved {𝓁}
+    : needs.candies-kids_with_candies-loop-i-preserved-goal {𝓁}
+candies-kids_with_candies-loop-i-preserved known =
+  let it = known.loop-i in
+  let xs = known.args.xs.now in
+  let extra = known.args.extra in
+  let b = known.largest-best.result in
+  let win = leb b (get_or xs it.i 0 + extra) in
+  let current = decide xs b (get_or xs it.i 0 + extra) win known.largest-best.ensures.maximum
+        grind grind in
+  let step = add_answer xs extra it.out it.i win it.invariant.1 it.invariant.2 current in
+  grind (step, length-append, get_elem?-eq-get_or)
+
+pub flowers-capacity-loop-i-init {𝓁} : needs.flowers-capacity-loop-i-init-goal {𝓁}
+flowers-capacity-loop-i-init known =
+  let base = initial known.args.bed.now in (omega, base, base, omega, omega)
+
+pub flowers-capacity-loop-i-preserved {𝓁} : needs.flowers-capacity-loop-i-preserved-goal {𝓁}
+flowers-capacity-loop-i-preserved known =
+  let it = known.loop-i in
+  let bed = known.args.bed.now in
+  elim known.if-clear.branch [
+    inl way ↦
+      let step = clear_step bed it.i it.prev it.invariant.1 (known.clear.ensures.safe way.if-clear.is) in
+      grind (step)
+  | inr way ↦
+      let step = blocked_step bed it.i it.best it.invariant.2 (known.clear.ensures.blocked way.if-clear.is) in
+      grind (step)
+  ]
+
+pub flowers-can_place_flowers-returns-clause-possible {𝓁}
+    : needs.flowers-can_place_flowers-returns-clause-possible-goal {𝓁}
+flowers-can_place_flowers-returns-clause-possible known ok =
+  let bed = known.args.bed.now in
+  trim bed (length bed) known.capacity.result known.args.n known.capacity.ensures.optimum.0 grind
+
+pub equal-equal_pairs-overflow_add-copies {𝓁} : needs.equal-equal_pairs-overflow_add-copies-goal {𝓁}
+equal-equal_pairs-overflow_add-copies known =
+  let key = known.read_line-row.result in
+  let it = known.loop-i in
+  grind (it.invariant key, bound known.args.grid.now known.args.n key it.i)
+
+pub equal-equal_pairs-loop-i-preserved {𝓁} : needs.equal-equal_pairs-loop-i-preserved-goal {𝓁}
+equal-equal_pairs-loop-i-preserved known key =
+  let it = known.loop-i in
+  let step = next_matches known.args.grid.now known.args.n key it.i in
+  let row = known.read_line-row.result in
+  let change : frequency known.borrow-insert.new key
+          ≡ frequency it.rows key + cond (same key row) 1 0 =
+        grind only (with_maps, (known.insert.ensures.value default_hasher).1.lookups key,
+                    known.count-copies.ensures.value) in
+  grind (change, step, it.invariant key)
+
+pub equal-equal_pairs-overflow_add-total {𝓁} : needs.equal-equal_pairs-overflow_add-total-goal {𝓁}
+equal-equal_pairs-overflow_add-total known =
+  let key = known.read_line-column.result in
+  let n = known.args.n in
+  let j = known.loop-j.j in
+  let room : (j + 1) * n ≤ n * n = mul-le-mul_right n omega in
+  grind (known.loop-i.invariant key, bound known.args.grid.now n key n)
+
+pub equal-equal_pairs-loop-j-preserved {𝓁} : needs.equal-equal_pairs-loop-j-preserved-goal {𝓁}
+equal-equal_pairs-loop-j-preserved known =
+  let key = known.read_line-column.result in
+  let grid = known.args.grid.now in
+  let n = known.args.n in
+  let j = known.loop-j.j in
+  grind (known.loop-i.invariant key, bound grid n key n, next_pairs grid n j)

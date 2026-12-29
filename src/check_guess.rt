@@ -1,0 +1,33 @@
+// Compute the ceiling of log₂(n) independently by counting bits in n - 1.
+#[total]
+fn check(n: u32, pick: u32) -> bool
+    requires { (0 < pick) × (pick ≤ n) }
+{
+    let answer = crate::guess::guess_number(n, pick);
+    let mut gaps = n - 1;
+    let mut bits = 0usize;
+    while gaps > 0 {
+        gaps /= 2;
+        bits += 1;
+    }
+    if n == 10 && pick == 6 && answer.1 != 4 {
+        return false;
+    }
+    // Every leaf in a power-of-two search space has the same depth.
+    if n & (n - 1) == 0 && answer.1 != bits {
+        return false;
+    }
+    answer.0 == pick && answer.1 <= bits
+}
+
+#[total]
+pub fn run() -> bool {
+    for n in 1u32..129 {
+        for pick in 1u32..n + 1 {
+            if !check(n, pick) {
+                return false;
+            }
+        }
+    }
+    check(u32::MAX, 1) && check(u32::MAX, 2147483648) && check(u32::MAX, u32::MAX)
+}

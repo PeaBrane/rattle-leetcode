@@ -1,0 +1,48 @@
+// Filter all ternary words by multiplicity. Exactly one singleton survives.
+#[total]
+fn check(xs: &[i32]) -> bool
+    requires { length xs.now ≤ 5 }
+{
+    let mut found = false;
+    let mut answer = 0i32;
+    for i in 0..xs.len() {
+        let mut count = 0usize;
+        for j in 0..xs.len() {
+            if xs[j] == xs[i] {
+                count += 1;
+            }
+        }
+        if count > 2 {
+            return true;
+        }
+        if count == 1 {
+            if found {
+                return true;
+            }
+            found = true;
+            answer = xs[i];
+        }
+    }
+    !found || crate::single::single_number(xs) == answer
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 3, 9, 27, 81, 243];
+    for n in 1..6 {
+        for code in 0..powers[n] {
+            let mut xs = [0i32; 5];
+            let mut rest = code;
+            for i in 0..n {
+                xs[i] = (rest % 3) as i32 - 1;
+                rest /= 3;
+            }
+            if !check(&xs[..n]) {
+                return false;
+            }
+        }
+    }
+    crate::single::single_number(&[-1, -1, -1]) == -1
+        && crate::single::single_number(&[i32::MAX, i32::MIN, i32::MAX]) == i32::MIN
+        && crate::single::single_number(&[i32::MIN, -9, i32::MAX, -9, i32::MIN]) == i32::MAX
+}

@@ -1,0 +1,43 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use refl, ℕ, ◌+◌, ◌*◌, ◌/◌, ◌≡◌, ◌≤◌, ◌⊎◌, inl, inr
+from native.Nat use mul-div_cancel
+
+-- A path uses a downward steps and b rightward steps. Split on the last move.
+abbrev pub ways : ℕ → ℕ → ℕ
+ways zero b = 1
+ways (suc a) zero = 1
+ways (suc a) (suc b) = ways a (suc b) + ways (suc a) b
+
+pub mirror : (a b : ℕ) → ways a b ≡ ways b a
+mirror zero zero = refl
+mirror zero (suc b) = refl
+mirror (suc a) zero = refl
+mirror (suc a) (suc b) = omega (mirror a (suc b), mirror (suc a) b)
+
+pub monotone : (a i j : ℕ) → i ≤ j → ways a i ≤ ways a j
+monotone a zero zero le = omega
+monotone a (suc i) zero le = absurd omega
+monotone zero i (suc j) le = omega
+monotone (suc a) i (suc j) le =
+  let split : (i ≤ j) ⊎ (i ≡ suc j) = omega in
+  elim split [
+    inl earlier ↦ omega (monotone (suc a) i j earlier)
+  | inr last ↦ grind only (last)
+  ]
+
+-- Turn a distinguished down step into a right step. Each path on the left
+-- has a + 1 choices for this mark and each on the right has b + 1.
+balance : (a b : ℕ) → suc a * ways (suc a) b ≡ suc b * ways a (suc b)
+balance zero zero = refl
+balance zero (suc b) = omega (balance zero b)
+balance (suc a) zero = omega (balance a zero)
+balance (suc a) (suc b) = omega (balance a (suc b), balance (suc a) b)
+
+ratio : (a b : ℕ) → ways a b * (a + suc b) ≡ ways a (suc b) * suc b
+ratio zero b = omega
+ratio (suc a) b = omega (balance a b)
+
+pub next_count : (a b : ℕ) → ways a b * (a + b + 1) / (b + 1) ≡ ways a (b + 1)
+next_count a b =
+  let aligned : ways a b * (a + b + 1) ≡ ways a (b + 1) * (b + 1) = grind (ratio a b) in
+  rw aligned (mul-div_cancel _ omega)

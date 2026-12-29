@@ -1,0 +1,11 @@
+from RattleGenerated.Prelude use List, [], ◌∷◌, ℕ, refl, ◌≡◌
+
+-- Alternate until one input runs out, then preserve the entire other suffix.
+abbrev pub weave : List ℕ → List ℕ → List ℕ
+weave [] ys = ys
+weave (x ∷ xs) [] = x ∷ xs
+weave (x ∷ xs) (y ∷ ys) = x ∷ y ∷ weave xs ys
+
+pub right_empty : (xs : List ℕ) → weave xs [] ≡ xs
+right_empty [] = refl
+right_empty (x ∷ xs) = refl

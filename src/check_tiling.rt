@@ -1,0 +1,21 @@
+// Enumerate the last block with no internal vertical cut. Widths 1 and 2
+// have one such block each. Every larger width has two mirrored patterns.
+#[total]
+pub fn run() -> bool {
+    let mut table = [0u32; 1001];
+    table[0] = 1;
+    table[1] = 1;
+    for k in 2..1001 {
+        let mut sum = table[k - 1] as u64 + table[k - 2] as u64;
+        for j in 0..k - 2 {
+            sum += 2 * table[j] as u64;
+        }
+        table[k] = (sum % 1000000007) as u32;
+    }
+    for n in 0..1001 {
+        if crate::tiling::num_tilings(n) != table[n] as u64 {
+            return false;
+        }
+    }
+    true
+}

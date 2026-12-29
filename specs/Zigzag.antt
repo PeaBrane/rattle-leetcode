@@ -1,0 +1,100 @@
+from RattleGenerated.Prelude use
+    Bool, false, true, ℕ, ℤ, max, ◌+◌, ◌-◌, ◌≤◌, ◌<◌, ◌≡◌, ◌⊎◌, inl, inr, refl
+from Rattle.exercises.specs.Common use IsMaximum, choose_feasible
+from Rattle.exercises.specs.Tree use Tree, empty, node
+
+-- True means the next step must go left. Internally, lengths count nodes.
+pub data Rooted : Tree → Bool → ℕ → Type 0 where
+  single : (x : ℤ) (l r : Tree) (d : Bool) → Rooted (node x l r) d 1
+  left : (x : ℤ) (l r : Tree) (n : ℕ) → Rooted l false n → Rooted (node x l r) true (n + 1)
+  right : (x : ℤ) (l r : Tree) (n : ℕ) → Rooted r true n → Rooted (node x l r) false (n + 1)
+
+pub data Anywhere : Tree → ℕ → Type 0 where
+  here : (t : Tree) (d : Bool) (n : ℕ) → Rooted t d n → Anywhere t n
+  in_left : (x : ℤ) (l r : Tree) (n : ℕ) → Anywhere l n → Anywhere (node x l r) n
+  in_right : (x : ℤ) (l r : Tree) (n : ℕ) → Anywhere r n → Anywhere (node x l r) n
+
+-- Only the empty tree needs a default score. Every other score carries a path.
+abbrev pub Edges : Tree → ℕ → Type 0
+Edges t k = ((t ≡ empty) × (k ≡ 0)) ⊎ ((n : ℕ) × Anywhere t n × (k ≡ n - 1))
+
+abbrev pub Longest : Tree → ℕ → Type 0
+Longest t = IsMaximum (Edges t)
+
+abbrev pub reach : Tree → Bool → ℕ
+reach empty _ = 0
+reach (node x l r) true = reach l false + 1
+reach (node x l r) false = reach r true + 1
+
+abbrev pub span : Tree → ℕ
+span empty = 0
+span (node x l r) = max (max (reach l false + 1) (reach r true + 1)) (max (span l) (span r))
+
+root_bound : (t : Tree) (d : Bool) (n : ℕ) → Rooted t d n → n ≤ reach t d
+root_bound _ _ _ (single x l r true) = omega
+root_bound _ _ _ (single x l r false) = omega
+root_bound _ _ _ (left x l r n path) = omega (root_bound l false n path)
+root_bound _ _ _ (right x l r n path) = omega (root_bound r true n path)
+
+fits : (t : Tree) (d : Bool) → reach t d ≤ span t
+fits empty _ = omega
+fits (node x l r) true = omega
+fits (node x l r) false = omega
+
+bound : (t : Tree) (n : ℕ) → Anywhere t n → n ≤ span t
+bound _ _ (here t d n path) = omega (root_bound t d n path, fits t d)
+bound _ _ (in_left x l r n path) = omega (bound l n path)
+bound _ _ (in_right x l r n path) = omega (bound r n path)
+
+start : (t : Tree) (d : Bool) → (reach t d ≡ 0) ⊎ Rooted t d (reach t d)
+start empty _ = inl refl
+start (node x l r) true =
+  elim (start l false) [
+    inl z ↦ inr (rw z (single x l r true))
+  | inr path ↦ inr (left x l r _ path)
+  ]
+start (node x l r) false =
+  elim (start r true) [
+    inl z ↦ inr (rw z (single x l r false))
+  | inr path ↦ inr (right x l r _ path)
+  ]
+
+-- A missing subtree contributes zero to max without inventing a path.
+abbrev Candidate : Tree → ℕ → Type 0
+Candidate t n = (n ≡ 0) ⊎ Anywhere t n
+
+candidate : (t : Tree) (d : Bool) → Candidate t (reach t d)
+candidate t d =
+  elim (start t d) [
+    inl z ↦ inl z
+  | inr path ↦ inr (here t d _ path)
+  ]
+
+best : (t : Tree) (a b : ℕ) → Candidate t a → Candidate t b → Candidate t (max a b)
+best t a b p q = choose_feasible (Candidate t) a b (max a b) p q omega
+
+attain : (t : Tree) → Candidate t (span t)
+attain empty = inl refl
+attain (node x l r) =
+  let t = node x l r in
+  let a : Candidate t (span l) = elim (attain l) [
+        inl z ↦ inl z | inr path ↦ inr (in_left x l r _ path) ] in
+  let b : Candidate t (span r) = elim (attain r) [
+        inl z ↦ inl z | inr path ↦ inr (in_right x l r _ path) ] in
+  let at_root = best t _ _ (candidate t true) (candidate t false) in
+  best t _ _ at_root (best t _ _ a b)
+
+witness : (t : Tree) → Edges t (span t - 1)
+witness empty = inl (refl, refl)
+witness (node x l r) =
+  elim (attain (node x l r)) [
+    inl z ↦ absurd omega
+  | inr path ↦ inr (_, path, refl)
+  ]
+
+upper : (t : Tree) (k : ℕ) → Edges t k → k ≤ span t - 1
+upper t k (inl zero) = omega (zero.1)
+upper t k (inr path) = omega (path.2, bound t path.0 path.1)
+
+pub longest : (t : Tree) → Longest t (span t - 1)
+longest t = (witness t, upper t)
