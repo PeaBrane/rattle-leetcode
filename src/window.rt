@@ -1,0 +1,29 @@
+//! #1004. Return (start, length) of an optimal interval. False denotes a zero.
+ghost { from Rattle.exercises.specs.Window use Feasible, Longest };
+
+#[total]
+pub fn longest_ones(bits: &[bool], k: usize) -> (usize, usize)
+    ensures attained { Feasible bits.now k (length bits.now) result.0 (result.0 + result.1) }
+    ensures upper { Longest bits.now k (length bits.now) result.1 }
+{
+    let mut left = 0;
+    let mut right = 0;
+    let mut zeros = 0;
+    let mut witness = 0;
+    while right < bits.len() {
+        if !bits[right] {
+            zeros += 1;
+        }
+        right += 1;
+        if zeros > k {
+            // Retain the best width. The shifted window need not be feasible.
+            if !bits[left] {
+                zeros -= 1;
+            }
+            left += 1;
+        } else {
+            witness = left;
+        }
+    }
+    (witness, right - left)
+}

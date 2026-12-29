@@ -1,0 +1,91 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, length, ◌++◌, ◌⊎◌, inl, inr, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌≢◌
+from native.List use get_or, get_or-append_right, get_or-append, length-append
+
+abbrev pub read : List ℕ → ℕ → ℕ
+read xs i = get_or xs i 0
+
+abbrev pub Cold : List ℕ → ℕ → ℕ → Type 0
+Cold ts j end = (d : ℕ) → j < d → d < end → read ts d ≤ read ts j
+
+abbrev pub Answer : List ℕ → ℕ → ℕ → ℕ → Type 0
+Answer ts j end w =
+    (0 < w) × (j + w < end) × (read ts j < read ts (j + w)) × Cold ts j (j + w)
+
+abbrev pub Forecast : List ℕ → List ℕ → Type 0
+Forecast ts waits = (length waits ≡ length ts)
+  × ((j : ℕ) → j < length ts →
+       ((read waits j ≡ 0) → Cold ts j (length ts))
+     × ((0 < read waits j) → Answer ts j (length ts) (read waits j)))
+
+-- 'end' includes today for days already popped during the inner loop.
+-- Days still on the stack need only exclude warmer days strictly before i.
+abbrev pub Pending : List ℕ → List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+Pending ts waits s i end pops =
+    (length waits ≡ i) × (length s + pops ≡ i)
+  × ((p : ℕ) → p < length s →
+       (read s p < i) × (read waits (read s p) ≡ 0) × Cold ts (read s p) i)
+  × ((p q : ℕ) → p < q → q < length s →
+       (read s p < read s q) × (read ts (read s q) ≤ read ts (read s p)))
+  × ((j : ℕ) → j < i →
+      ((p : ℕ) → p < length s → read s p ≢ j) → Answer ts j end (read waits j))
+
+pub read_end : (s : List ℕ) (x : ℕ) → read (s ++ [ x ]) (length s) ≡ x
+read_end s x = grind only (get_or-append_right s [ x ] 0 (length s) omega)
+
+pub extend_cold : (ts : List ℕ) (j i : ℕ) → Cold ts j i → read ts i ≤ read ts j
+    → Cold ts j (i + 1)
+extend_cold ts j i old today d lo hi =
+  let split : (d < i) ⊎ (d ≡ i) = omega in
+  elim split [
+    inl lt ↦ old d lo lt
+  | inr eq ↦ grind only (eq, today)
+  ]
+
+-- Surviving the comparison with the top excludes today for every older day.
+pub push_day : (ts w s : List ℕ) (i n : ℕ)
+    → Pending ts w s i (i + 1) n
+    → (0 < length s → read ts i ≤ read ts (read s (length s - 1)))
+    → Pending ts (w ++ [ 0 ]) (s ++ [ i ]) (i + 1) (i + 1) n
+push_day ts w s i n h top =
+  (grind only (h.0, length-append), grind only (h.1, length-append), live, ordered, done)
+  where
+    held : (p : ℕ) → p < length s → read ts i ≤ read ts (read s p)
+    held p lt =
+      let cases : (p < length s - 1) ⊎ (p ≡ length s - 1) = omega in
+      elim cases [
+        inl prev ↦ omega (top omega, (h.3 p (length s - 1) prev omega).1)
+      | inr last ↦ grind only (last, top omega)
+      ]
+    live : (p : ℕ) → p < length (s ++ [ i ]) →
+        (read (s ++ [ i ]) p < i + 1)
+      × (read (w ++ [ 0 ]) (read (s ++ [ i ]) p) ≡ 0)
+      × Cold ts (read (s ++ [ i ]) p) (i + 1)
+    live p bound =
+      let cases : (p < length s) ⊎ (p ≡ length s) = grind only (length-append, bound) in
+      elim cases [
+        inl lt ↦
+          let before = h.2 p lt in
+          let cold = extend_cold ts (read s p) i before.2 (held p lt) in
+          grind only (get_or-append, lt, before, cold, h.0)
+      | inr last ↦ grind only (last, read_end s i, read_end w 0, h.0)
+      ]
+    ordered : (p q : ℕ) → p < q → q < length (s ++ [ i ]) →
+        (read (s ++ [ i ]) p < read (s ++ [ i ]) q)
+      × (read ts (read (s ++ [ i ]) q) ≤ read ts (read (s ++ [ i ]) p))
+    ordered p q lt bound =
+      let cases : (q < length s) ⊎ (q ≡ length s) = grind only (length-append, bound) in
+      elim cases [
+        inl old ↦ grind only (lt, old, get_or-append, h.3 p q lt old)
+      | inr last ↦
+          let prev : p < length s = omega in
+          grind only (prev, last, read_end s i, get_or-append, h.2 p prev, held p prev)
+      ]
+    done : (j : ℕ) → j < i + 1 →
+        ((p : ℕ) → p < length (s ++ [ i ]) → read (s ++ [ i ]) p ≢ j)
+        → Answer ts j (i + 1) (read (w ++ [ 0 ]) j)
+    done j lt missing =
+      let before : j < i = grind only (lt, missing, read_end s i, length-append) in
+      let absent : (p : ℕ) → p < length s → read s p ≢ j =
+            λ p early. grind only (missing, early, get_or-append, length-append) in
+      grind only (h.4 j before absent, h.0, before, get_or-append)

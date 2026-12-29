@@ -1,0 +1,73 @@
+//! #994. Multi-source BFS on a row-major grid of at most 100 cells.
+//! 2 starts rotten, 1 starts fresh, and every other value blocks the path.
+
+ghost { from Rattle.exercises.specs.Grid use By, dest };
+
+// Row-major neighbors. Indices past the grid denote missing edges.
+#[total]
+fn neighbor(i: usize, cols: usize, d: usize) -> usize
+    requires { (i < 100) × (0 < cols) × (cols ≤ 100) × (d < 4) }
+    ensures { result ≡ dest cols i d }
+{
+    if d == 0 {
+        i + cols
+    } else if d == 1 {
+        if i < cols { 100 } else { i - cols }
+    } else if d == 2 {
+        if i % cols + 1 == cols { 100 } else { i + 1 }
+    } else {
+        if i == 0 || i % cols == 0 { 100 } else { i - 1 }
+    }
+}
+
+// A label is one plus the arrival minute, or zero if unseen.
+#[total]
+pub fn oranges_rotting(grid: &[u8], cols: usize) -> Option<usize>
+    requires size { length grid.now ≤ 100 }
+    requires width { (0 < cols) × (cols ≤ 100) }
+    ensures possible { (b : ℕ) → result ≡ Some b → By grid.now cols (length grid.now) b }
+    ensures earliest { (b u : ℕ) → result ≡ Some b → By grid.now cols (length grid.now) u → b ≤ u }
+    ensures impossible { result ≡ None → (u : ℕ) → By grid.now cols (length grid.now) u → ⊥ }
+{
+    let mut label = [0usize; 100];
+    let mut q = [0usize; 100];
+    let mut t = 0;
+    let mut i = 0;
+    while i < grid.len() {
+        if grid[i] == 2 {
+            label[i] = 1;
+            q[t] = i;
+            t += 1;
+        }
+        i += 1;
+    }
+
+    // Each queued orange contributes four consecutive neighbor checks.
+    let mut c = 0;
+    while c < 4 * t {
+        let p = q[c / 4];
+        let j = neighbor(p, cols, c % 4);
+        if j < grid.len() && grid[j] == 1 && label[j] == 0 {
+            label[j] = label[p] + 1;
+            q[t] = j;
+            t += 1;
+        }
+        c += 1;
+    }
+
+    let mut best = 0;
+    let mut k = 0;
+    while k < grid.len() {
+        if grid[k] == 1 {
+            if label[k] == 0 {
+                return None;
+            }
+            let minutes = label[k] - 1;
+            if minutes > best {
+                best = minutes;
+            }
+        }
+        k += 1;
+    }
+    Some(best)
+}

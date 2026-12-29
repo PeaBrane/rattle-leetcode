@@ -1,0 +1,50 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    List, inl, inr, max, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from native.List use get_or
+
+-- An arbitrary selection, listed from the largest chosen index down.
+-- Choosing i leaves precisely the prefix strictly before its predecessor.
+pub data Picks (xs : List ℕ) : ℕ → ℕ → Type 0 where
+  no_houses : (n : ℕ) → Picks xs n 0
+  choose : (n i s : ℕ) → i < n → Picks xs (i - 1) s → Picks xs n (s + get_or xs i 0)
+
+abbrev pub Best : List ℕ → ℕ → ℕ → Type 0
+Best xs n b = Picks xs n b × ((s : ℕ) → Picks xs n s → s ≤ b)
+
+pub base_best : (xs : List ℕ) → Best xs 0 0
+base_best xs = (no_houses 0, bound)
+  where
+    bound : (s : ℕ) → Picks xs 0 s → s ≤ 0
+    bound _ (no_houses _) = omega
+    bound _ (choose _ i s lt tail) = absurd omega
+
+pub widen : (xs : List ℕ) (n s : ℕ) → Picks xs n s → Picks xs (n + 1) s
+widen xs n _ (no_houses _) = no_houses (n + 1)
+widen xs n _ (choose _ i s lt tail) = choose (n + 1) i s omega tail
+
+-- Any competitor either avoids the last house, or pays for it with the previous prefix.
+pub all_picks : (xs : List ℕ) (n p b : ℕ) → Best xs (n - 1) p → Best xs n b
+    → (s : ℕ) → Picks xs (n + 1) s → s ≤ max b (p + get_or xs n 0)
+all_picks xs n p b hp hb _ (no_houses _) = omega
+all_picks xs n p b hp hb _ (choose _ i s lt tail) =
+  let cases : (i < n) ⊎ (i ≡ n) = omega in
+  elim cases [
+    inl prev ↦ omega (hb.1 _ (choose n i s prev tail))
+  | inr last ↦
+      let rest : Picks xs (n - 1) s = rw (← last) tail in
+      grind only (last, hp.1 s rest)
+  ]
+
+pub best_next : (xs : List ℕ) (n p b : ℕ) → Best xs (n - 1) p → Best xs n b
+    → Best xs (n + 1) (max b (p + get_or xs n 0))
+best_next xs n p b hp hb =
+  let a = p + get_or xs n 0 in
+  let skip = widen xs n b hb.0 in
+  let take : Picks xs (n + 1) a = choose (n + 1) n p omega hp.0 in
+  let which : (max b a ≡ b) ⊎ (max b a ≡ a) = omega in
+  let witness : Picks xs (n + 1) (max b a) = elim which [
+    inl e ↦ rw e skip
+  | inr e ↦ rw e take
+  ] in
+  (witness, all_picks xs n p b hp hb)

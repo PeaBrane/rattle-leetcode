@@ -1,6 +1,12 @@
 #![targets("x86_64-linux")]
 
 mod checks;
+pub mod pivot;
+pub mod rob;
+pub mod window;
+pub mod daily;
+pub mod pairs;
+pub mod grid;
 
 use std::collections::HashMap;
 

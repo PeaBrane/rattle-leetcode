@@ -1,16 +1,25 @@
 from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
+use Rattle.exercises.crate.needs as needs
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.exercises.specs.Grid use
+    add_root, cell, discover, free_slot, next_time, shortest, skip_edge, start_queue
 from Prim.Native.Nat use zero, suc
 from RattleGenerated.Prelude use
-    List, inl, inr, length, pos, refl, ℕ, ℤ, ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+    List, ◌/◌, [], ◌∷◌, inl, inr, length, pos, refl, ℕ, ℤ, ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
 from Rattle.exercises.specs use at, distance, delta, rank, Writes, start, store, area
 from Rattle.std.specs.Lemmas.Lookups use with_maps
 from RattleIntegers.Proofs.Integer use integers
 from native.List use
-    get_or, get_elem?-eq-get_or, set, get_or-set_same, get_or-set-ne, length-set
+    get_or-take, length-take, get_or, get_elem?-eq-get_or, set, get_or-set_same, get_or-set-ne, length-set
+from Rattle.exercises.specs.Pivot use prefix_next
+from Rattle.exercises.specs.Rob use base_best, best_next
+from Rattle.exercises.specs.Window use z_next, z_mono, z_span, width_next
+from Rattle.exercises.specs.Daily use push_day
 from native.Nat use mul-le-mul
-from std.Path use ap, ◌∙◌
+from Rattle.exercises.specs.Pairs use Scan, pending, save_one, use_one, finish_pairs
+from std.Path use ap, subst, ◌∙◌
 
 pub rank_next : (xs : List ℤ) (i : ℕ)
     → rank xs (i + 1) ≡ rank xs i + delta (at xs i) (pos 0)
@@ -83,4 +92,117 @@ drop_right h l r i short inside = mul-le-mul (omega) (grind only short)
 pub ruleset default_tactic =
     (with_maps, integers, get_elem?-eq-get_or, get_or-set_same, get_or-set-ne,
      length-set, rank_next, pay, empty_path, append_store, lower_bound,
-     drop_left, drop_right)
+     drop_left, drop_right,
+     prefix_next,
+     base_best,
+     z_next, z_mono, z_span, width_next,
+     get_or-take, length-take)
+
+pub rob-rob-loop-i-preserved {𝓁} : needs.rob-rob-loop-i-preserved-goal {𝓁}
+rob-rob-loop-i-preserved known =
+  let it = known.loop-i in
+  let step = best_next known.args.xs.now it.i it.prev it.best it.invariant.1 it.invariant.2 in
+  grind (get_elem?-eq-get_or, step)
+
+pub daily-daily_temperatures-loop-i-preserved {𝓁} : needs.daily-daily_temperatures-loop-i-preserved-goal {𝓁}
+daily-daily_temperatures-loop-i-preserved known =
+  let cur = known.settle in
+  let next = push_day known.args.ts.now cur.waits cur.stack known.loop-i.i cur.pops
+      cur.invariant.1 (grind (get_elem?-eq-get_or)) in
+  grind only (next, known.push.ensures.value, known.push-2.ensures.value, known.i.is, cur.invariant.0)
+
+pub pairs-max_operations-loop-x-preserved {𝓁} : needs.pairs-max_operations-loop-x-preserved-goal {𝓁}
+pairs-max_operations-loop-x-preserved known =
+  let xs = known.args.xs.now in
+  let k = known.args.k in
+  let x = known.x.result in
+  let rest = known.borrow-next.new in
+  let n = known.loop-x.pairs in
+  let f = pending known.loop-x.waiting in
+  let g = pending known.if-available-gt0.waiting in
+  let front : known.loop-x.x-iterator ≡ x ∷ rest = grind in
+  let state : Scan xs k (x ∷ rest) n f =
+    subst (λ ys. Scan xs k ys n f) front known.loop-x.invariant in
+  elim known.if-available-gt0.branch [
+    inl way ↦ rw (way.pairs-is, way.pairs.is)
+      (use_one xs k x rest n f g state (λ v. grind only (with_maps, way.insert.ensures.value,
+         way.waiting-is, known.need.is, known.count-available.ensures.value, way.if-available-gt0.is)))
+  | inr way ↦ rw way.pairs-is
+      (save_one xs k x rest n f g state (grind) (λ v. grind only (with_maps,
+         way.insert-else-available-gt0.ensures.value, way.waiting-is, way.count-copies.ensures.value)))
+  ]
+
+pub pairs-max_operations-returns-clause-optimum {𝓁} : needs.pairs-max_operations-returns-clause-optimum-goal {𝓁}
+pairs-max_operations-returns-clause-optimum known =
+  let it = known.loop-x in
+  let done : it.x-iterator ≡ [] = grind in
+  finish_pairs known.args.xs.now known.args.k it.pairs (pending it.waiting)
+      (subst (λ ys. Scan known.args.xs.now known.args.k ys it.pairs (pending it.waiting))
+         done it.invariant)
+
+pub grid-oranges_rotting-loop-i-init {𝓁} : needs.grid-oranges_rotting-loop-i-init-goal {𝓁}
+grid-oranges_rotting-loop-i-init k =
+  (omega, start_queue _ _ _ _ (λ i h. grind with_elements))
+
+pub grid-oranges_rotting-loop-i-preserved {𝓁} : needs.grid-oranges_rotting-loop-i-preserved-goal {𝓁}
+grid-oranges_rotting-loop-i-preserved k =
+  let l = k.loop-i in
+  let inv = l.invariant.1 in
+  elim k.if-grid-eq2.branch [
+    inl way ↦
+      rw (way.label-is, way.q-is, way.t-is, way.t.is, k.i.is)
+        (grind_qf, add_root k.args.grid.now k.args.cols l.label l.q l.t l.i
+          grind_qf grind_qf inv grind_qf (grind with_elements))
+  | inr way ↦
+      rw (way.label-is, way.q-is, way.t-is, k.i.is)
+        (grind_qf, (inv.0, λ i hi src. grind (with_elements, inv.1 i),
+          λ i h hi. inv.2 i omega hi, inv.3))
+  ]
+
+pub grid-oranges_rotting-in_bounds-label-3 {𝓁} : needs.grid-oranges_rotting-in_bounds-label-3-goal {𝓁}
+grid-oranges_rotting-in_bounds-label-3 k =
+  let l = k.loop-c in
+  let front = l.invariant.1.0.2 (l.c / 4) omega in
+  grind with_elements
+
+pub grid-oranges_rotting-in_bounds-q-3 {𝓁} : needs.grid-oranges_rotting-in_bounds-q-3-goal {𝓁}
+grid-oranges_rotting-in_bounds-q-3 k =
+  let space = free_slot k.loop-c.label (length k.args.grid.now) k.neighbor-j.result
+        grind_qf (grind with_elements) in
+  grind_qf
+
+pub grid-oranges_rotting-loop-k-init {𝓁} : needs.grid-oranges_rotting-loop-k-init-goal {𝓁}
+grid-oranges_rotting-loop-k-init k =
+  let l = k.loop-c in
+  let inv = l.invariant.1 in
+  (omega, inv.0.4, shortest k.args.grid.now k.args.cols l.label l.q l.t l.c inv k.loop-c-test.is,
+    (λ i hi fresh. absurd omega, λ u h. omega))
+
+pub grid-oranges_rotting-loop-k-preserved {𝓁} : needs.grid-oranges_rotting-loop-k-preserved-goal {𝓁}
+grid-oranges_rotting-loop-k-preserved k =
+  let l = k.loop-k in
+  let inv = l.invariant in
+  rw k.k.is (grind_qf, inv.1, inv.2,
+    next_time k.args.grid.now k.args.cols k.loop-c.label l.k l.best k.if-grid-eq1-2.best
+      inv.1 inv.2 inv.3 grind_qf grind_qf (grind with_elements) (grind with_elements))
+
+pub grid-oranges_rotting-loop-c-preserved {𝓁} : needs.grid-oranges_rotting-loop-c-preserved-goal {𝓁}
+grid-oranges_rotting-loop-c-preserved k =
+  let a = k.args in
+  let l = k.loop-c in
+  let inv = l.invariant.1 in
+  let i = k.element-q.value in
+  let j = k.neighbor-j.result in
+  let front : i ≡ cell l.q (l.c / 4) = grind with_elements in
+  elim k.after-if-j-len.branch [
+    inl way ↦
+      let step = discover a.grid.now a.cols l.label l.q l.t l.c i j
+           grind_qf grind_qf inv k.loop-c-test.is front k.neighbor-j.ensures.value
+           grind_qf (grind with_elements) (grind with_elements) in
+      let label : way.element-label-2.value ≡ cell l.label i = grind with_elements in
+      rw (way.label-is, way.q-is, way.t-is, way.t.is, k.c.is, label) (omega, step)
+  | inr way ↦
+      let step = skip_edge a.grid.now a.cols l.label l.q l.t l.c i j
+           inv k.loop-c-test.is front k.neighbor-j.ensures.value (grind with_elements) in
+      rw (way.label-is, way.q-is, way.t-is, k.c.is) (omega, step)
+  ]

@@ -1,0 +1,111 @@
+from RattleGenerated.Prelude use
+    List, None, Option, Some, [], cond, inl, inr, length, refl, ℕ, ℤ, ◌+◌, ◌-ℤ◌,
+    ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌, ◌∷◌
+from Rattle.core.specs.Traits.Cmp use int_cmp, is_eq
+from Rattle.std.specs.Collections.Hashed use Map, lookup
+from RattleIntegers.Proofs.Integer use integers
+
+abbrev pub hit : ℤ → ℤ → ℕ
+hit x v = cond (is_eq (int_cmp x v)) 1 0
+
+abbrev pub freq : List ℤ → ℤ → ℕ
+freq [] v = 0
+freq (x ∷ xs) v = hit x v + freq xs v
+
+-- Each entry x denotes the pair (x, k − x). A self-complement costs two copies.
+abbrev pub spent : ℤ → List ℤ → ℤ → ℕ
+spent k ps v = freq ps v + freq ps (k -ℤ v)
+
+abbrev pub Legal : List ℤ → ℤ → List ℤ → Type 0
+Legal xs k ps = (v : ℤ) → spent k ps v ≤ freq xs v
+
+abbrev pub Maximum : List ℤ → ℤ → ℕ → Type 0
+Maximum xs k n =
+    ((ps : List ℤ) × (length ps ≡ n) × Legal xs k ps)
+  × ((qs : List ℤ) → Legal xs k qs → length qs ≤ n)
+
+abbrev pub copies : Option ℕ → ℕ
+copies None = 0
+copies (Some n) = n
+
+abbrev pub pending : Map ℤ ℕ → ℤ → ℕ
+pending m v = copies (lookup m (λ w. is_eq (int_cmp v w)))
+
+-- Account for each occurrence in a completed pair, the waiting map, or the
+-- unscanned suffix. Two complementary map entries cannot coexist, except
+-- that a self-complement can wait for one more copy.
+abbrev pub Scan : List ℤ → ℤ → List ℤ → ℕ → (ℤ → ℕ) → Type 0
+Scan xs k rest n f =
+    (n + length rest ≤ length xs)
+  × ((v : ℤ) → f v + length rest ≤ length xs)
+  × ((ps : List ℤ) × (length ps ≡ n)
+     × ((v : ℤ) → spent k ps v + f v + freq rest v ≡ freq xs v))
+  × ((v : ℤ) → 0 < f v → 0 < f (k -ℤ v) → (v ≡ k -ℤ v) × (f v ≡ 1))
+
+pub save_one : (xs : List ℤ) (k x : ℤ) (rest : List ℤ) (n : ℕ) (f g : ℤ → ℕ)
+    → Scan xs k (x ∷ rest) n f → f (k -ℤ x) ≡ 0
+    → ((v : ℤ) → g v ≡ f v + hit x v)
+    → Scan xs k rest n g
+save_one xs k x rest n f g state none step =
+  (omega state.0,
+   λ v. grind only (state.1 v, step v),
+   (state.2.0, state.2.1, λ v. omega only (state.2.2 v, step v)),
+   λ v a b. grind only (state.3 v, none, step v, step (k -ℤ v), a, b, integers))
+
+pub use_one : (xs : List ℤ) (k x : ℤ) (rest : List ℤ) (n : ℕ) (f g : ℤ → ℕ)
+    → Scan xs k (x ∷ rest) n f
+    → ((v : ℤ) → g v + hit (k -ℤ x) v ≡ f v)
+    → Scan xs k rest (n + 1) g
+use_one xs k x rest n f g state step =
+  (omega state.0,
+   λ v. omega only (state.1 v, step v),
+   (x ∷ state.2.0, omega state.2.1,
+    λ v. grind only (state.2.2 v, step v, integers)),
+   λ v a b. grind only (state.3 v, step v, step (k -ℤ v), a, b))
+
+-- Delete one pair of the requested kind, whichever endpoint was recorded.
+remove_one : (k x : ℤ) (ps : List ℤ) → 0 < spent k ps x
+    → (rs : List ℤ) × (length ps ≡ length rs + 1)
+      × ((v : ℤ) → spent k ps v ≡ spent k (x ∷ rs) v)
+remove_one k x [] used = absurd omega
+remove_one k x (y ∷ ps) used =
+  let cases : (0 < spent k [ y ] x) ⊎ (spent k [ y ] x ≡ 0) = omega in
+  elim cases [
+    inl here ↦ (ps, omega, λ v. grind only (here, integers))
+  | inr later ↦
+      let rest = remove_one k x ps (omega) in
+      (y ∷ rest.0, omega rest.1, λ v. omega (rest.2 v))
+  ]
+
+-- Match each competitor's pair to a distinct chosen pair.
+dominated : (k : ℤ) (qs ps : List ℤ)
+    → ((v : ℤ) → spent k qs v ≤ spent k ps v) → length qs ≤ length ps
+dominated k [] ps bound = omega
+dominated k (x ∷ qs) ps bound =
+  let used : 0 < spent k ps x = grind only (bound x, integers) in
+  let rest = remove_one k x ps used in
+  let tail = dominated k qs rest.0 (λ v. omega (bound v, rest.2 v)) in
+  omega rest.1
+
+-- A strict improvement needs both complements still waiting. For a
+-- self-complement, a single leftover cannot pay for another pair.
+pub finish_pairs : (xs : List ℤ) (k : ℤ) (n : ℕ) (f : ℤ → ℕ)
+    → Scan xs k [] n f → Maximum xs k n
+finish_pairs xs k n f state =
+  let ps = state.2.0 in
+  let balance = state.2.2 in
+  let upper : (qs : List ℤ) → Legal xs k qs → (v : ℤ) → spent k qs v ≤ spent k ps v =
+    λ qs legal v.
+      let y = k -ℤ v in
+      let a : spent k qs v ≤ spent k ps v + f v = omega only (legal v, balance v) in
+      let b : spent k qs v ≤ spent k ps v + f y =
+            grind only (legal y, balance y, integers) in
+      let cases : (spent k qs v ≤ spent k ps v) ⊎ (spent k ps v < spent k qs v) = omega in
+      elim cases [
+        inl ok ↦ ok
+      | inr more ↦
+          let last = state.3 v (omega) (omega) in
+          grind only (last, a)
+      ] in
+  ((ps, state.2.1, λ v. omega (balance v)),
+   λ qs legal. omega (dominated k qs ps (upper qs legal), state.2.1))

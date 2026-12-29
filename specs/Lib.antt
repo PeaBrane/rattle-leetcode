@@ -6,6 +6,13 @@ from native.List use get_or, set
 from Rattle.core.specs.Traits.Cmp use int_cmp, is_eq
 from Rattle.std.specs.Collections.Hashed use Map, lookup
 
+pub mod Pivot
+pub mod Rob
+pub mod Window
+pub mod Daily
+pub mod Pairs
+pub mod Grid
+
 abbrev pub at : List ℤ → ℕ → ℤ
 at xs i = get_or xs i (pos 0)
 

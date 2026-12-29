@@ -1,0 +1,64 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    Bool, List, cond, true, length, inl, inr, ◌⊎◌, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌
+from native.List use get_or
+from std.Path use ap
+
+abbrev pub z : List Bool → ℕ → ℕ
+z bits zero = 0
+z bits (suc i) = z bits i + cond (get_or bits i true) 0 1
+
+abbrev pub Feasible : List Bool → ℕ → ℕ → ℕ → ℕ → Type 0
+Feasible bits k n a b = (a ≤ b) × (b ≤ n) × (z bits b ≤ z bits a + k)
+
+abbrev pub Longest : List Bool → ℕ → ℕ → ℕ → Type 0
+Longest bits k n w = (a b : ℕ) → Feasible bits k n a b → b - a ≤ w
+
+abbrev pub Window : List Bool → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+Window bits k l r count saved =
+    (l ≤ r) × (r ≤ length bits) × (count ≤ r - l) × (z bits l + count ≡ z bits r)
+  × ((a : ℕ) → a < l → z bits a + k < z bits r)
+  × Feasible bits k r saved (saved + (r - l)) × Longest bits k r (r - l)
+
+pub z_next : (bits : List Bool) (i : ℕ)
+    → z bits (i + 1) ≡ z bits i + cond (get_or bits i true) 0 1
+z_next bits i =
+  let step : i + 1 ≡ suc i = omega in
+  ap (z bits) step
+
+pub z_mono : (bits : List Bool) (a b : ℕ) → a ≤ b → z bits a ≤ z bits b
+z_mono bits a zero le = grind only le
+z_mono bits a (suc b) le =
+  let cases : (a ≤ b) ⊎ (a ≡ suc b) = omega in
+  elim cases [
+    inl lt ↦ grind only (z_mono bits a b lt)
+  | inr eq ↦ grind only eq
+  ]
+
+-- The old optimum handles every interval ending before the new endpoint.
+-- At that endpoint the exclusion of earlier starts gives the entire bound.
+pub width_next : (bits : List Bool) (k r w l : ℕ)
+    → Longest bits k r w → w ≤ r + 1 - l
+    → ((a : ℕ) → a < l → z bits a + k < z bits (r + 1))
+    → Longest bits k (r + 1) (r + 1 - l)
+width_next bits k r w l old wide excluded a b ok =
+  let split : (b ≤ r) ⊎ (b ≡ r + 1) = omega (ok.1) in
+  elim split [
+    inl prior ↦ omega (old a b (ok.0, prior, ok.2))
+  | inr last ↦
+      let cases : (a < l) ⊎ (l ≤ a) = omega in
+      elim cases [
+        inl early ↦ absurd (grind only (last, ok.2, excluded a early))
+      | inr later ↦ omega
+      ]
+  ]
+
+pub z_span : (bits : List Bool) (a b : ℕ)
+    → a ≤ b → z bits b ≤ z bits a + (b - a)
+z_span bits a zero le = omega
+z_span bits a (suc b) le =
+  let cases : (a ≤ b) ⊎ (a ≡ suc b) = omega in
+  elim cases [
+    inl lt ↦ grind only (z_span bits a b lt, lt)
+  | inr eq ↦ grind only eq
+  ]

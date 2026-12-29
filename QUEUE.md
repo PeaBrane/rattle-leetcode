@@ -1,23 +1,35 @@
-# Proof exercise priority queue
+# Study guide and priority queue
 
-The ranking favors a new proof technique per exercise, a concrete bug the contract should catch, and a small enough implementation to isolate verifier limitations. These are teaching priorities, not measured difficulty scores.
+Nine of these ten exercises are on [LeetCode 75](https://leetcode.com/studyplan/leetcode-75/). Two Sum is an extra introduction to proving a negative result. Read the [contracts and proofs](README.md) alongside these examples.
 
-## Implemented
+## Worked problems
 
-1. [Two Sum](https://leetcode.com/problems/two-sum/) — Turn a dictionary lookup into both a witness and a proof of absence. Compare with [this Lean formulation](https://github.com/Wang-jiong-han/leetcode-hot100-lean/blob/main/CodewithProve/Hot100/Lookups.lean#L5-L65).
-2. [Move Zeroes](https://leetcode.com/problems/move-zeroes/) — Reason about the original and mutated slices at once. Separate a correct result from an optimal write count.
-3. [Container With Most Water](https://leetcode.com/problems/container-with-most-water/) — Prove a greedy elimination step against all pairs. Keep the operation count separate from the maximum-area specification.
-4. [Increasing Triplet](https://leetcode.com/problems/increasing-triplet-subsequence/) — Maintain two witnesses whose starts can differ. Require a concrete triple on success and a universal exclusion on failure.
+| Problem | Question to answer before opening the proof | Case to try |
+|---|---|---|
+| [1 · Two Sum](https://leetcode.com/problems/two-sum/) | What does an absent map key say about *every* earlier index? | With target 6, compare `[3]` with `[3,3]`. |
+| [724 · Find Pivot Index](https://leetcode.com/problems/find-pivot-index/) | What rules out every earlier pivot when a hit is returned? | `[0,0]` has two balanced indices. Return 0. |
+| [283 · Move Zeroes](https://leetcode.com/problems/move-zeroes/) | Why can't any other sequence of single-cell writes use fewer stores? | `[0,1,1]` needs only two writes. |
+| [11 · Container With Most Water](https://leetcode.com/problems/container-with-most-water/) | Which whole set of pairs can one comparison eliminate? | `[1,2,4,3]` has optimum 4. Dropping the taller side first loses it. |
+| [334 · Increasing Triplet](https://leetcode.com/problems/increasing-triplet-subsequence/) | Why store the pair's own starting index? | `[2,3,1,4]` has a late minimum. |
+| [198 · House Robber](https://leetcode.com/problems/house-robber/) | Why does a bound on both prefixes cover every legal selection? | `[2,1,1,2]` gives 4. Neither parity achieves it. |
+| [1004 · Max Consecutive Ones III](https://leetcode.com/problems/max-consecutive-ones-iii/) | Can the working window be invalid even when its width is optimal? | `[1,1,0]`, k = 0. Save the start of the first two entries. |
+| [739 · Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | What excludes all earlier warmer days? How many pops can the nested loop perform? | `[70,70,71]` gives `[2,1,0]`. |
+| [1679 · Max Number of K-Sum Pairs](https://leetcode.com/problems/max-number-of-k-sum-pairs/) | Why is a locally unmatchable remainder enough for global optimality here? | `[3,3,3]`, k = 6 gives 1. `[1,1,5,5]` gives 2. |
+| [994 · Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | How do queue order and the edges already scanned bound the time of every path? | `[[2,1,1,2]]` finishes in one minute. `[[0,2],[1,0]]` is impossible. |
+
+For a second proof language, compare [Two Sum in Lean](https://github.com/Wang-jiong-han/leetcode-hot100-lean/blob/main/CodewithProve/Hot100/Lookups.lean#L5-L65). Check which assumptions and outputs each contract uses.
 
 ## Next exercises
 
-| Priority | Problem | Target proof and reason to try it | Counterexample to keep |
+Ranked by how much new reasoning each introduces for the size of the implementation. All five are on LeetCode 75. These are proposals.
+
+| Priority | Problem | Proof target | Fault to inject |
 |---|---|---|---|
-| 5 | [739 · Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | A monotone stack of exactly the unresolved indices. Each answer is the **first** warmer day or zero. Charge one push and at most one pop per index. | `[70,70,71]` gives `[2,1,0]`. Equality must not resolve a day. |
-| 6 | [1004 · Max Consecutive Ones III](https://leetcode.com/problems/max-consecutive-ones-iii/) | A feasible window attaining the result and an upper bound on every feasible window. Try both repeated shrink and one-step shrink with the same postcondition. | `[1,1,0]`, k = 0. A one-step shrink can leave an infeasible window of optimal width. |
-| 7 | [198 · House Robber](https://leetcode.com/problems/house-robber/) | Prove a two-register DP equals the maximum over non-adjacent subsets. Split on membership of the final index. | `[2,1,1,2]` gives 4. Committing to the larger parity loses. |
-| 8 | [1679 · Max Number of K-Sum Pairs](https://leetcode.com/problems/max-number-of-k-sum-pairs/) | Revisit hashing with consumable multiplicities. Exhibit disjoint pairs and prove an upper bound, including self-complements. | `[3,3,3]`, k = 6 gives 1. A value cannot be reused. |
-| 9 | [994 · Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | Multi-source BFS. Derive the time from shortest paths, distinguish unreachable cells from no fresh cells and bound enqueues. | `[[2,1,1,2]]` finishes in one minute, not two. |
+| 1 | [875 · Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Prove binary search returns a feasible rate and that every smaller positive rate fails. Show ceiling division and the sum of hours are safe. | Round hours down for `[3,6,7,11]`, h = 8. The minimum is 4. |
+| 2 | [206 · Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | Track two owned chains as a reversed prefix and an untouched suffix. Preserve every value and discharge the termination and drop obligations. | Lose the head of the remaining suffix on `[1,2,3]`. |
+| 3 | [435 · Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals/) | Prove an exchange argument after sorting and relate the sorted list back to the input. | Treat touching endpoints as overlapping on `[[1,2],[2,3]]`. |
+| 4 | [1143 · Longest Common Subsequence](https://leetcode.com/problems/longest-common-subsequence/) | Connect a rolling row to arbitrary pairs of increasing embeddings. Keep the old diagonal across a write. | Reuse one character twice in `"a"` and `"aa"`. |
+| 5 | [1448 · Count Good Nodes in Binary Tree](https://leetcode.com/problems/count-good-nodes-in-binary-tree/) | Prove a path-maximum parameter summarizes exactly the ancestors of each node. | Reject a child whose value equals its parent's maximum. |
 
 ## How to evaluate the next proof
 

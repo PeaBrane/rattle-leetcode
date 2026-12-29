@@ -1,0 +1,28 @@
+//! #739. Stack entries are days whose first warmer successor is still unknown.
+ghost { from Rattle.exercises.specs.Daily use Forecast };
+
+#[total]
+pub fn daily_temperatures(ts: &[u32]) -> (Vec<usize>, usize)
+    ensures answers { Forecast ts.now result.0 }
+    ensures pops { result.1 ≤ length ts.now }
+{
+    let mut waits = Vec::new();
+    let mut stack: Vec<usize> = Vec::new();
+    let mut pops = 0;
+    let mut i = 0;
+    while i < ts.len() {
+        'settle: while stack.len() > 0 {
+            let j = stack[stack.len() - 1];
+            if ts[j] >= ts[i] {
+                break;
+            }
+            waits[j] = i - j;
+            stack.truncate(stack.len() - 1);
+            pops += 1;
+        }
+        waits.push(0);
+        stack.push(i);
+        i += 1;
+    }
+    (waits, pops)
+}

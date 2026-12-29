@@ -1,0 +1,249 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    List, cond, eqb, inl, inr, length, ltb, refl, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌,
+    ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌, ◌||◌
+from native.List use get_or, get_or-set_same, get_or-set-ne, set
+
+abbrev pub cell : List ℕ → ℕ → ℕ
+cell xs i = get_or xs i 0
+
+-- Directions are down, up, right, left. Only destinations in the grid count.
+abbrev pub dest : ℕ → ℕ → ℕ → ℕ
+dest w i d =
+    cond (eqb d 0) (i + w)
+    (cond (eqb d 1) (cond (ltb i w) 100 (i - w))
+    (cond (eqb d 2) (cond (eqb (i % w + 1) w) 100 (i + 1))
+                    (cond (eqb i 0 || eqb (i % w) 0) 100 (i - 1))))
+
+-- A path starts at a rotten orange and crosses only initially fresh oranges.
+pub data Walk (g : List ℕ) (w : ℕ) : ℕ → ℕ → Type 0 where
+  root : (i : ℕ) → i < length g → cell g i ≡ 2 → Walk g w i 0
+  step : (i d s : ℕ) → Walk g w i s → d < 4 → dest w i d < length g
+      → cell g (dest w i d) ≡ 1 → Walk g w (dest w i d) (suc s)
+
+abbrev pub By : List ℕ → ℕ → ℕ → ℕ → Type 0
+By g w n b = (i : ℕ) → i < n → cell g i ≡ 1 → (s : ℕ) × (s ≤ b) × Walk g w i s
+
+abbrev pub BestTime : List ℕ → ℕ → ℕ → ℕ → Type 0
+BestTime g w n b = By g w n b × ((u : ℕ) → By g w n u → b ≤ u)
+
+abbrev pub marked : List ℕ → ℕ → ℕ
+marked m zero = 0
+marked m (suc i) = marked m i + cond (eqb (cell m i) 0) 0 1
+
+abbrev pub Sound : List ℕ → ℕ → List ℕ → Type 0
+Sound g w m = (i : ℕ) → i < length g → 0 < cell m i → Walk g w i (cell m i - 1)
+
+abbrev pub Shortest : List ℕ → ℕ → List ℕ → Type 0
+Shortest g w m = (i s : ℕ) → Walk g w i s → (0 < cell m i) × (cell m i ≤ s + 1)
+
+abbrev pub Sources : List ℕ → List ℕ → ℕ → Type 0
+Sources g m n = (i : ℕ) → i < n → cell g i ≡ 2 → cell m i ≡ 1
+
+-- The queue prefix contains exactly the labelled cells, in arrival order.
+-- Counting labels bounds both the next write and the total number of scans.
+abbrev pub Queue : List ℕ → ℕ → List ℕ → List ℕ → ℕ → Type 0
+Queue g w m q t =
+    (t ≤ length g)
+  × (marked m (length g) ≡ t)
+  × ((k : ℕ) → k < t → (cell q k < length g) × (0 < cell m (cell q k)) × (cell m (cell q k) ≤ t))
+  × ((i : ℕ) → i < length g → 0 < cell m i → (k : ℕ) × (k < t) × (cell q k ≡ i))
+  × Sound g w m
+  × ((a b : ℕ) → a ≤ b → b < t → cell m (cell q a) ≤ cell m (cell q b))
+
+abbrev pub Seeding : List ℕ → ℕ → List ℕ → List ℕ → ℕ → ℕ → Type 0
+Seeding g w m q t n =
+    Queue g w m q t × Sources g m n
+  × ((i : ℕ) → n ≤ i → i < length g → cell m i ≡ 0)
+  × ((i : ℕ) → i < length g → cell m i ≤ 1)
+
+abbrev pub Scanned : List ℕ → ℕ → List ℕ → List ℕ → ℕ → Type 0
+Scanned g w m q c = (k d : ℕ) → d < 4 → 4 * k + d < c
+    → let i = cell q k in
+      let j = dest w i d in
+      j < length g → cell g j ≡ 1 → (0 < cell m j) × (cell m j ≤ cell m i + 1)
+
+-- The last clause bounds every label by one plus the label of any pending cell.
+abbrev pub Search : List ℕ → ℕ → List ℕ → List ℕ → ℕ → ℕ → Type 0
+Search g w m q t c =
+    Queue g w m q t × Sources g m (length g) × Scanned g w m q c
+  × ((k j : ℕ) → c / 4 ≤ k → k < t → j < length g → cell m j ≤ cell m (cell q k) + 1)
+
+marked_le : (m : List ℕ) (n : ℕ) → marked m n ≤ n
+marked_le m zero = omega
+marked_le m (suc n) = grind (marked_le m n)
+
+pub free_slot : (m : List ℕ) (n i : ℕ) → i < n → cell m i ≡ 0 → marked m n < n
+free_slot m zero i hi empty = omega
+free_slot m (suc n) i hi empty =
+  let prev : i < n → marked m n < n = λ p. free_slot m n i p empty in grind (marked_le m n)
+
+mark_one : (m : List ℕ) (n i v : ℕ) → i < length m → cell m i ≡ 0 → 0 < v
+    → marked (set m i v) n ≡ marked m n + cond (ltb i n) 1 0
+mark_one m zero i v ok empty posv = grind_qf
+mark_one m (suc n) i v ok empty posv =
+  let ih = mark_one m n i v ok empty posv in grind (get_or-set_same, get_or-set-ne)
+
+no_marks : (m : List ℕ) (n : ℕ) → ((i : ℕ) → i < n → cell m i ≡ 0) → marked m n ≡ 0
+no_marks m zero f = refl
+no_marks m (suc n) f = let ih = no_marks m n λ i p. f i omega in grind (f n omega)
+
+pub start_queue : (g : List ℕ) (w : ℕ) (m q : List ℕ)
+    → ((i : ℕ) → i < length g → cell m i ≡ 0)
+    → Seeding g w m q 0 0
+start_queue g w m q empty =
+  ((omega, no_marks m _ empty, λ k h. omega, λ i h p. absurd (grind (empty i h)),
+      λ i h p. absurd (grind (empty i h)), λ i j a b. omega),
+    λ i h p. omega, λ i h p. empty i p, λ i h. grind (empty i h))
+
+-- One append preserves the queue and its nondecreasing order. All earlier
+-- queue entries have positive labels, so their labels survive the write.
+append_queue : (g : List ℕ) (w : ℕ) (m q : List ℕ) (t j v : ℕ)
+    → length g ≤ length m → length g ≤ length q
+    → Queue g w m q t → j < length g → cell m j ≡ 0 → 0 < v → v ≤ t + 1
+    → Walk g w j (v - 1) → ((i : ℕ) → i < length g → cell m i ≤ v)
+    → Queue g w (set m j v) (set q t j) (t + 1)
+append_queue g w m q t j v lm lq before ok free posv bound path upper =
+  let space : t < length g = grind (free_slot m (length g) j ok free) in
+  let fixed : (a : ℕ) → a < t → cell (set m j v) (cell (set q t j) a) ≡ cell m (cell q a) =
+        λ a h. grind (before.2 a h, get_or-set-ne) in
+  let last : cell (set m j v) (cell (set q t j) t) ≡ v = grind get_or-set_same in
+  (omega,
+   grind (mark_one m (length g) j v omega free posv),
+   λ a h. grind (fixed a, before.2 a, get_or-set_same, get_or-set-ne),
+   λ i hi on.
+     let split : (i ≡ j) ⊎ (i ≢ j) = omega in
+     elim split [
+       inl same ↦ (t, omega, grind get_or-set_same)
+     | inr ne ↦
+         let seen = before.3 i hi (grind get_or-set-ne) in
+         (seen.0, omega seen.1, grind (seen.1, seen.2, get_or-set-ne))
+     ],
+   λ i hi on. grind (before.4 i hi, get_or-set-ne, get_or-set_same),
+   λ a b hab hb.
+     let split : (b < t) ⊎ (b ≡ t) = omega in
+     elim split [
+       inl lt ↦ grind only (fixed a omega, fixed b lt, before.5 a b hab lt)
+     | inr eq ↦ grind (fixed a, upper (cell q a), before.2 a)
+     ])
+
+pub add_root : (g : List ℕ) (w : ℕ) (m q : List ℕ) (t n : ℕ)
+    → length g ≤ length m → length g ≤ length q
+    → Seeding g w m q t n → n < length g → cell g n ≡ 2
+    → Seeding g w (set m n 1) (set q t n) (t + 1) (n + 1)
+add_root g w m q t n lm lq before valid seed =
+  let empty = before.2 n omega valid in
+  (append_queue g w m q t n 1 lm lq before.0 valid empty omega omega (root n valid seed) before.3,
+   λ i hi src. grind (before.1 i, get_or-set-ne, get_or-set_same),
+   λ i lo hi. grind (before.2 i, get_or-set-ne),
+   λ i hi. grind (before.3 i hi, get_or-set-ne, get_or-set_same))
+
+inside : (g : List ℕ) (w i s : ℕ) → Walk g w i s → i < length g
+inside g w _ _ (root i hi src) = hi
+inside g w _ _ (step i d s walk hd hj fresh) = hj
+
+-- Once every edge is scanned, tracing any path proves that the assigned
+-- arrival time is no later than its length.
+pub shortest : (g : List ℕ) (w : ℕ) (m q : List ℕ) (t c : ℕ)
+    → Search g w m q t c → 4 * t ≤ c → Shortest g w m
+shortest g w m q t c done exit _ _ (root i hi src) =
+  grind only (done.1 i hi src)
+shortest g w m q t c done exit _ _ (step i d s walk hd hj fresh) =
+  let ih = shortest g w m q t c done exit i s walk in
+  let valid = inside g w i s walk in
+  let rank = done.0.3 i valid ih.0 in
+  let edge = done.2 rank.0 d hd (omega rank.1) (grind only (rank.2, hj)) (grind only (rank.2, fresh)) in
+  grind only (edge, rank.2, ih)
+
+pub next_time : (g : List ℕ) (w : ℕ) (m : List ℕ) (n b b′ : ℕ)
+    → Sound g w m → Shortest g w m → BestTime g w n b → n < length g
+    → b ≤ b′ → (cell g n ≢ 1 → b′ ≡ b)
+    → (cell g n ≡ 1 → (0 < cell m n) × (cell m n - 1 ≤ b′) × ((b′ ≡ b) ⊎ (b′ ≡ cell m n - 1)))
+    → BestTime g w (n + 1) b′
+next_time g w m n b b′ sound opt before ok grown skip fresh =
+  (λ i hi h.
+    let split : (i < n) ⊎ (i ≡ n) = omega in
+    elim split [
+      inl lt ↦
+        let old = before.0 i lt h in (old.0, omega old.1, old.2)
+    | inr eq ↦
+        let new = fresh (grind only (h, eq)) in
+        (cell m i - 1, grind only (eq, new.1), sound i omega (grind only (eq, new.0)))
+    ],
+   λ u by.
+     let prev = before.1 u (λ i hi h. by i omega h) in
+     let split : (cell g n ≡ 1) ⊎ (cell g n ≢ 1) = omega in
+     elim split [
+       inl h ↦
+         let path = by n omega h in
+         let lower = opt n path.0 path.2 in
+         grind only (prev, path.1, lower.1, (fresh h).2)
+     | inr h ↦ omega (skip h)
+     ])
+
+-- Scanning a new edge keeps all earlier labels fixed. Its new label is
+-- at least as large as any old label, and at most one beyond every pending
+-- orange. Those two inequalities are the FIFO shortest-path invariant.
+pub discover : (g : List ℕ) (w : ℕ) (m q : List ℕ) (t c i j : ℕ)
+    → length g ≤ length m → length g ≤ length q
+    → Search g w m q t c → c < 4 * t
+    → i ≡ cell q (c / 4) → j ≡ dest w i (c % 4)
+    → j < length g → cell g j ≡ 1 → cell m j ≡ 0
+    → Search g w (set m j (cell m i + 1)) (set q t j) (t + 1) (c + 1)
+discover g w m q t c i j lm lq before pending at_front neighbor ok fresh unseen =
+  let v = cell m i + 1 in
+  let queue = before.0 in
+  let front = queue.2 (c / 4) omega in
+  let valid : i < length g = grind only (front.0, at_front) in
+  let on : 0 < cell m i = grind only (front.1, at_front) in
+  let path = queue.4 i valid on in
+  let walk = step i (c % 4) (cell m i - 1) path omega
+       (grind only (ok, neighbor)) (grind only (fresh, neighbor)) in
+  let upper : (x : ℕ) → x < length g → cell m x ≤ v =
+        λ x hx. grind only (before.3 (c / 4) x omega omega hx, at_front) in
+  let next = append_queue g w m q t j v lm lq queue ok unseen omega
+       (grind only (at_front, front.2)) (grind only (walk, on, neighbor)) upper in
+  let fixed : (k : ℕ) → k < t → cell (set m j v) (cell (set q t j) k) ≡ cell m (cell q k) =
+        λ k h. grind (queue.2 k h, get_or-set-ne) in
+  (next,
+   λ x hx src. grind (before.1 x hx, get_or-set-ne),
+   λ k d hd h hj live.
+     let hk : k < t = omega in
+     let same : cell (set q t j) k ≡ cell q k = grind get_or-set-ne in
+     let split : (4 * k + d < c) ⊎ (4 * k + d ≡ c) = omega in
+     elim split [
+       inl lt ↦
+         let bound = before.2 k d hd lt (grind only (hj, same)) (grind only (live, same)) in
+         grind only (bound, fixed k hk, same, unseen, get_or-set-ne)
+     | inr eq ↦
+         let src : cell (set q t j) k ≡ i = grind only (hd, eq, same, at_front) in
+         let target : dest w (cell (set q t j) k) d ≡ j = grind only (hd, eq, src, neighbor) in
+         grind only (target, fixed k hk, same, src, get_or-set_same, ok, lm)
+     ],
+   λ k x lo hi hx.
+     let split : (k < t) ⊎ (k ≡ t) = omega in
+     elim split [
+       inl lt ↦
+         let later = queue.5 (c / 4) k omega lt in
+         grind only (later, fixed k lt, upper x hx, at_front, get_or-set-ne, get_or-set_same, ok, lm)
+     | inr eq ↦
+         let space : t < length q = omega (next.0) in
+         grind only (space, eq, upper x hx, get_or-set-ne, get_or-set_same, ok, lm)
+     ])
+
+pub skip_edge : (g : List ℕ) (w : ℕ) (m q : List ℕ) (t c i j : ℕ)
+    → Search g w m q t c → c < 4 * t
+    → i ≡ cell q (c / 4) → j ≡ dest w i (c % 4)
+    → (j < length g → cell g j ≡ 1 → 0 < cell m j)
+    → Search g w m q t (c + 1)
+skip_edge g w m q t c i j before pending at_front neighbor skip =
+  (before.0, before.1,
+   λ k d hd h hj live.
+     let split : (4 * k + d < c) ⊎ (4 * k + d ≡ c) = omega in
+     elim split [
+       inl lt ↦ before.2 k d hd lt hj live
+     | inr eq ↦
+         let target : dest w (cell q k) d ≡ j = grind only (hd, eq, at_front, neighbor) in
+         (grind only (skip, hj, live, target), before.3 k _ omega omega hj)
+     ],
+   λ k x lo hi hx. before.3 k x omega hi hx)

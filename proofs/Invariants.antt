@@ -2,10 +2,28 @@ from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 
 from Rattle.exercises.crate.given use
+    pivot-pivot_index-given,
+    rob-rob-given,
+    window-longest_ones-given,
+    daily-daily_temperatures-given,
+    pairs-max_operations-given,
+    grid-oranges_rotting-given,
+    checks-check_pivot-given,
+    checks-check_rob-given,
+    checks-check_window-given,
+    checks-check_daily-given,
+    checks-check_pairs-given,
+    checks-check_grids-given,
     checks-check_area-given, checks-check_move-given, checks-check_pair-given, checks-run-given,
     triplet-given, checks-check_triplet-given, two_sum-given, move_zeroes-given, max_area-given
+from Rattle.exercises.specs.Pivot use prefix, Excluded, Fits
+from Rattle.exercises.specs.Rob use Best
+from Rattle.exercises.specs.Window use Window
+from Rattle.exercises.specs.Daily use Pending
+from Rattle.exercises.specs.Pairs use Scan, pending
+from Rattle.exercises.specs.Grid use Seeding, Search, Sound, Shortest, BestTime
 from Rattle.exercises.specs use Seen, NoPair, Packed, rank, Frontier, at, Least, Discarded, Tails, NoTriple
-from RattleGenerated.Prelude use ⊤, length, ◌+◌, ℕ, pos, ◌≡◌, ◌<◌, ◌≤◌, ◌-◌
+from RattleGenerated.Prelude use ⊤, length, pos, ◌*◌, ◌+◌, ℕ, ◌≡◌, ◌<◌, ◌≤◌, ◌-◌
 
 abbrev pub two_sum {𝓁} : two_sum-given {𝓁, _}
 two_sum = record {
@@ -51,7 +69,98 @@ triplet = record {
   loop-k-measure = λ now. length now.xs - now.k;
 }
 
+abbrev pub pivot-pivot_index {𝓁} : pivot-pivot_index-given {𝓁, _}
+pivot-pivot_index = record {
+  loop-i = λ now. (now.i ≤ length now.xs.now) × (now.total ≡ prefix now.xs.now now.i)
+                  × Fits now.i now.total;
+  loop-i-measure = λ now. length now.xs - now.i;
+  loop-j = λ now. (now.j ≤ length now.xs.now) × (now.left ≡ prefix now.xs.now now.j)
+                  × Fits now.j now.left × Excluded now.xs.now now.j;
+  loop-j-measure = λ now. length now.xs - now.j;
+}
+
+abbrev pub rob-rob {𝓁} : rob-rob-given {𝓁, _}
+rob-rob = record {
+  loop-i = λ now. (now.i ≤ length now.xs.now)
+      × Best now.xs.now (now.i - 1) now.prev × Best now.xs.now now.i now.best
+      × (now.prev ≤ 4294967295 * now.i) × (now.best ≤ 4294967295 * now.i);
+  loop-i-measure = λ now. length now.xs - now.i;
+}
+
+abbrev pub window-longest_ones {𝓁} : window-longest_ones-given {𝓁, _}
+window-longest_ones = record {
+  loop-right = λ now. Window now.bits.now now.k now.left now.right now.zeros now.witness;
+  loop-right-measure = λ now. length now.bits - now.right;
+}
+
+abbrev pub daily-daily_temperatures {𝓁} : daily-daily_temperatures-given {𝓁, _}
+daily-daily_temperatures = record {
+  loop-i = λ now. (now.i ≤ length now.ts.now)
+      × Pending now.ts.now now.waits now.stack now.i now.i now.pops;
+  loop-i-measure = λ now. length now.ts - now.i;
+  settle = λ now. (now.i < length now.ts.now)
+      × Pending now.ts.now now.waits now.stack now.i (now.i + 1) now.pops;
+  settle-measure = λ now. length now.stack;
+}
+
+abbrev pub pairs-max_operations {𝓁} : pairs-max_operations-given {𝓁, _}
+pairs-max_operations = record {
+  loop-x = λ now. Scan now.xs.now now.k now.x-iterator now.pairs (pending now.waiting);
+}
+
+abbrev pub grid-oranges_rotting {𝓁} : grid-oranges_rotting-given {𝓁, _}
+grid-oranges_rotting = record {
+  loop-i = λ l. (l.i ≤ length l.grid.now) × Seeding l.grid.now l.cols l.label l.q l.t l.i;
+  loop-i-measure = λ l. length l.grid - l.i;
+  loop-c = λ l. (l.c ≤ 4 * l.t) × Search l.grid.now l.cols l.label l.q l.t l.c;
+  loop-c-measure = λ l. 4 * length l.grid - l.c;
+  loop-k = λ l. (l.k ≤ length l.grid.now) × Sound l.grid.now l.cols l.label
+    × Shortest l.grid.now l.cols l.label × BestTime l.grid.now l.cols l.k l.best;
+  loop-k-measure = λ l. length l.grid - l.k;
+}
+
 -- Runtime oracles carry only the loop facts required for safety.
+abbrev pub checks-check_pivot {𝓁} : checks-check_pivot-given {𝓁, _}
+checks-check_pivot = record {
+  loop-j = λ now. ⊤;
+  loop-i = λ now. Fits now.i now.balance;
+}
+
+abbrev pub checks-check_rob {𝓁} : checks-check_rob-given {𝓁, _}
+checks-check_rob = record {
+  loop-mask = λ now. ⊤;
+  loop-i = λ now. now.total ≤ 4294967295 * now.i;
+}
+
+abbrev pub checks-check_window {𝓁} : checks-check_window-given {𝓁, _}
+checks-check_window = record {
+  loop-a = λ now. ⊤;
+  loop-b = λ now. (now.a ≤ now.b) × (now.zeros ≤ now.b);
+}
+
+abbrev pub checks-check_daily {𝓁} : checks-check_daily-given {𝓁, _}
+checks-check_daily = record {
+  loop-j = λ now. (now.solved ≤ now.j) × (length now.waits ≡ length now.ts.now);
+  loop-i = λ now. (now.j < now.i) × (now.solved ≤ now.j)
+      × (length now.waits ≡ length now.ts.now);
+}
+
+abbrev pub checks-check_pairs {𝓁} : checks-check_pairs-given {𝓁, _}
+checks-check_pairs = record {
+  loop-i = λ now. ⊤;
+  loop-j = λ now. now.i < length now.xs.now;
+  loop-a = λ now. ⊤;
+  loop-b = λ now. now.a < length now.xs.now;
+}
+
+abbrev pub checks-check_grids {𝓁} : checks-check_grids-given {𝓁, _}
+checks-check_grids = record {
+  loop-code = λ now. ⊤;
+  loop-k = λ now. ⊤;
+  loop-minute = λ now. ⊤;
+  loop-j = λ now. ⊤;
+}
+
 abbrev pub checks-check_triplet {𝓁} : checks-check_triplet-given {𝓁, _}
 checks-check_triplet = record {
   loop-a = λ now. ⊤;
@@ -82,5 +191,6 @@ checks-run = record {
   loop-n = λ now. ⊤;
   loop-code = λ now. now.n ≤ 5;
   loop-k = λ now. now.n ≤ 5;
+  loop-budget = λ now. now.n ≤ 5;
   loop-t = λ now. now.n ≤ 5;
 }

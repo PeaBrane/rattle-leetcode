@@ -1,0 +1,20 @@
+//! #198. The two registers hold optima for adjacent prefix lengths.
+ghost { from Rattle.exercises.specs.Rob use Best };
+
+#[total]
+pub fn rob(xs: &[u32]) -> u128
+    ensures optimum { Best xs.now (length xs.now) result }
+{
+    let mut prev = 0u128;
+    let mut best = 0u128;
+    let mut i = 0;
+    while i < xs.len() {
+        let take = prev + xs[i] as u128;
+        prev = best;
+        if take > best {
+            best = take;
+        }
+        i += 1;
+    }
+    best
+}

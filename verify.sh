@@ -43,10 +43,11 @@ positive() {
 
 # Start each mutation from the original. A toolchain failure is never a passing test.
 reject() {
-    local label=$1 function_name=$2 goal=$3 edit=$4
+    local label=$1 function_name=$2 goal=$3 edit=$4 module=${5:-main}
+    local original="$source_dir/src/$module.rt" mutated="$package/src/$module.rt"
     local log="$package/rejection.log"
-    sed "$edit" "$source_dir/src/main.rt" > "$package/src/main.rt"
-    if cmp -s "$source_dir/src/main.rt" "$package/src/main.rt"; then
+    sed "$edit" "$original" > "$mutated"
+    if cmp -s "$original" "$mutated"; then
         echo "Mutation did not apply: $label" >&2
         exit 1
     fi
@@ -54,12 +55,16 @@ reject() {
         echo "Unexpectedly verified: $label" >&2
         exit 1
     fi
-    if ! grep -Fq "error: \`$function_name\` has goals" "$log" ||
-       ! grep -Fq "goal $goal," "$log"; then
+    if ! awk -v fn="$function_name" -v goal="$goal" '
+        /^error:/ { here = index($0, "error: `" fn "` has goals") == 1 }
+        here && $1 == "goal" && $2 == goal "," { found = 1 }
+        END { exit !found }
+    ' "$log"; then
         cat "$log" >&2
         echo "Unexpected failure for $label" >&2
         exit 1
     fi
+    cp "$original" "$mutated"
     echo "PASS  rejected $label at $function_name / $goal"
 }
 
@@ -74,5 +79,16 @@ reject taller-endpoint max_area loop-left-preserved \
     's/^        if a <= b {$/        if a > b {/'
 reject stale-witness triplet returns-else-x-xs-clause-hit \
     's/return Some((anchor, hi, k));/return Some((low, hi, k));/'
-cp "$source_dir/src/main.rt" "$package/src/main.rt"
+reject skip-pivot pivot-pivot_index returns-then-left-total-clause-absent \
+    's/return Some(j);/return None;/' pivot
+reject shorter-prefix rob-rob returns-clause-optimum \
+    's/^    best$/    prev/' rob
+reject shifted-witness window-longest_ones returns-clause-attained \
+    's/(witness, right - left)/(left, right - left)/' window
+reject equal-temperature daily-daily_temperatures settle-preserved \
+    's/if ts\[j\] >= ts\[i\]/if ts[j] > ts[i]/' daily
+reject lose-count pairs-count returns \
+    's/Some(\&n) => n,/Some(\&n) => 1,/' pairs
+reject wrap-row grid-neighbor returns \
+    's/if i % cols + 1 == cols { 100 } else { i + 1 }/i + 1/' grid
 positive
