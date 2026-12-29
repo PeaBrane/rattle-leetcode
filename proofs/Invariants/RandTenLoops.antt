@@ -1,0 +1,26 @@
+from RattleGenerated.Prelude use ThisTarget
+mod RandTenLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use length, ⊤, ◌*◌, ◌≤◌, ◌+◌, ◌≡◌
+from Rattle.exercises.crate.given use randten-rand10-given, check_randten-frequency-given, check_randten-run-given
+from Rattle.exercises.specs.RandTen use sample
+
+abbrev pub randten-rand10 {𝓁} : randten-rand10-given {𝓁, _}
+randten-rand10 = record {
+  loop-pair = λ now.
+      (now.used + length now.pair-iterator ≡ length now.tape.now)
+    × (sample now.tape.now ≡ ((sample now.pair-iterator).0, now.used + (sample now.pair-iterator).1));
+}
+
+abbrev pub check_randten-run {𝓁} : check_randten-run-given {𝓁, _}
+check_randten-run = record {
+  loop-k = λ now. ⊤;
+  loop-i = λ now. ⊤;
+  loop-j = λ now. ⊤;
+}
+
+abbrev pub check_randten-frequency {𝓁} : check_randten-frequency-given {𝓁, _}
+check_randten-frequency = record {
+  loop-i = λ now. now.count ≤ now.i * 49;
+  loop-j = λ now. now.count ≤ now.i * 49 + now.j;
+}

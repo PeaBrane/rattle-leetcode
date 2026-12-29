@@ -85,6 +85,16 @@ pub mod Difference
 pub mod Unique
 pub mod Close
 pub mod Span
+pub mod Weighted
+pub mod Islands
+pub mod Ordered
+pub mod Allocator
+pub mod Rectangles
+pub mod RandTen
+pub mod Crossing
+pub mod Servers
+pub mod Large
+pub mod Lru
 
 from Algorithms.Common use IsMinimum
 

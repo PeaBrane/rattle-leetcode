@@ -1,0 +1,57 @@
+//! #1970. Cell i floods on day days[i] + 1. On day d its tile is
+//! still land exactly when days[i] >= d.
+ghost { from Rattle.exercises.specs.Crossing use board, CanCross };
+ghost { from Algorithms.Common use IsMaximum };
+
+#[total]
+fn dry_grid(days: &[usize], day: usize) -> Vec<u8>
+    requires size { length days.now ≤ 20000 }
+    ensures size { length result ≡ length days.now }
+    ensures tiles { result ≡ board days.now day }
+{
+    let mut grid = Vec::new();
+    for i in 0..days.len() {
+        grid.push(if day <= days[i] { 1 } else { 0 });
+    }
+    grid
+}
+
+#[total]
+fn can_cross(days: &[usize], cols: usize, day: usize) -> bool
+    requires size { length days.now ≤ 20000 }
+    requires width { (0 < cols) × (cols ≤ length days.now) }
+    requires horizon { day ≤ length days.now }
+    ensures found { result ≡ true → CanCross days.now cols day }
+    ensures absent { result ≡ false → CanCross days.now cols day → ⊥ }
+{
+    let grid = dry_grid(days, day);
+    let labels = crate::islands::partition(&grid, cols);
+    // A dry component meets the first row iff its minimum lies in that row.
+    for j in days.len() - cols..days.len() {
+        if grid[j] == 1 && labels[j] < cols {
+            return true;
+        }
+    }
+    false
+}
+
+/// Row-major inverse flood order, one entry per cell. Return the last day
+/// in 0..=days.len() with a dry path. Floods may coincide or occur later.
+#[total]
+pub fn latest_day_to_cross(days: &[usize], cols: usize) -> usize
+    requires size { length days.now ≤ 20000 }
+    requires width { (0 < cols) × (cols ≤ length days.now) }
+    ensures optimum { IsMaximum (CanCross days.now cols) result }
+{
+    let mut lo = 0;
+    let mut hi = days.len();
+    while lo < hi {
+        let mid = hi - (hi - lo) / 2;
+        if can_cross(days, cols, mid) {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    lo
+}

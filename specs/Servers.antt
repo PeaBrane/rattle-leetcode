@@ -1,0 +1,285 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, inl, inr, refl, ℕ, length, max, cond, ◌≡◌, ◌⊎◌,
+    ◌<◌, ◌≤◌, ◌-◌, ◌+◌, ◌*◌, ◌%◌, ◌/◌
+from native.List use get_or, length-append
+from native.Bool use eqb, ltb
+from std.List use Memᴰ, Permᴰ
+use std.List.Memᴰ
+use std.List.Permᴰ
+from Rattle.core.specs.Lemmas.Unsafe.Elements use still_member
+from Rattle.exercises.specs.Priority use perm_length, Out
+from std.Path use ◌∙◌
+
+abbrev pub Times : Type 0
+Times = ℕ → ℕ
+
+abbrev pub change : Times → ℕ → ℕ → Times
+change free i done k = cond (eqb k i) done (free k)
+
+abbrev pub weight : List ℕ → ℕ → ℕ
+weight xs i = get_or xs i 0
+
+-- A task may not start before arrival, its FIFO predecessor's start, or
+-- its chosen server's completion. No competitor permits an earlier start.
+abbrev pub Legal : List ℕ → Times → ℕ → ℕ → ℕ → Type 0
+Legal xs free lower time i =
+    (i < length xs) × (lower ≤ time) × (free i ≤ time)
+  × ((k : ℕ) → k < length xs → time ≤ max lower (free k))
+  × ((k : ℕ) → k < length xs → free k ≤ time →
+        (weight xs i ≤ weight xs k) × (weight xs i ≡ weight xs k → i ≤ k))
+
+pub data Trace (xs tasks : List ℕ) : ℕ → List ℕ → ℕ → Times → Type 0 where
+  start : Trace xs tasks 0 [] 0 (λ _. 0)
+  assign : (j : ℕ) (out : List ℕ) (prev : ℕ) (free : Times) (time i : ℕ)
+    → Trace xs tasks j out prev free → j < length tasks
+    → Legal xs free (max prev j) time i
+    → Trace xs tasks (j + 1) (out ++ [ i ]) time (change free i (time + get_or tasks j 0))
+
+abbrev pub Schedule : List ℕ → List ℕ → List ℕ → Type 0
+Schedule xs tasks out = (length out ≡ length tasks) × (time : ℕ) × (free : Times)
+  × Trace xs tasks (length tasks) out time free
+
+abbrev pub ticket : ℕ → ℕ → ℕ
+ticket value i = (18446744073709551615 - value) * 4294967296 + (4294967295 - i)
+
+abbrev pub index : ℕ → ℕ
+index key = 4294967295 - (key % 4294967296)
+
+abbrev pub stamp : ℕ → ℕ
+stamp key = 18446744073709551615 - key / 4294967296
+
+abbrev pub Pushed : List ℕ → List ℕ → ℕ → Type 0
+Pushed old new key = Permᴰ new (key ∷ old)
+
+-- Exactly one ticket per server, counted across both heaps.
+abbrev pub tally : ℕ → List ℕ → ℕ
+tally i [] = 0
+tally i (x ∷ xs) = cond (eqb i (index x)) 1 0 + tally i xs
+
+abbrev pub Counts : ℕ → List ℕ → List ℕ → Type 0
+Counts n r b = (i : ℕ) → tally i r + tally i b ≡ cond (ltb i n) 1 0
+
+abbrev pub Ready : List ℕ → Times → ℕ → List ℕ → Type 0
+Ready xs free time r = (key : ℕ) → Memᴰ key r →
+    (index key < length xs) × (free (index key) ≤ time)
+  × (weight xs (index key) ≤ 4294967295) × (key ≡ ticket (weight xs (index key)) (index key))
+
+abbrev pub Busy : Times → List ℕ → Type 0
+Busy free b = (key : ℕ) → Memᴰ key b → stamp key ≡ free (index key)
+
+abbrev pub Config : List ℕ → Times → ℕ → List ℕ → List ℕ → Type 0
+Config xs free time r b = Counts (length xs) r b × Ready xs free time r × Busy free b
+
+abbrev pub Physical : List ℕ → List ℕ → List ℕ → Type 0
+Physical xs r b = (0 < length r + length b) × ((key : ℕ) → Memᴰ key b → index key < length xs)
+
+abbrev pub Initial : List ℕ → ℕ → List ℕ → Type 0
+Initial xs n r = (length r ≡ n) × Counts n r [] × Ready xs (λ _. 0) 0 r
+
+-- The clock is a lower bound for every possible start. While moving
+-- completions from busy to ready this holds for any represented state.
+abbrev pub Waiting : List ℕ → ℕ → List ℕ → List ℕ → ℕ → List ℕ → List ℕ → Type 0
+Waiting xs lo r b t s c = Physical xs s c × (lo ≤ t)
+  × ((free : Times) → Config xs free lo r b →
+       Config xs free t s c × ((i : ℕ) → i < length xs → t ≤ max lo (free i)))
+
+abbrev pub Woken : List ℕ → ℕ → List ℕ → List ℕ → ℕ → List ℕ → List ℕ → Type 0
+Woken xs lo r b t s c = (0 < length s) × Waiting xs lo r b t s c
+  × ((key : ℕ) → Memᴰ key c → t < stamp key)
+
+abbrev pub Progress : List ℕ → List ℕ → ℕ → List ℕ → ℕ → List ℕ → List ℕ → Type 0
+Progress xs tasks j out prev r b =
+    Physical xs r b × (length out ≡ j) × (prev ≤ j * 4294967295)
+  × (free : Times) × ((i : ℕ) → i < length xs → free i ≤ j * 4294967295)
+  × Config xs free (max prev j) r b × Trace xs tasks j out prev free
+
+same_count : (i : ℕ) {r s : List ℕ} → Permᴰ r s → tally i r ≡ tally i s
+same_count i Permᴰ.nil = refl
+same_count i (Permᴰ.cons eq p) = rw (eq, same_count i p)
+same_count i (Permᴰ.swap down up) = rw (down, up) omega
+same_count i (Permᴰ.trans p q) = same_count i p ∙ same_count i q
+
+positive : (i : ℕ) {key : ℕ} {h : List ℕ} → Memᴰ key h → i ≡ index key → 0 < tally i h
+positive i (Memᴰ.head same) eq = grind
+positive i (Memᴰ.tail later) eq = omega (positive i later eq)
+
+abbrev Found : ℕ → List ℕ → Type 0
+Found i h = (key : ℕ) × Memᴰ key h × (i ≡ index key)
+
+locate : (i : ℕ) (h : List ℕ) → 0 < tally i h → Found i h
+locate i [] pos = absurd omega
+locate i (x ∷ xs) pos =
+  let split : (i ≡ index x) ⊎ (0 < tally i xs) = grind in
+  elim split [
+    inl same ↦ (x, Memᴰ.head refl, same)
+  | inr later ↦ let p = locate i xs later in (p.0, Memᴰ.tail p.1, p.2)
+  ]
+
+locate_server : (n : ℕ) (r b : List ℕ) (i : ℕ) → Counts n r b → i < n → Found i r ⊎ Found i b
+locate_server n r b i cnt lt =
+  let split : (0 < tally i r) ⊎ (0 < tally i b) = grind (cnt i) in
+  elim split [ inl p ↦ inl (locate i r p) | inr p ↦ inr (locate i b p) ]
+
+
+pub seed_one : (xs r s : List ℕ) (i w : ℕ)
+    → Initial xs i r → i < length xs → length xs ≤ 4294967295
+    → w ≡ weight xs i → w ≤ 4294967295 → Pushed r s (ticket w i) → Initial xs (i + 1) s
+seed_one xs r s i w old lt small value bound moves =
+  let dec : index (ticket w i) ≡ i = omega only (lt, small) in
+  (omega only (old.0, perm_length moves),
+    λ k. rw (same_count k moves) (grind only (old.1 k, dec)),
+    λ y m. elim (Memᴰ.cases_cons (still_member moves m)) [
+      inl eq ↦ (grind only (eq, dec, lt), omega, grind only (eq, dec, value, bound), grind only (eq, dec, value))
+    | inr later ↦ old.2 y later
+    ])
+
+pub member : {h g : List ℕ} {key : ℕ} → Out h g key → Memᴰ key h
+member pop = still_member pop.0 (Memᴰ.head refl)
+
+highest : {h g : List ℕ} {key : ℕ} → Out h g key → (x : ℕ) → Memᴰ x h → x ≤ key
+highest pop x m = elim (Memᴰ.cases_cons (still_member (Permᴰ.symm pop.0) m)) [
+  inl same ↦ omega only same
+ | inr later ↦ pop.1 x later
+]
+
+-- The minimum pending timestamp suffices to stop releasing servers.
+pub stop : (xs : List ℕ) (lo : ℕ) (r b : List ℕ) (t : ℕ) (s c rest back : List ℕ) (key : ℕ)
+    → Waiting xs lo r b t s c → Out c rest key → Pushed rest back key
+    → t < stamp key → 0 < length s → Woken xs lo r b t s back
+stop xs lo r b t s c rest back key old pop put lt pos =
+  let moves = Permᴰ.trans put pop.0 in
+  (pos,
+   ((omega only pos, λ x m. old.0.1 x (still_member moves m)), old.1,
+     λ free original.
+       let was = old.2 free original in
+       ((λ i. rw (same_count i moves) (was.0.0 i), was.0.1,
+          λ x m. was.0.2 x (still_member moves m)), was.1)),
+   λ x m. omega only (highest pop x (still_member moves m), lt))
+
+-- If a ready server exists there is no clock jump. Otherwise every
+-- server has a busy ticket; its completion is at least the popped one.
+jump : (xs : List ℕ) (free : Times) (s c rest : List ℕ) (lo t key : ℕ)
+    → Config xs free t s c → Out c rest key
+    → (stamp key ≤ t) ⊎ (length s ≡ 0)
+    → ((i : ℕ) → i < length xs → t ≤ max lo (free i))
+    → (i : ℕ) → i < length xs → max t (stamp key) ≤ max lo (free i)
+jump xs free s c rest lo t key cfg pop reason before i lt =
+  let earlier = before i lt in
+  elim reason [
+    inl due ↦ omega only (earlier, due)
+  | inr empty ↦ elim (locate_server (length xs) s c i cfg.0 lt) [
+      inl ready ↦ absurd (grind only (empty, ready.1))
+    | inr busy ↦
+        let y = busy.0 in
+        let time : stamp y ≡ free i = rw busy.2 (cfg.2 y busy.1) in
+        omega only (earlier, time, highest pop y busy.1)
+    ]
+  ]
+
+pub release : (xs : List ℕ) (lo : ℕ) (r b : List ℕ) (t : ℕ) (s c rest next : List ℕ) (key w : ℕ)
+    → Waiting xs lo r b t s c → Out c rest key
+    → (stamp key ≤ t) ⊎ (length s ≡ 0)
+    → length xs ≤ 4294967295 → w ≡ weight xs (index key) → w ≤ 4294967295
+    → Pushed s next (ticket w (index key))
+    → Waiting xs lo r b (max t (stamp key)) next rest
+release xs lo r b t s c rest next key w old pop reason small value bound put =
+  let lt = old.0.1 key (member pop) in
+  let dec : index (ticket w (index key)) ≡ index key = omega only (lt, small) in
+  ((omega only (perm_length put), λ x m. old.0.1 x (still_member pop.0 (Memᴰ.tail m))),
+    omega only old.1,
+    λ free original.
+      let was = old.2 free original in
+      let cfg = was.0 in
+      let due = cfg.2 key (member pop) in
+      ((λ i. rw (same_count i put, dec) (omega only (same_count i pop.0, cfg.0 i)),
+        λ y m. elim (Memᴰ.cases_cons (still_member put m)) [
+          inl eq ↦ (grind only (eq, dec, lt), grind only (eq, dec, due),
+            grind only (eq, dec, value, bound), grind only (eq, dec, value))
+        | inr later ↦ let prev = cfg.1 y later in
+            (prev.0, omega only prev.1, prev.2, prev.3)
+        ],
+        λ x m. cfg.2 x (still_member pop.0 (Memᴰ.tail m))),
+        jump xs free s c rest lo t key cfg pop reason was.1))
+
+pub begin : (xs tasks r : List ℕ) → 0 < length xs → Initial xs (length xs) r
+    → Progress xs tasks 0 [] 0 r []
+begin xs tasks r pos initial =
+  ((omega only (pos, initial.0), λ _ m. absurd (Memᴰ.not-nil m)),
+   refl, omega, (λ _. 0), (λ _ _. omega),
+   (initial.1, initial.2, λ _ m. absurd (Memᴰ.not-nil m)), start)
+
+pub bounded : (xs tasks : List ℕ) (j : ℕ) (out : List ℕ) (prev : ℕ)
+    (r b : List ℕ) (t : ℕ) (s c : List ℕ)
+    → 0 < length xs → Progress xs tasks j out prev r b
+    → Woken xs (max prev j) r b t s c → t ≤ j * 4294967295
+bounded xs tasks j out prev r b t s c pos old woke =
+  let clock = (woke.1.2 old.3 old.5).1 0 pos in
+  omega only (clock, old.2, old.4 0 pos)
+
+choose : (xs : List ℕ) (free : Times) (lo : ℕ) (r b : List ℕ) (t : ℕ) (s c rest : List ℕ) (key : ℕ)
+    → Config xs free lo r b → Woken xs lo r b t s c → Out s rest key → Legal xs free lo t (index key)
+choose xs free lo r b t s c rest key cfg woke pop =
+  let now = woke.1.2 free cfg in
+  let top = now.0.1 key (member pop) in
+  (top.0, woke.1.1, top.1, now.1,
+    λ i lt due. elim (locate_server (length xs) s c i now.0.0 lt) [
+      inl ready ↦
+        let y = ready.0 in
+        let rival = now.0.1 y ready.1 in
+        let win = highest pop y ready.1 in
+        let better : weight xs (index key) ≤ weight xs (index y) =
+              omega only (win, top.2, top.3, rival.2, rival.3) in
+        let first : weight xs (index key) ≡ weight xs (index y) → index key ≤ index y =
+              λ same. omega only (win, same, top.3, rival.3) in
+        rw ready.2 (better, first)
+    | inr busy ↦
+        let late = woke.2 busy.0 busy.1 in
+        let future = now.0.2 busy.0 busy.1 in
+        absurd (grind only (late, future, busy.2, due))
+    ])
+
+-- Removing the unique ticket leaves no stale entry for the server in
+-- either heap. Changing its completion time cannot affect any other key.
+reserve : (xs : List ℕ) (free : Times) (t : ℕ) (s c rest next : List ℕ) (key done future : ℕ)
+    → Config xs free t s c → Out s rest key → Pushed c next (ticket done (index key))
+    → done ≤ 18446744073709551615 → t ≤ future
+    → Config xs (change free (index key) done) future rest next
+reserve xs free t s c rest next key done future cfg pop put fits later =
+  let i = index key in
+  let fresh = ticket done i in
+  let dec : index fresh ≡ i = omega in
+  let end : stamp fresh ≡ done = omega only fits in
+  let none : tally i rest + tally i c ≡ 0 = grind only (same_count i pop.0, cfg.0 i) in
+  (λ k. rw (same_count k put, dec) (omega only (same_count k pop.0, cfg.0 k)),
+   λ y m.
+      let prev = cfg.1 y (still_member pop.0 (Memᴰ.tail m)) in
+      let present = positive (index y) m refl in
+      (prev.0, grind only (prev.1, later, present, none), prev.2, prev.3),
+   λ y m. elim (Memᴰ.cases_cons (still_member put m)) [
+     inl eq ↦ grind only (eq, dec, end)
+   | inr old ↦ grind only (cfg.2 y old, positive (index y) old refl, none)
+   ])
+
+pub dispatch : (xs tasks : List ℕ) (j : ℕ) (out : List ℕ) (prev : ℕ) (r b : List ℕ)
+    (t : ℕ) (s c rest next : List ℕ) (key duration : ℕ)
+    → 0 < length xs → j < length tasks → length tasks ≤ 4294967295
+    → duration ≡ get_or tasks j 0 → duration ≤ 4294967295
+    → Progress xs tasks j out prev r b → Woken xs (max prev j) r b t s c
+    → Out s rest key → Pushed c next (ticket (t + duration) (index key))
+    → Progress xs tasks (j + 1) (out ++ [ index key ]) t rest next
+dispatch xs tasks j out prev r b t s c rest next key duration pos lt size value small old woke pop put =
+  let free = old.3 in
+  let i = index key in
+  let clock = bounded xs tasks j out prev r b t s c pos old woke in
+  let cfg = (woke.1.2 free old.5).0 in
+  let legal = choose xs free (max prev j) r b t s c rest key old.5 woke pop in
+  let dec : index (ticket (t + duration) i) ≡ i = omega in
+  let nextcfg = reserve xs free t s c rest next key (t + duration) (max t (j + 1))
+      cfg pop put (omega only (clock, lt, size, small)) (omega) in
+  ((omega only (perm_length put), λ y m. elim (Memᴰ.cases_cons (still_member put m)) [
+      inl eq ↦ grind only (eq, dec, legal.0)
+    | inr later ↦ woke.1.0.1 y later
+    ]),
+   omega only (old.1, length-append out [ i ]), omega only clock, change free i (t + duration),
+   λ k h. grind only (old.4 k h, clock, small), nextcfg,
+   rw value (assign j out prev free t i old.6 lt legal))

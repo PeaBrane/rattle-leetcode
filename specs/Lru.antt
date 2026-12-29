@@ -1,0 +1,422 @@
+from RattleGenerated.Prelude use
+    List, length, ℕ, ◌+◌, ◌-◌, ◌≡◌, ◌≢◌, ◌<◌, ◌≤◌, ◌⊎◌, inl, inr
+from native.Bool use ltb, leb, eqb
+from native.List use get_or, set, replicate, length-replicate, length-set,
+    get_or-replicate, get_or-set-ne, get_or-set_same, set-set
+from std.Bool use cond
+from std.Path use refl, sym, ◌∙◌
+
+pub record Cache : Type 0 where
+  pub capacity : ℕ
+  pub size : ℕ
+  pub codes : List ℕ
+  pub prev : List ℕ
+  pub next : List ℕ
+
+abbrev pub cache : ℕ → ℕ → List ℕ → List ℕ → List ℕ → Cache
+cache c n v p q = record { capacity = c; size = n; codes = v; prev = p; next = q }
+
+abbrev pub empty : ℕ → Cache
+empty c = cache c 0 (replicate 10001 0) (replicate 10003 10001) (replicate 10003 10002)
+
+abbrev pub value : Cache → ℕ → ℕ
+value s k = get_or s.codes k 0
+
+abbrev pub prior : Cache → ℕ → ℕ
+prior s k = get_or s.prev k 0
+
+abbrev pub after : Cache → ℕ → ℕ
+after s k = get_or s.next k 0
+
+abbrev pub cut : Cache → ℕ → Cache
+cut s k = cache s.capacity (s.size - 1) (set s.codes k 0)
+    (set s.prev (after s k) (prior s k)) (set s.next (prior s k) (after s k))
+
+abbrev pub attach : Cache → ℕ → ℕ → Cache
+attach s k v = cache s.capacity (s.size + 1) (set s.codes k v)
+    (set (set s.prev k (prior s 10002)) 10002 k)
+    (set (set s.next (prior s 10002) k) k 10002)
+
+-- a is the abstract sequence of keys, from oldest (1) to newest (size).
+-- Positions 0 and size+1 are the two list sentinels.
+abbrev pub Order : Type 0
+Order = ℕ → ℕ
+
+abbrev pub At : Cache → Order → ℕ → ℕ → Type 0
+At s a k i = (0 < i) × (i ≤ s.size) × (a i ≡ k)
+
+abbrev pub Edge : Cache → ℕ → ℕ → Type 0
+Edge s x y = (after s x ≡ y) × (prior s y ≡ x)
+
+pub record Fits (s : Cache) (a : Order) : Type 0 where
+  pub head : a 0 ≡ 10001
+  pub tail : a (s.size + 1) ≡ 10002
+  pub live : (i : ℕ) → 0 < i → i ≤ s.size → (a i < 10001) × (0 < value s (a i))
+  pub cover : (k : ℕ) → k < 10001 → 0 < value s k → (i : ℕ) × At s a k i
+  pub unique : (i j : ℕ) → i ≤ s.size + 1 → j ≤ s.size + 1 → a i ≡ a j → i ≡ j
+  pub edge : (i : ℕ) → i ≤ s.size → Edge s (a i) (a (i + 1))
+
+abbrev pub WellFormed : Cache → Type 0
+WellFormed s = (0 < s.capacity) × (s.size ≤ s.capacity) × (length s.codes ≡ 10001)
+  × (length s.prev ≡ 10003) × (length s.next ≡ 10003) × ((a : Order) × Fits s a)
+
+abbrev pub skip : ℕ → ℕ → ℕ
+skip r i = cond (ltb i r) i (i + 1)
+
+abbrev pub erase : Order → ℕ → Order
+erase a r i = a (skip r i)
+
+abbrev pub snoc : Order → ℕ → ℕ → Order
+snoc a n k i = cond (leb i n) (a i) (cond (eqb i (n + 1)) k 10002)
+
+abbrev pub Matches : Cache → Cache → ℕ → List ℕ → Order → Type 0
+Matches s t n xs a = (t.capacity ≡ s.capacity) × (t.size ≡ n) × (t.codes ≡ xs) × Fits t a
+
+-- All three alternatives fix the entire new value map and recency order.
+pub data Write (s t : Cache) (k v : ℕ) (a : Order) : Type 0 where
+  update : (r : ℕ) → At s a k r → 0 < value s k
+    → Matches s t s.size (set s.codes k v) (snoc (erase a r) (s.size - 1) k) → Write s t k v a
+  insert : value s k ≡ 0 → s.size < s.capacity
+    → Matches s t (s.size + 1) (set s.codes k v) (snoc a s.size k) → Write s t k v a
+  evict : value s k ≡ 0 → s.size ≡ s.capacity → 0 < s.size
+    → Matches s t s.size (set (set s.codes (a 1) 0) k v)
+        (snoc (erase a 1) (s.size - 1) k) → Write s t k v a
+
+abbrev pub Written : Cache → Cache → ℕ → ℕ → Type 0
+Written s t k v = (a : Order) → Fits s a → Write s t k v a
+
+-- On a hit only update applies. Writing the same code preserves the map
+-- and moves just that key to the most recent position.
+abbrev pub Read : Cache → Cache → ℕ → Type 0
+Read s t k = ((value s k ≡ 0) × (s ≡ t)) ⊎ ((0 < value s k) × Written s t k (value s k))
+
+-- Every occupied position has in-range predecessor and successor indices.
+bound : (s : Cache) (a : Order) → Fits s a → (i : ℕ) → i ≤ s.size + 1 → a i < 10003
+bound s a h i hi =
+  let ways : (i ≡ 0) ⊎ ((0 < i) × (i ≤ s.size)) ⊎ (i ≡ s.size + 1) = omega in
+  elim ways [
+    inl l ↦ grind only (l, h.head)
+  | inr other ↦ elim other [
+      inl mid ↦ omega (h.live i mid.0 mid.1).0
+    | inr r ↦ grind only (r, h.tail)
+    ]
+  ]
+
+ne : (s : Cache) (a : Order) → Fits s a → (i j : ℕ)
+    → i ≤ s.size + 1 → j ≤ s.size + 1 → i ≢ j → a i ≢ a j
+ne s a h i j hi hj diff e = diff (h.unique i j hi hj e)
+
+links : (s : Cache) (a : Order) → Fits s a → (k r : ℕ) → At s a k r →
+    (prior s k ≡ a (r - 1)) × (after s k ≡ a (r + 1))
+links s a h k r at =
+  (grind only (at.2, at.0, (h.edge (r - 1) (omega at.1)).1),
+   grind only (at.2, (h.edge r at.1).0))
+
+pub neighbors : (s : Cache) → WellFormed s → (k : ℕ) → k < 10001 → 0 < value s k →
+    (0 < s.size) × (prior s k < 10003) × (after s k < 10003)
+neighbors s ok k hk present =
+  let a = ok.5.0 in let h = ok.5.1 in
+  let hit = h.cover k hk present in
+  let r = hit.0 in
+  let ar = hit.1 in
+  let adj = links s a h k r ar in
+  (omega (ar.0, ar.1), omega (adj.0, bound s a h (r - 1) (omega ar.1)),
+   omega (adj.1, bound s a h (r + 1) (omega ar.1)))
+
+last : (s : Cache) (a : Order) → Fits s a → prior s 10002 ≡ a s.size
+last s a h = grind only ((h.edge s.size omega).1, h.tail)
+
+newest : (s : Cache) → WellFormed s → prior s 10002 < 10003
+newest s ok = omega (last s ok.5.0 ok.5.1, bound s ok.5.0 ok.5.1 s.size omega)
+
+first : (s : Cache) (a : Order) → Fits s a → after s 10001 ≡ a 1
+first s a h = grind only ((h.edge 0 omega).0, h.head)
+
+initial_order : Order
+initial_order i = cond (eqb i 0) 10001 10002
+
+pub initialized : (c : ℕ) → 0 < c → WellFormed (empty c)
+unfolding initial_order
+initialized c hc =
+  (hc, omega, length-replicate 10001 0, length-replicate 10003 10001, length-replicate 10003 10002,
+   (initial_order, record {
+     head = refl;
+     tail = refl;
+     live = λ i lo hi. absurd omega;
+     cover = λ k hk present. absurd (omega (get_or-replicate {A = ℕ} 0 0 {i = k} 10001 hk));
+     unique = λ i j hi hj eq. grind;
+     edge = λ i hi.
+       let e : i ≡ 0 = omega in
+       rw e (get_or-replicate 10002 0 {i = 10001} 10003 omega,
+             get_or-replicate 10001 0 {i = 10002} 10003 omega);
+   }))
+
+skip_small : (r i : ℕ) → i < r → skip r i ≡ i
+skip_small r i h = grind
+
+skip_big : (r i : ℕ) → r ≤ i → skip r i ≡ i + 1
+skip_big r i h = grind
+
+skip_pos : (r i : ℕ) → (i ≤ skip r i) × (skip r i ≤ i + 1) × (r ≢ skip r i)
+skip_pos r i = grind
+
+skip_inj : (r i j : ℕ) → skip r i ≡ skip r j → i ≡ j
+skip_inj r i j e = grind
+
+
+-- All old adjacent pairs survive except the two touching the deleted key.
+keep_edge : (s : Cache) (a : Order) → Fits s a → (k r : ℕ) → At s a k r
+    → (i : ℕ) → i ≤ s.size → i ≢ r - 1 → i ≢ r
+    → Edge (cut s k) (a i) (a (i + 1))
+keep_edge s a h k r ar i hi neq neq2 =
+  let adj = links s a h k r ar in
+  let diff1 : prior s k ≢ a i = rw adj.0 (ne s a h (r - 1) i (omega ar.1) omega omega) in
+  let diff2 : after s k ≢ a (i + 1) = rw adj.1 (ne s a h (r + 1) (i + 1) (omega ar.1) omega omega) in
+  (get_or-set-ne s.next (prior s k) (a i) (after s k) 0 diff1 ∙ (h.edge i hi).0,
+   get_or-set-ne s.prev (after s k) (a (i + 1)) (prior s k) 0 diff2 ∙ (h.edge i hi).1)
+
+bridge : (s : Cache) → WellFormed s → (a : Order) → Fits s a → (k r : ℕ) → At s a k r
+    → Edge (cut s k) (a (r - 1)) (a (r + 1))
+bridge s ok a h k r ar =
+  let adj = links s a h k r ar in
+  let p = prior s k in let q = after s k in
+  let hp = bound s a h (r - 1) (omega ar.1) in
+  let hq = bound s a h (r + 1) (omega ar.1) in
+  rw (← adj.0, ← adj.1)
+    (get_or-set_same s.next p q 0 (omega (hp, adj.0, ok.4)),
+     get_or-set_same s.prev q p 0 (omega (hq, adj.1, ok.3)))
+
+
+cut_edges : (s : Cache) → WellFormed s → (a : Order) → Fits s a → (k r : ℕ) → At s a k r
+    → (i : ℕ) → i ≤ s.size - 1 → Edge (cut s k) (erase a r i) (erase a r (i + 1))
+cut_edges s ok a h k r ar i hi =
+  let ways : (i + 1 < r) ⊎ (i + 1 ≡ r) ⊎ (r ≤ i) = omega in
+  elim ways [
+    inl left ↦ rw (skip_small r i omega, skip_small r (i + 1) left)
+      (keep_edge s a h k r ar i (omega ar.1) omega omega)
+  | inr rest ↦ elim rest [
+      inl gap ↦ rw (skip_small r i omega, skip_big r (i + 1) omega)
+        (let g : i + 1 + 1 ≡ r + 1 = omega in let f : i ≡ r - 1 = omega in
+         rw (g, f) (bridge s ok a h k r ar))
+    | inr right ↦ rw (skip_big r i right, skip_big r (i + 1) omega)
+        (keep_edge s a h k r ar (i + 1) (omega (ar.0, ar.1)) omega omega)
+    ]
+  ]
+
+cut_live : (s : Cache) (a : Order) → Fits s a → (k r : ℕ) → At s a k r
+    → (i : ℕ) → 0 < i → i ≤ s.size - 1
+    → (erase a r i < 10001) × (0 < value (cut s k) (erase a r i))
+cut_live s a h k r ar i lo hi =
+  let b = skip_pos r i in
+  let j = skip r i in
+  let hj : j ≤ s.size = omega (b.1, ar.0, ar.1) in
+  let live = h.live j (omega b.0) hj in
+  let other : k ≢ a j = rw (← ar.2) (ne s a h r j (omega ar.1) omega b.2) in
+  (live.0, rw (get_or-set-ne s.codes k (a j) 0 0 other) live.1)
+
+cut_cover : (s : Cache) → WellFormed s → (a : Order) → Fits s a → (k r : ℕ) → At s a k r
+    → (x : ℕ) → x < 10001 → 0 < value (cut s k) x → (i : ℕ) × At (cut s k) (erase a r) x i
+cut_cover s ok a h k r ar x hx present =
+  let hk : k < 10001 = omega ((h.live r ar.0 ar.1).0, ar.2) in
+  let absent : value (cut s k) k ≡ 0 = get_or-set_same s.codes k 0 0 (omega ok.2) in
+  let other : k ≢ x = grind only (absent, present) in
+  let active : 0 < value s x = omega (get_or-set-ne s.codes k x 0 0 other) in
+  let seen = h.cover x hx active in
+  let j = seen.0 in let p = seen.1 in
+  let different : j ≢ r = grind only (p.2, ar.2, other) in
+  let sides : (j < r) ⊎ (r < j) = omega in
+  elim sides [
+    inl left ↦ (j, (p.0, omega ar.1, rw (skip_small r j left) p.2))
+  | inr right ↦ (j - 1, (omega ar.0, omega p.1,
+      rw (skip_big r (j - 1) omega) (grind only (p.2, right))))
+  ]
+
+removed : (s : Cache) → WellFormed s → (a : Order) → Fits s a → (k r : ℕ) → At s a k r
+    → Fits (cut s k) (erase a r)
+removed s ok a h k r ar = record {
+  head = rw (skip_small r 0 ar.0) h.head;
+  tail = rw (skip_big r (s.size - 1 + 1) (omega (ar.0, ar.1)))
+    (grind only (ar.0, ar.1, h.tail));
+  live = cut_live s a h k r ar;
+  cover = cut_cover s ok a h k r ar;
+  unique = λ i j hi hj e. skip_inj r i j
+      (h.unique (skip r i) (skip r j) (omega ((skip_pos r i).1, ar.0, ar.1))
+        (omega ((skip_pos r j).1, ar.0, ar.1)) e);
+  edge = cut_edges s ok a h k r ar;
+}
+
+pub cut_ok : (s : Cache) → WellFormed s → (k : ℕ) → k < 10001 → 0 < value s k
+    → WellFormed (cut s k)
+cut_ok s ok k hk present =
+  let h = ok.5.1 in let hit = h.cover k hk present in
+  (ok.0, omega ok.1, length-set s.codes k 0 ∙ ok.2,
+   length-set s.prev (after s k) (prior s k) ∙ ok.3,
+   length-set s.next (prior s k) (after s k) ∙ ok.4,
+   (erase ok.5.0 hit.0, removed s ok ok.5.0 h k hit.0 hit.1))
+
+
+fresh : (s : Cache) (a : Order) → Fits s a → (k : ℕ) → k < 10001 → value s k ≡ 0
+    → (i : ℕ) → i ≤ s.size → k ≢ a i
+fresh s a h k hk vacant i hi =
+  let sides : (i ≡ 0) ⊎ (0 < i) = omega in
+  elim sides [
+    inl left ↦ grind only (left, hk, h.head)
+  | inr right ↦ grind only (vacant, (h.live i right hi).1)
+  ]
+
+snoc_old : (a : Order) (n k i : ℕ) → i ≤ n → snoc a n k i ≡ a i
+snoc_old a n k i hi = grind
+
+snoc_end : (a : Order) (n k : ℕ) → snoc a n k (n + 1) ≡ k
+snoc_end a n k = grind
+
+snoc_tail : (a : Order) (n k : ℕ) → snoc a n k (n + 1 + 1) ≡ 10002
+snoc_tail a n k = grind
+
+
+snoc_cross : (s : Cache) (a : Order) → Fits s a → (k : ℕ) → k < 10001 → value s k ≡ 0
+    → (i j : ℕ) → i ≤ s.size → s.size < j → j ≤ s.size + 1 + 1
+    → snoc a s.size k i ≢ snoc a s.size k j
+snoc_cross s a h k hk vacant i j hi mid hj =
+  let old = snoc_old a s.size k i hi in
+  let different = ne s a h (s.size + 1) i omega omega omega in
+  grind only (old, fresh s a h k hk vacant i hi, different, h.tail, mid, hj)
+
+snoc_unique : (s : Cache) (a : Order) → Fits s a → (k : ℕ) → k < 10001 → value s k ≡ 0
+    → (i j : ℕ) → i ≤ s.size + 1 + 1 → j ≤ s.size + 1 + 1
+    → snoc a s.size k i ≡ snoc a s.size k j → i ≡ j
+snoc_unique s a h k hk vacant i j hi hj eq =
+  let cases : ((i ≤ s.size) × (j ≤ s.size)) ⊎ ((i ≤ s.size) × (s.size < j))
+            ⊎ ((j ≤ s.size) × (s.size < i)) ⊎ ((s.size < i) × (s.size < j)) = omega in
+  elim cases [
+    inl both ↦ h.unique i j (omega both.0) (omega both.1)
+      (sym (snoc_old a s.size k i both.0) ∙ eq ∙ snoc_old a s.size k j both.1)
+  | inr rest ↦ elim rest [
+      inl left ↦ absurd (snoc_cross s a h k hk vacant i j left.0 left.1 hj eq)
+    | inr more ↦ elim more [
+        inl right ↦ absurd (snoc_cross s a h k hk vacant j i right.0 right.1 hi (sym eq))
+      | inr ends ↦ grind only (eq, ends.0, ends.1, hi, hj, hk)
+      ]
+    ]
+  ]
+
+-- Appending changes the outgoing link of the old last entry and the tail's
+-- incoming link. Both witnesses also work when the old last is the head.
+attach_inner : (s : Cache) (a : Order) → Fits s a → (k v : ℕ) → k < 10001 → value s k ≡ 0
+    → (i : ℕ) → i < s.size → Edge (attach s k v) (a i) (a (i + 1))
+attach_inner s a h k v hk vacant i hi =
+  let x = a i in let y = a (i + 1) in let p = prior s 10002 in
+  let p_diff : p ≢ x = rw (last s a h) (ne s a h s.size i omega omega omega) in
+  let t_diff : 10002 ≢ y = omega (h.live (i + 1) omega omega).0 in
+  (get_or-set-ne (set s.next p k) k x 10002 0 (fresh s a h k hk vacant i omega)
+     ∙ get_or-set-ne s.next p x k 0 p_diff ∙ (h.edge i omega).0,
+   get_or-set-ne (set s.prev k p) 10002 y k 0 t_diff
+     ∙ get_or-set-ne s.prev k y p 0 (fresh s a h k hk vacant (i + 1) omega) ∙ (h.edge i omega).1)
+
+attach_last : (s : Cache) → WellFormed s → (a : Order) → Fits s a
+    → (k v : ℕ) → k < 10001 → value s k ≡ 0 → Edge (attach s k v) (a s.size) k
+attach_last s ok a h k v hk vacant =
+  let p = prior s 10002 in
+  let p_diff : k ≢ p = rw (last s a h) (fresh s a h k hk vacant s.size omega) in
+  rw (← last s a h)
+    (get_or-set-ne (set s.next p k) k p 10002 0 p_diff
+       ∙ get_or-set_same s.next p k 0 (omega (newest s ok, ok.4)),
+     get_or-set-ne (set s.prev k p) 10002 k k 0 omega
+       ∙ get_or-set_same s.prev k p 0 (omega ok.3))
+
+attach_tail : (s : Cache) → WellFormed s → (k v : ℕ) → k < 10001 → Edge (attach s k v) k 10002
+attach_tail s ok k v hk =
+  let p = prior s 10002 in
+  (get_or-set_same (set s.next p k) k 10002 0 (omega (length-set s.next p k, ok.4)),
+   get_or-set_same (set s.prev k p) 10002 k 0 (omega (length-set s.prev k p, ok.3)))
+
+attach_edges : (s : Cache) → WellFormed s → (a : Order) → Fits s a
+    → (k v : ℕ) → k < 10001 → value s k ≡ 0 → (i : ℕ) → i ≤ s.size + 1
+    → Edge (attach s k v) (snoc a s.size k i) (snoc a s.size k (i + 1))
+attach_edges s ok a h k v hk vacant i hi =
+  let cases : (i < s.size) ⊎ (i ≡ s.size) ⊎ (i ≡ s.size + 1) = omega in
+  elim cases [
+    inl inner ↦ rw (snoc_old a s.size k i omega, snoc_old a s.size k (i + 1) omega)
+      (attach_inner s a h k v hk vacant i inner)
+  | inr rest ↦ elim rest [
+      inl mid ↦ rw (mid, snoc_old a s.size k s.size omega, snoc_end a s.size k)
+        (attach_last s ok a h k v hk vacant)
+    | inr tail ↦ rw (tail, snoc_end a s.size k, snoc_tail a s.size k) (attach_tail s ok k v hk)
+    ]
+  ]
+
+
+attach_live : (s : Cache) → WellFormed s → (a : Order) → Fits s a → (k v : ℕ)
+    → k < 10001 → value s k ≡ 0 → 0 < v → (i : ℕ) → 0 < i → i ≤ s.size + 1
+    → (snoc a s.size k i < 10001) × (0 < value (attach s k v) (snoc a s.size k i))
+attach_live s ok a h k v hk vacant pos i lo hi =
+  let ways : (i ≤ s.size) ⊎ (i ≡ s.size + 1) = omega in
+  elim ways [
+    inl old ↦
+      let present = h.live i lo old in
+      rw (snoc_old a s.size k i old, get_or-set-ne s.codes k (a i) v 0 (fresh s a h k hk vacant i old))
+        present
+  | inr inserted ↦ rw (inserted, snoc_end a s.size k, get_or-set_same s.codes k v 0 (omega ok.2))
+      (hk, pos)
+  ]
+
+attach_cover : (s : Cache) (a : Order) → Fits s a → (k v x : ℕ)
+    → x < 10001 → 0 < value (attach s k v) x
+    → (i : ℕ) × At (attach s k v) (snoc a s.size k) x i
+attach_cover s a h k v x hx present =
+  let ways : (k ≡ x) ⊎ (k ≢ x) = omega in
+  elim ways [
+    inl inserted ↦ (s.size + 1, (omega, omega, snoc_end a s.size k ∙ inserted))
+  | inr other ↦
+      let active : 0 < value s x = omega (get_or-set-ne s.codes k x v 0 other) in
+      let seen = h.cover x hx active in
+      (seen.0, (seen.1.0, omega seen.1.1, snoc_old a s.size k seen.0 seen.1.1 ∙ seen.1.2))
+  ]
+
+attached : (s : Cache) → WellFormed s → (a : Order) → Fits s a → (k v : ℕ)
+    → k < 10001 → value s k ≡ 0 → 0 < v → Fits (attach s k v) (snoc a s.size k)
+attached s ok a h k v hk vacant pos = record {
+  head = snoc_old a s.size k 0 omega ∙ h.head;
+  tail = snoc_tail a s.size k;
+  live = attach_live s ok a h k v hk vacant pos;
+  cover = attach_cover s a h k v;
+  unique = snoc_unique s a h k hk vacant;
+  edge = attach_edges s ok a h k v hk vacant;
+}
+
+pub attach_ok : (s : Cache) → WellFormed s → (k v : ℕ)
+    → k < 10001 → value s k ≡ 0 → 0 < v → s.size < s.capacity → WellFormed (attach s k v)
+attach_ok s ok k v hk vacant pos room =
+  let p = prior s 10002 in
+  (ok.0, omega, length-set s.codes k v ∙ ok.2,
+   length-set (set s.prev k p) 10002 k ∙ length-set s.prev k p ∙ ok.3,
+   length-set (set s.next p k) k 10002 ∙ length-set s.next p k ∙ ok.4,
+   (snoc ok.5.0 s.size k, attached s ok ok.5.0 ok.5.1 k v hk vacant pos))
+
+pub inserted : (s : Cache) → WellFormed s → (k v : ℕ) → k < 10001 → 0 < v
+    → value s k ≡ 0 → s.size < s.capacity → Written s (attach s k v) k v
+inserted s ok k v hk pos vacant room a h =
+  insert vacant room (refl, refl, refl, attached s ok a h k v hk vacant pos)
+
+pub updated : (s : Cache) → WellFormed s → (k v : ℕ) → k < 10001 → 0 < v
+    → 0 < value s k → Written s (attach (cut s k) k v) k v
+updated s ok k v hk pos present a h =
+  let hit = h.cover k hk present in
+  let removed_ok = cut_ok s ok k hk present in
+  let shorter = removed s ok a h k hit.0 hit.1 in
+  let vacant : value (cut s k) k ≡ 0 = get_or-set_same s.codes k 0 0 (omega ok.2) in
+  update hit.0 hit.1 present
+    (refl, omega (hit.1.0, hit.1.1), set-set s.codes k 0 v,
+     attached (cut s k) removed_ok (erase a hit.0) shorter k v hk vacant pos)
+
+pub evicted : (s : Cache) → WellFormed s → (k v : ℕ) → k < 10001 → 0 < v
+    → value s k ≡ 0 → s.size ≡ s.capacity → Written s (attach (cut s (after s 10001)) k v) k v
+evicted s ok k v hk pos vacant full a h =
+  let live = h.live 1 omega (omega ok.0) in
+  let other : a 1 ≢ k = grind only (live.1, vacant) in
+  let removed_ok = cut_ok s ok (a 1) live.0 live.1 in
+  let shorter = removed s ok a h (a 1) 1 (omega, omega ok.0, refl) in
+  let gone : value (cut s (a 1)) k ≡ 0 = get_or-set-ne s.codes (a 1) k 0 0 other ∙ vacant in
+  rw (first s a h)
+    (evict vacant full (omega ok.0) (refl, omega ok.0, refl,
+      attached (cut s (a 1)) removed_ok (erase a 1) shorter k v hk gone pos))

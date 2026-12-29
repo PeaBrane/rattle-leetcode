@@ -1,6 +1,6 @@
 # Reading and reusing a proof
 
-Start with the claim in the Rattle function. Read the AnTT predicate as a description of legal answers. Then look at the loop state that connects the input, the work already done and the output. A useful test is to imagine what a wrong answer would have to prove.
+Start with the claim in the Rattle function. Read the AnTT predicate as a description of legal answers. Then look at the loop state that connects the input, the work already done and the output. A useful test is to imagine what a wrong answer would have to prove. See [the transfer exercises](TRANSFER.md) for examples of sharing one contract across multiple algorithms.
 
 ## 1. A score and a witness
 
@@ -21,7 +21,7 @@ The [program](src/rob.rt) stores two totals. The proof still exhibits a legal se
 
 ### Container and Koko
 
-[Container](specs/Lib.antt#L148) minimizes **upper bounds**. A feasible bound covers every pair. On an empty input every natural number qualifies, so the least one is zero. This avoids inventing a pair when none exists. [Endpoint dominance](proofs/Container.antt) lets a comparison exclude a whole set of pairs.
+[Container](specs/Lib.antt#L162) minimizes **upper bounds**. A feasible bound covers every pair. On an empty input every natural number qualifies, so the least one is zero. This avoids inventing a pair when none exists. [Endpoint dominance](proofs/Container.antt) lets a comparison exclude a whole set of pairs.
 
 For [Koko](specs/Koko.antt), a feasible speed has a separate allocation of hours to each pile. On `[3,3]` with three hours, speed 2 would need two hours for each pile. Summing bananas before dividing would incorrectly admit it. `allocate` constructs a schedule when the rounded sum fits. `faster_bound` excludes every slower rate when that sum is too large. The [binary search proof](proofs/Search.antt) retains a feasible upper endpoint and a lower bound on all feasible rates.
 

@@ -1,0 +1,110 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    List, ℕ, cond, length, inl, inr, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from native.Bool use leb
+from std.List use map
+from native.List use length-map, get_or-map_of_lt
+from Traversal.Marks use cell
+from Algorithms.Common use Witness
+from Rattle.exercises.specs.Islands use Connected, here, link, back, chain, Land, Exact
+
+abbrev pub tile : ℕ → ℕ → ℕ
+tile day index = cond (leb day index) 1 0
+
+abbrev pub board : List ℕ → ℕ → List ℕ
+board days d = map (tile d) days
+
+-- Use actual undirected four-neighbor paths. Requiring dry endpoints
+-- also handles the one-row case, where a trivial path can suffice.
+abbrev pub Reaches : List ℕ → ℕ → ℕ → Type 0
+Reaches g w j = (length g - w ≤ j) × (j < length g) × Land g j ×
+    Witness (λ i. (i < w) × Land g i × Connected g w j i)
+
+abbrev pub CanCross : List ℕ → ℕ → ℕ → Type 0
+CanCross days w d = (d ≤ length days) × Witness (Reaches (board days d) w)
+
+-- A path cannot go from land to isolated water.
+dry_ends : (g : List ℕ) (w i j : ℕ) → Connected g w i j →
+    (Land g i → Land g j) × (Land g j → Land g i)
+dry_ends g w _ _ (here i) = (λ h. h, λ h. h)
+dry_ends g w _ _ (link i j p q side a b) = (λ h. b, λ h. a)
+dry_ends g w _ _ (back i j h) =
+    let ends = dry_ends g w i j h in (ends.1, ends.0)
+dry_ends g w _ _ (chain i j k h t) =
+    let left = dry_ends g w i j h in
+    let right = dry_ends g w j k t in
+    (λ a. right.0 (left.0 a), λ b. left.1 (right.1 b))
+
+-- The label gives a concrete endpoint. Conversely, any top endpoint
+-- bounds its component minimum, so no valid bottom cell can be missed.
+pub from_minimum : (g : List ℕ) (w : ℕ) (m : List ℕ) (j : ℕ)
+    → Exact g w m → length g - w ≤ j → j < length g
+    → Land g j → cell m j < w → Reaches g w j
+from_minimum g w m j full last ok dry hit =
+    let path = (full.0 j ok).1 in
+    (last, ok, dry, (cell m j, (hit, (dry_ends g w j _ path).0 dry, path)))
+
+pub to_minimum : (g : List ℕ) (w : ℕ) (m : List ℕ) (j : ℕ)
+    → Exact g w m → w ≤ length g → Reaches g w j → cell m j < w
+to_minimum g w m j full width reach =
+    let i = reach.3.0 in
+    let top = reach.3.1 in
+    let inside : i < length g = omega top.0 in
+    omega only (top.0, (full.0 i inside).0, (full.1 j i reach.1 inside).0 top.2)
+
+dry_before : (days : List ℕ) (d e i : ℕ) → d ≤ e → i < length (board days e)
+    → Land (board days e) i → Land (board days d) i
+dry_before days d e i le ok dry =
+    let bound : i < length days = omega (length-map days (tile e)) in
+    grind only (le, dry, get_or-map_of_lt days 0 0 i (tile e) bound,
+                        get_or-map_of_lt days 0 0 i (tile d) bound)
+
+-- Transport the very same path back to an earlier day.
+path_before : (days : List ℕ) (w d e : ℕ) → d ≤ e → (i j : ℕ)
+    → Connected (board days e) w i j → Connected (board days d) w i j
+path_before days w d e le _ _ (here i) = here i
+path_before days w d e le _ _ (link i j p q side a b) =
+    let eq : length (board days d) ≡ length (board days e) =
+          omega (length-map days (tile d), length-map days (tile e)) in
+    link i j omega omega side (dry_before days d e i le p a) (dry_before days d e j le q b)
+path_before days w d e le _ _ (back i j h) = back i j (path_before days w d e le i j h)
+path_before days w d e le _ _ (chain i j k h t) =
+    chain i j k (path_before days w d e le i j h) (path_before days w d e le j k t)
+
+pub earlier : (days : List ℕ) (w d e : ℕ) → w ≤ length days → d ≤ e
+    → CanCross days w e → CanCross days w d
+earlier days w d e width le later =
+    let j = later.1.0 in
+    let bottom = later.1.1 in
+    let i = bottom.3.0 in
+    let top = bottom.3.1 in
+    let ld = length-map days (tile d) in
+    let leq = length-map days (tile e) in
+    (omega later.0,
+     (j, (omega bottom.0, omega bottom.1, dry_before days d e j le bottom.1 bottom.2,
+          (i, (top.0, dry_before days d e i le (omega top.0) top.1,
+               path_before days w d e le j i top.2)))))
+
+-- Initially every cell is dry. Walk straight up from the last cell.
+upward : (g : List ℕ) (w : ℕ) → 0 < w → ((i : ℕ) → i < length g → Land g i)
+    → (fuel j : ℕ) → j < fuel → j < length g
+    → Witness (λ i. (i < w) × Land g i × Connected g w j i)
+upward g w pos dry zero j bound ok = absurd omega
+upward g w pos dry (suc fuel) j bound ok =
+    let cases : (j < w) ⊎ (w ≤ j) = omega in
+    elim cases [
+      inl top ↦ (j, (top, dry j ok, here j))
+    | inr rest ↦
+        let path = upward g w pos dry fuel (j - w) omega omega in
+        (path.0, (path.1.0, path.1.1, chain j (j - w) path.0
+            (link j (j - w) ok omega (inr omega) (dry j ok) (dry (j - w) omega)) path.1.2))
+    ]
+
+pub day_zero : (days : List ℕ) (w : ℕ) → 0 < w → w ≤ length days → CanCross days w 0
+day_zero days w pos width =
+    let g = board days 0 in
+    let len = length-map days (tile 0) in
+    let dry : (i : ℕ) → i < length g → Land g i = λ i ok.
+        grind only (get_or-map_of_lt days 0 0 i (tile 0) (omega only (len, ok))) in
+    let j = length days - 1 in
+    (omega, (j, (omega, omega, dry j omega, upward g w pos dry (length days) j omega omega)))

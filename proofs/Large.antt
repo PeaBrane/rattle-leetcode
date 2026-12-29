@@ -1,0 +1,53 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Large ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use length, ◌≡◌, [], ◌∷◌, ◌++◌
+from Traversal.Marks use cell
+from native.List use get_elem?-eq-get_or, length-append, get_or-append, get_or-append_right
+from Rattle.exercises.specs.Large use advance, finish, score, Around
+
+pub large-sizes-loop-k-preserved {𝓁} : needs.large-sizes-loop-k-preserved-goal {𝓁}
+large-sizes-loop-k-preserved k =
+  let l = k.loop-k in
+  let end : cell (l.freq ++ [ 0 ]) (length l.freq) ≡ 0 =
+        grind only (get_or-append_right l.freq [ 0 ] 0 (length l.freq) omega) in
+  (grind length-append, λ i hi. grind (get_or-append, l.invariant.1 i))
+
+pub large-largest_island-loop-i-preserved {𝓁} : needs.large-largest_island-loop-i-preserved-goal {𝓁}
+large-largest_island-loop-i-preserved k =
+  let l = k.loop-i in
+  let step = advance k.args.grid.now k.args.cols l.i l.best k.area-score.result k.if-score-best.best
+      l.invariant grind_qf k.area-score.ensures.area grind_qf grind_qf grind_qf in
+  grind_qf
+
+pub large-largest_island-returns-clause-largest {𝓁} : needs.large-largest_island-returns-clause-largest-goal {𝓁}
+large-largest_island-returns-clause-largest k =
+  finish k.args.grid.now k.args.cols k.loop-i.best
+    (grind only (k.loop-i.invariant, k.loop-i-test.is, k.loop-i.is-between, k.len.ensures.value))
+
+pub large-area-returns-clause-area {𝓁} : needs.large-area-returns-clause-area-goal {𝓁}
+large-area-returns-clause-area k =
+  let a = k.args in
+  let l = k.after-if-x-gt0.left in
+  let u = k.if-x-cols.up in
+  let r = k.after-if-x-len.right in
+  let v = k.if-cols-len.down in
+  let slots : Around a.grid.now a.cols a.x l u r v =
+        (grind_qf, grind_qf, grind_qf, grind_qf, λ j ok side. grind_qf) in
+  score a.grid.now a.labels.now a.freq.now a.cols a.x l u r v
+    k.pick-a.result k.pick-b.result k.pick-c.result k.pick-d.result k.sizes_sum.result
+    k.requires.size.1 k.requires.inside.0 k.requires.exact k.requires.counts slots
+    k.pick-a.ensures.pick k.pick-b.ensures.pick k.pick-c.ensures.pick k.pick-d.ensures.pick
+    k.pick-a.ensures.inside k.pick-b.ensures.inside k.pick-c.ensures.inside k.pick-d.ensures.inside
+    (grind only (get_elem?-eq-get_or, k.requires.size, k.requires.inside,
+       k.element-labels.is, k.sizes_sum.ensures.sum))
+
+pub large-sizes_sum-returns-clause-sum {𝓁} : needs.large-sizes_sum-returns-clause-sum-goal {𝓁}
+large-sizes_sum-returns-clause-sum k =
+  (k.credit-u.result, k.credit-v.result, k.credit-w.result, k.credit-z.result,
+   grind only (get_elem?-eq-get_or, k.requires.inside.1, k.element-freq.is, k.credit-u.ensures.once),
+   grind only (get_elem?-eq-get_or, k.requires.inside.2, k.element-freq-2.is, k.credit-v.ensures.once),
+   grind only (get_elem?-eq-get_or, k.requires.inside.3, k.element-freq-3.is, k.credit-w.ensures.once),
+   grind only (get_elem?-eq-get_or, k.requires.inside.4, k.element-freq-4.is, k.credit-z.ensures.once),
+   grind only (get_elem?-eq-get_or, k.requires.inside.0, k.element-freq-5.is))

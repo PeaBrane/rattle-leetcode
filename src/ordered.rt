@@ -1,0 +1,66 @@
+//! #1656. IDs start at one. Nonzero tokens represent opaque payloads.
+ghost { from Rattle.exercises.specs.Ordered use StreamReady, Hole, Blank };
+ghost { from Algorithms.Common use Absent };
+ghost { from native.List use take, set, get_or };
+
+#[derive(Drop)]
+#[total]
+pub struct OrderedStream {
+    slots: Vec<u32>,
+    cursor: usize,
+}
+
+#[total]
+fn flush(slots: &[u32], start: usize) -> Vec<u32>
+    requires bound { start ≤ length slots.now }
+    requires filled { Absent (Hole slots.now) start }
+    ensures ready { StreamReady slots.now (start + length result) }
+    ensures chunk { take start slots.now ++ result ≡ take (start + length result) slots.now }
+{
+    let mut out = Vec::new();
+    let mut i = start;
+    while i < slots.len() {
+        let v = slots[i];
+        if v == 0 {
+            break;
+        }
+        out.push(v);
+        i += 1;
+    }
+    out
+}
+
+impl OrderedStream {
+    #[total]
+    pub fn new(n: usize) -> Self
+        ensures empty { Blank result.slots n }
+        ensures start { result.cursor ≡ 0 }
+        ensures ready { StreamReady result.slots result.cursor }
+    {
+        let mut slots = Vec::new();
+        for i in 0..n {
+            slots.push(0u32);
+        }
+        Self { slots, cursor: 0 }
+    }
+
+    #[total]
+    pub fn insert(&mut self, id: usize, value: u32) -> Vec<u32>
+        requires ready { StreamReady self.old.slots self.old.cursor }
+        requires index { (0 < id) × (id ≤ length self.old.slots) }
+        requires token { 0 < value }
+        ensures arrival { Hole self.old.slots (id - 1) → self.new.slots ≡ set self.old.slots (id - 1) value }
+        ensures duplicate { 0 < get_or self.old.slots (id - 1) 0 → self.new.slots ≡ self.old.slots }
+        ensures size { length self.new.slots ≡ length self.old.slots }
+        ensures ready { StreamReady self.new.slots self.new.cursor }
+        ensures advance { self.new.cursor ≡ self.old.cursor + length result }
+        ensures once { take self.old.cursor self.old.slots ++ result ≡ take self.new.cursor self.new.slots }
+    {
+        if self.slots[id - 1] == 0 {
+            self.slots[id - 1] = value;
+        }
+        let out = flush(&self.slots, self.cursor);
+        self.cursor += out.len();
+        out
+    }
+}

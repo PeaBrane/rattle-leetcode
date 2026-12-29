@@ -1,0 +1,46 @@
+from RattleGenerated.Prelude use ThisTarget
+mod CrossingLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use
+    crossing-dry_grid-given, crossing-can_cross-given, crossing-latest_day_to_cross-given,
+    check_crossing-reference-given, check_crossing-run-given
+from Rattle.exercises.specs.Crossing use board, Reaches, CanCross
+from Algorithms.Common use Absent
+from native.List use take
+from RattleGenerated.Prelude use ⊤, ℕ, length, ◌-◌, ◌≤◌, ◌≡◌
+
+abbrev pub crossing-dry_grid {𝓁} : crossing-dry_grid-given {𝓁, _}
+crossing-dry_grid = record {
+  loop-i = λ l. (length l.grid ≡ l.i) × (l.grid ≡ take l.i (board l.days.now l.day));
+}
+
+abbrev pub crossing-can_cross {𝓁} : crossing-can_cross-given {𝓁, _}
+crossing-can_cross = record {
+  loop-j = λ l. Absent (Reaches l.grid l.cols) l.j;
+}
+
+abbrev pub crossing-latest_day_to_cross {𝓁} : crossing-latest_day_to_cross-given {𝓁, _}
+crossing-latest_day_to_cross = record {
+  loop-lo = λ l. (l.lo ≤ l.hi) × (l.hi ≤ length l.days.now)
+    × CanCross l.days.now l.cols l.lo
+    × ((d : ℕ) → CanCross l.days.now l.cols d → d ≤ l.hi);
+  loop-lo-measure = λ l. l.hi - l.lo;
+}
+
+abbrev pub check_crossing-reference {𝓁} : check_crossing-reference-given {𝓁, _}
+check_crossing-reference = record {
+  loop-step = λ l. ⊤;
+  loop-i = λ l. ⊤;
+  loop-round = λ l. ⊤;
+  loop-a = λ l. ⊤;
+  loop-b = λ l. ⊤;
+  loop-j = λ l. ⊤;
+}
+
+abbrev pub check_crossing-run {𝓁} : check_crossing-run-given {𝓁, _}
+check_crossing-run = record {
+  loop-code = λ l. ⊤;
+  loop-k = λ l. ⊤;
+  loop-width = λ l. ⊤;
+  loop-x = λ l. length l.large ≡ l.x;
+}

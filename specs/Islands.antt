@@ -1,0 +1,152 @@
+from RattleGenerated.Prelude use
+    List, inl, inr, cond, eqb, length, refl, ℕ,
+    ◌%◌, ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from native.List use set, get_or-set_same, get_or-set-ne, length-set
+from Traversal.Marks use cell
+from Algorithms.Common use Witness, Absent
+
+-- The larger index comes first. Horizontal edges cannot cross a row boundary.
+abbrev pub Side : ℕ → ℕ → ℕ → Type 0
+Side w x y = ((x ≡ y + 1) × (x % w ≢ 0)) ⊎ (x ≡ y + w)
+
+abbrev pub Land : List ℕ → ℕ → Type 0
+Land g i = cell g i ≡ 1
+
+-- Undirected four-neighbor connectivity, with water isolated.
+pub data Connected (g : List ℕ) (w : ℕ) : ℕ → ℕ → Type 0 where
+  here : (i : ℕ) → Connected g w i i
+  link : (x y : ℕ) → x < length g → y < length g → Side w x y
+      → Land g x → Land g y → Connected g w x y
+  back : (i j : ℕ) → Connected g w i j → Connected g w j i
+  chain : (i j k : ℕ) → Connected g w i j → Connected g w j k → Connected g w i k
+
+-- Count a land cell exactly when no earlier cell is connected to it.
+pub data Tally (g : List ℕ) (w : ℕ) : ℕ → ℕ → Type 0 where
+  begin : Tally g w 0 0
+  water : (i n : ℕ) → Tally g w i n → cell g i ≢ 1 → Tally g w (i + 1) n
+  leader : (i n : ℕ) → Tally g w i n → Land g i → Absent (Connected g w i) i
+      → Tally g w (i + 1) (n + 1)
+  other : (i n : ℕ) → Tally g w i n → Land g i → Witness (λ j. (j < i) × Connected g w i j)
+      → Tally g w (i + 1) n
+
+abbrev pub Sound : List ℕ → ℕ → (ℕ → ℕ) → Type 0
+Sound g w f = (i : ℕ) → i < length g → (f i ≤ i) × Connected g w i (f i)
+
+abbrev pub Exact : List ℕ → ℕ → List ℕ → Type 0
+Exact g w m = Sound g w (cell m) ×
+    ((i j : ℕ) → i < length g → j < length g →
+        (Connected g w i j → cell m i ≡ cell m j)
+      × (cell m i ≡ cell m j → Connected g w i j))
+
+abbrev pub Forest : List ℕ → Type 0
+Forest m = (i : ℕ) → i < length m → cell m i ≤ i
+
+-- A ghost map gives every node its representative. Following a parent
+-- preserves it, and a root represents itself.
+abbrev pub Roots : List ℕ → (ℕ → ℕ) → Type 0
+Roots m f = (i : ℕ) → i < length m →
+    (f (cell m i) ≡ f i) × (cell m i ≡ i → f i ≡ i)
+
+abbrev pub Splitting : List ℕ → List ℕ → ℕ → ℕ → Type 0
+Splitting m u x i = (f : ℕ → ℕ) → Roots m f → Roots u f × (f x ≡ f i)
+
+abbrev pub Found : List ℕ → List ℕ → ℕ → ℕ → Type 0
+Found m u x a = (f : ℕ → ℕ) → Roots m f → Roots u f × (f x ≡ a) × (f a ≡ a)
+
+abbrev pub Joined : List ℕ → ℕ → List ℕ → List ℕ → ℕ → ℕ → Type 0
+Joined g w m u x y = (f : ℕ → ℕ) → Roots m f → Sound g w f →
+    (h : ℕ → ℕ) × Roots u h × Sound g w h × (Land g x → Land g y → h x ≡ h y)
+    × ((i j : ℕ) → f i ≡ f j → h i ≡ h j)
+
+abbrev pub Scanned : List ℕ → ℕ → List ℕ → ℕ → Type 0
+Scanned g w m k = (f : ℕ → ℕ) × Roots m f × Sound g w f ×
+    ((i j : ℕ) → i < k → j < length g → Side w i j → Land g i → Land g j → f i ≡ f j)
+
+abbrev pub Flattening : List ℕ → ℕ → List ℕ → ℕ → Type 0
+Flattening g w m k = (length m ≡ length g) × Forest m ×
+    (f : ℕ → ℕ) × Roots m f × Sound g w f × ((i j : ℕ) → Connected g w i j → f i ≡ f j)
+      × ((i : ℕ) → i < k → cell m i ≡ f i)
+
+-- A single parent write merges exactly the two old root classes.
+abbrev paint : ℕ → ℕ → ℕ → ℕ
+paint lo hi a = cond (eqb a hi) lo a
+
+pub combine : (g : List ℕ) (w : ℕ) (m t u : List ℕ) (x y a b lo hi : ℕ)
+    → x < length g → y < length g → Connected g w x y
+    → Found m t x a → Found t u y b
+    → lo ≤ hi → ((a ≡ lo) × (b ≡ hi)) ⊎ ((b ≡ lo) × (a ≡ hi))
+    → Joined g w m (set u hi lo) x y
+combine g w m t u x y a b lo hi hx hy edge left right le order f roots sound =
+  let one = left f roots in
+  let two = right f one.0 in
+  let through = chain _ _ _ (chain _ _ _ (back _ _ (sound x hx).1) edge) (sound y hy).1 in
+  let change : Connected g w hi lo = grind only (order, one.1, two.1, through, back _ _ through) in
+  let fixed : (f lo ≡ lo) × (f hi ≡ hi) = grind only (order, one.2, two.2) in
+  (λ i. paint lo hi (f i),
+   λ i ok.
+     let old = two.0 i (grind length-set) in
+     (grind only (old.0, fixed, get_or-set-ne, get_or-set_same, ok, length-set),
+      λ same. grind only (old.1, fixed, get_or-set-ne, get_or-set_same, ok, length-set, same)),
+   λ i ok.
+     let prev = sound i ok in
+     let cases : (f i ≡ hi) ⊎ (f i ≢ hi) = omega in
+     elim cases [
+       inl hit ↦ (grind only (prev.0, hit, le), grind only (hit, chain i hi lo (grind only (hit, prev.1)) change))
+     | inr miss ↦ (grind only (prev.0, miss), grind only (miss, prev.1))
+     ],
+   λ lx ly. grind only (one.1, two.1, order),
+   λ i j same. grind only (same))
+
+pub scan : (g : List ℕ) (w : ℕ) (m t u : List ℕ) (x l v : ℕ)
+    → Scanned g w m x → Joined g w m t x l → Joined g w t u x v
+    → ((j : ℕ) → Side w x j → (j ≡ l) ⊎ (j ≡ v)) → Scanned g w u (x + 1)
+scan g w m t u x l v old left up neighbors =
+  let a = left old.0 old.1 old.2 in
+  let b = up a.0 a.1 a.2 in
+  (b.0, b.1, b.2, λ i j hi hj side li lj.
+     let cases : (i < x) ⊎ (i ≡ x) = omega in
+     elim cases [
+       inl prev ↦ b.4 i j (a.4 i j (old.3 i j prev hj side li lj))
+     | inr eq ↦
+         let options = neighbors j (grind only (eq, side)) in
+         elim options [
+           inl el ↦ b.4 i j (grind only (eq, el, a.3 (grind only (eq, li)) (grind only (el, lj))))
+         | inr ev ↦ grind only (eq, ev, b.3 (grind only (eq, li)) (grind only (ev, lj)))
+         ]
+     ])
+
+pub closed : (g : List ℕ) (w : ℕ) (m : List ℕ) (done : Scanned g w m (length g))
+    → (i j : ℕ) → Connected g w i j → done.0 i ≡ done.0 j
+closed g w m done _ _ (here i) = refl
+closed g w m done _ _ (link i j p q side li lj) = done.3 i j p q side li lj
+closed g w m done _ _ (back i j h) = grind only (closed g w m done i j h)
+closed g w m done _ _ (chain i j k h t) =
+  grind only (closed g w m done i j h, closed g w m done j k t)
+
+pub finish : (g : List ℕ) (w : ℕ) (m : List ℕ) → Flattening g w m (length g) → Exact g w m
+finish g w m done =
+  (λ i p. grind only (done.4 i p, done.6 i p),
+   λ i j p q.
+      (λ path. grind only (done.5 i j path, done.6 i p, done.6 j q),
+       λ same. chain i (done.2 i) j (done.4 i p).1
+          (back _ _ (grind only (same, done.6 i p, done.6 j q, (done.4 j q).1)))))
+
+pub count_cell : (g : List ℕ) (w : ℕ) (m : List ℕ) (i n out : ℕ) → Exact g w m
+    → i < length g → Tally g w i n
+    → (cell g i ≢ 1 → out ≡ n)
+    → (Land g i → cell m i ≡ i → out ≡ n + 1)
+    → (cell m i ≢ i → out ≡ n) → Tally g w (i + 1) out
+count_cell g w m i n out done ok prev skip same diff =
+  let tile : Land g i ⊎ (cell g i ≢ 1) = omega in
+  elim tile [
+    inl land ↦
+      let cases : (cell m i ≡ i) ⊎ (cell m i ≢ i) = omega in
+      elim cases [
+        inl eq ↦ rw (same land eq) (leader i n prev land λ j lt path.
+          omega only (lt, eq, (done.0 j omega).0, (done.1 i j ok omega).0 path))
+      | inr ne ↦
+          let old = done.0 i ok in
+          rw (diff ne) (other i n prev land (cell m i, (omega old.0, old.1)))
+      ]
+  | inr dry ↦ rw (skip dry) (water i n prev dry)
+  ]

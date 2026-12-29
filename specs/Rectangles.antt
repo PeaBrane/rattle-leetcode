@@ -1,0 +1,120 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, ◌++◌, length, take, pos, ℕ, ℤ, refl, ◌+◌, ◌-◌, ◌*◌, ◌/◌, ◌%◌,
+    ◌<◌, ◌≤◌, ◌+ℤ◌, ◌-ℤ◌, ◌≤ℤ◌, ◌≡◌
+from RattleIntegers.Integer use positive_part
+from RattleIntegers.Proofs.Integer use integers
+from Rattle.exercises.specs.Weighted use Table, prefix, Selected, Owns, Tickets, mono, step
+from Prim.Native.Nat use suc
+from native.Fin use mk, val_path
+from native.List use get_or, get_or-map_of_lt, length-map, take-suc
+from native.Nat use
+    add-mul-mod_self_right, mod-eq_of_lt,
+    add-mul-div_left, div-eq_of_lt, mul-le-mul_right, mul_comm, suc-mul
+from std.List use map, map-append
+from std.Path use ap, ◌∙◌
+
+abbrev pub Rect : Type 0
+Rect = ℤ × ℤ × ℤ × ℤ
+
+abbrev pub Point : Type 0
+Point = ℤ × ℤ
+
+abbrev pub span : ℤ → ℤ → ℕ
+span lo hi = positive_part (hi -ℤ lo +ℤ pos 1)
+
+abbrev pub area : Rect → ℕ
+area r = span r.1 r.3 * span r.0 r.2
+
+abbrev pub cell : List Rect → ℕ → Rect
+cell rs i = get_or rs i (pos 0, pos 0, pos 0, pos 0)
+
+-- The #528 interface accepts u64 weights. A rectangle may be empty.
+abbrev pub Fits : List Rect → Type 0
+Fits rs = (i : ℕ) → i < length rs → area (cell rs i) ≤ 18446744073709551615
+
+abbrev pub weights : List Rect → List ℕ
+weights rs = map area rs
+
+abbrev pub mass : List Rect → ℕ
+mass rs = prefix (weights rs) (length (weights rs))
+
+abbrev pub Prepared : List Rect → List ℕ → Type 0
+Prepared rs cuts = Table (weights rs) (length (weights rs)) cuts
+
+pub grow : (rs : List Rect) (i : ℕ) → i < length rs →
+    weights (take (i + 1) rs) ≡ weights (take i rs) ++ [ area (cell rs i) ]
+grow rs i ok =
+  let next : i + 1 ≡ suc i = omega in
+  rw (next, take-suc rs i (pos 0, pos 0, pos 0, pos 0) ok, map-append area)
+
+pub size : (rs : List Rect) → length (weights rs) ≡ length rs
+size rs = length-map rs area
+
+pub bucket : (rs : List Rect) (i : ℕ) → i < length rs →
+    prefix (weights rs) (i + 1) ≡ prefix (weights rs) i + area (cell rs i)
+bucket rs i ok = step (weights rs) i ∙ ap (λ a. prefix (weights rs) i + a)
+    (get_or-map_of_lt rs (pos 0, pos 0, pos 0, pos 0) 0 i area ok)
+
+abbrev pub Inside : Rect → Point → Type 0
+Inside r p = (r.0 ≤ℤ p.0) × (p.0 ≤ℤ r.2) × (r.1 ≤ℤ p.1) × (p.1 ≤ℤ r.3)
+
+abbrev pub Disjoint : List Rect → Type 0
+Disjoint rs = (i j : ℕ) → i < length rs → j < length rs → (p : Point) →
+    Inside (cell rs i) p → Inside (cell rs j) p → i ≡ j
+
+abbrev pub rank : Rect → Point → ℕ
+rank r p = positive_part (p.0 -ℤ r.0) + positive_part (p.1 -ℤ r.1) * span r.0 r.2
+
+abbrev pub unrank : Rect → ℕ → Point
+unrank r k = (r.0 +ℤ pos (k % span r.0 r.2), r.1 +ℤ pos (k / span r.0 r.2))
+
+abbrev pub Decoded : Rect → ℕ → Point → Type 0
+Decoded r k p = Inside r p × (rank r p ≡ k) × (p ≡ unrank r k)
+
+abbrev pub Picked : List Rect → ℕ → Point → Type 0
+Picked rs t p = (i : ℕ) × Selected (weights rs) t i × (i < length rs)
+    × Decoded (cell rs i) (t - prefix (weights rs) i) p
+
+-- A point in an inclusive signed rectangle has a bounded row-major rank.
+pub inverse : (r : Rect) (p : Point) → Inside r p →
+    (rank r p < area r) × (unrank r (rank r p) ≡ p)
+inverse r p inside =
+  let w = span r.0 r.2 in
+  let x = positive_part (p.0 -ℤ r.0) in
+  let y = positive_part (p.1 -ℤ r.1) in
+  let col : x < w = grind only (inside.0, inside.1, integers) in
+  let row : y < span r.1 r.3 = grind only (inside.2, inside.3, integers) in
+  let bound : x + y * w < area r =
+        omega only (col, mul-le-mul_right w row, suc-mul y w) in
+  let rem : (x + y * w) % w ≡ x =
+        add-mul-mod_self_right x y w ∙ mod-eq_of_lt col in
+  let quo : (x + y * w) / w ≡ y =
+        rw (mul_comm y w, add-mul-div_left x y (omega only col), div-eq_of_lt col) omega in
+  (bound, rw (rem, quo) (grind only (inside.0, inside.2, integers)))
+
+-- For every picker satisfying the executable's contract, every actual
+-- lattice point in the union has exactly one preimage among valid tickets.
+pub unique_ticket : (rs : List Rect) → Disjoint rs → (pick : Tickets (weights rs) → Point)
+    → ((t : Tickets (weights rs)) → Picked rs t.val (pick t))
+    → (i : ℕ) → i < length rs → (p : Point) → Inside (cell rs i) p
+    → (t : Tickets (weights rs)) × (pick t ≡ p)
+      × ((u : Tickets (weights rs)) → pick u ≡ p → u ≡ t)
+unique_ticket rs disjoint pick correct i valid p inside =
+  let ws = weights rs in
+  let wi : i < length ws = omega (size rs) in
+  let r = cell rs i in
+  let inv = inverse r p inside in
+  let n = prefix ws i + rank r p in
+  let hit : Owns ws i n = (omega, omega (bucket rs i valid, inv.0)) in
+  let t : Tickets ws = mk n (omega (hit.1, mono ws (i + 1) (length ws) omega)) in
+  let got = correct t in
+  let at : got.0 ≡ i = (got.1.2 i wi).1 hit in
+  let local : n - prefix ws i ≡ rank r p = omega in
+  (t, got.3.2 ∙ (rw (at, local) inv.1),
+   λ u eq.
+     let other = correct u in
+     let j = other.0 in
+     let same = disjoint j i other.2 valid p (rw (← eq) other.3.0) inside in
+     let start : prefix ws j ≤ u.val = ((other.1.2 j (omega (size rs, other.2))).0 refl).0 in
+     let here : rank r p ≡ u.val - prefix ws i = rw (← same, ← eq) other.3.1 in
+     val_path (grind only (here, same, start)))

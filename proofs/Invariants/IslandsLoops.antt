@@ -1,0 +1,45 @@
+from RattleGenerated.Prelude use ThisTarget
+mod IslandsLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use
+    islands-root-given, islands-partition-given, islands-num_islands-given,
+    check_islands-run-given, check_islands-exhaustive-given
+from Rattle.exercises.specs.Islands use Splitting, Forest, Scanned, Flattening, Tally
+from Traversal.Marks use cell
+from RattleGenerated.Prelude use ⊤, length, ℕ, ◌+◌, ◌≡◌, ◌<◌, ◌≤◌
+
+abbrev pub islands-root {𝓁} : islands-root-given {𝓁, _}
+islands-root = record {
+  loop-i = λ l. (l.i ≤ l.x) × Forest l.parent.old × Splitting l.args.parent.old l.parent.old l.x l.i;
+  loop-i-measure = λ l. l.i;
+}
+
+abbrev pub islands-partition {𝓁} : islands-partition-given {𝓁, _}
+islands-partition = record {
+  loop-k = λ l. (length l.parent ≡ l.k) × ((i : ℕ) → i < l.k → cell l.parent i ≡ i);
+  loop-i = λ l. (length l.parent ≡ length l.grid.now) × Forest l.parent
+    × Scanned l.grid.now l.cols l.parent l.i;
+  loop-j = λ l. Flattening l.grid.now l.cols l.parent l.j;
+}
+
+abbrev pub islands-num_islands {𝓁} : islands-num_islands-given {𝓁, _}
+islands-num_islands = record {
+  loop-i = λ l. (l.count ≤ l.i) × Tally l.grid.now l.cols l.i l.count;
+}
+
+abbrev pub check_islands-exhaustive {𝓁} : check_islands-exhaustive-given {𝓁, _}
+check_islands-exhaustive = record {
+  loop-mask = λ l. ⊤;
+  loop-k = λ l. ⊤;
+  loop-seed = λ l. l.expected ≤ l.seed;
+  loop-round = λ l. ⊤;
+  loop-a = λ l. ⊤;
+  loop-b = λ l. ⊤;
+  loop-p = λ l. ⊤;
+}
+
+abbrev pub check_islands-run {𝓁} : check_islands-run-given {𝓁, _}
+check_islands-run = record {
+  loop-i = λ l. length l.board ≡ l.i;
+  loop-j = λ l. length l.board ≡ 90000;
+}

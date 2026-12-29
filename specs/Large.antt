@@ -1,0 +1,308 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    List, inl, inr, length, refl, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from native.List use set, get_or-set_same, get_or-set-ne, length-set
+from Traversal.Marks use cell
+from Algorithms.Common use IsMaximum, choose_feasible
+from Rattle.exercises.specs.Islands use Exact, Connected, Side, Land, here, link, back, chain
+
+-- A cardinality certificate accounts for every index exactly once.
+abbrev pub Count : (ℕ → Type 0) → ℕ → ℕ → Type 0
+Count p zero a = a ≡ 0
+Count p (suc i) a = (b : ℕ) × Count p i b ×
+    ((p i × (a ≡ b + 1)) ⊎ ((p i → ⊥) × (a ≡ b)))
+
+-- Switch on any x (possibly already land), then measure *any* land
+-- component y on the resulting board. The scan allows x in its first
+-- n positions. Only the empty prefix gets the default score zero.
+abbrev pub Feasible : List ℕ → ℕ → ℕ → ℕ → Type 0
+Feasible g w n a = ((n ≡ 0) × (a ≡ 0)) ⊎ ((x y : ℕ) × (x < n) × (y < length g)
+    × Land (set g x 1) y × Count (Connected (set g x 1) w y) (length g) a)
+
+abbrev pub Largest : List ℕ → ℕ → ℕ → Type 0
+Largest g w = IsMaximum (Feasible g w (length g))
+
+abbrev pub Center : List ℕ → ℕ → ℕ → ℕ → Type 0
+Center g w x a = Count (Connected (set g x 1) w x) (length g) a
+
+abbrev pub Best : List ℕ → ℕ → ℕ → ℕ → Type 0
+Best g w n b = Feasible g w n b × ((x : ℕ) → x < n → (s : ℕ) × Center g w x s × (s ≤ b))
+
+abbrev pub Counts : List ℕ → List ℕ → ℕ → Type 0
+Counts m f n = (r : ℕ) → r < length m → (cell f r ≤ n)
+    × Count (λ i. cell m i ≡ r) n (cell f r)
+
+abbrev pub Pick : List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+Pick g m x y r = ((r ≡ cell m x) ⊎ (Land g y × (r ≡ cell m y)))
+    × (Land g y → r ≡ cell m y)
+
+abbrev pub Seen : ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+Seen o a b c r = (r ≡ o) ⊎ (r ≡ a) ⊎ (r ≡ b) ⊎ (r ≡ c)
+
+abbrev pub Credit : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+Credit o a b c r size add = (Seen o a b c r × (add ≡ 0))
+    ⊎ ((Seen o a b c r → ⊥) × (add ≡ size))
+
+abbrev pub Sum : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+Sum o a b c d so sa sb sc sd total =
+    (u v w z : ℕ) × Credit o o o o a sa u × Credit o a o o b sb v
+    × Credit o a b o c sc w × Credit o a b c d sd z × (total ≡ so + u + v + w + z)
+
+mono : (p q : ℕ → Type 0) (n a b : ℕ) → Count p n a → Count q n b
+    → ((i : ℕ) → i < n → p i → q i) → a ≤ b
+mono p q zero a b s t sub = omega
+mono p q (suc i) a b s t sub =
+  let old = mono p q i s.0 t.0 s.1 t.1 (λ j h. sub j omega) in
+  grind only (old, s.2, t.2, sub i omega)
+
+convert : (p q : ℕ → Type 0) (n a : ℕ) → Count p n a
+    → ((i : ℕ) → i < n → (p i → q i) × (q i → p i)) → Count q n a
+convert p q zero a old same = old
+convert p q (suc i) a old same =
+  (old.0, convert p q i old.0 old.1 (λ j h. same j omega),
+   elim old.2 [
+     inl hit ↦ inl ((same i omega).0 hit.0, hit.1)
+   | inr miss ↦ inr (λ v. miss.0 ((same i omega).1 v), miss.1)
+   ])
+
+decide : (p : ℕ → Type 0) (n a k : ℕ) → Count p n a → k < n → p k ⊎ (p k → ⊥)
+decide p zero a k h hk = absurd omega
+decide p (suc i) a k h hk =
+  let cases : (k < i) ⊎ (k ≡ i) = omega in
+  elim cases [
+    inl prev ↦ decide p i h.0 k h.1 prev
+  | inr last ↦ rw last (elim h.2 [ inl hit ↦ inl hit.0 | inr miss ↦ inr miss.0 ])
+  ]
+
+
+union : (p q : ℕ → Type 0) (n a b : ℕ) → Count p n a → Count q n b
+    → ((i : ℕ) → p i → q i → ⊥) → Count (λ i. p i ⊎ q i) n (a + b)
+union p q zero a b s t dis = omega
+union p q (suc i) a b s t dis =
+  (s.0 + t.0, union p q i s.0 t.0 s.1 t.1 dis,
+   elim s.2 [
+     inl hit ↦ elim t.2 [
+       inl both ↦ absurd (dis i hit.0 both.0)
+     | inr miss ↦ inl (inl hit.0, omega (hit.1, miss.1))
+     ]
+   | inr miss ↦ elim t.2 [
+       inl hit ↦ inl (inr hit.0, omega (miss.1, hit.1))
+     | inr none ↦ inr (λ z. elim z [ inl l ↦ miss.0 l | inr r ↦ none.0 r ], omega (miss.1, none.1))
+     ]
+   ])
+
+
+-- Any property stable across a land edge is stable along an undirected path.
+abbrev Adj : ℕ → ℕ → ℕ → Type 0
+Adj w i j = Side w i j ⊎ Side w j i
+
+abbrev Stable : List ℕ → ℕ → (ℕ → Type 0) → Type 0
+Stable g w p = (i j : ℕ) → i < length g → j < length g → Adj w i j
+    → Land g i → Land g j → p i → p j
+
+walk : (g : List ℕ) (w : ℕ) (p : ℕ → Type 0) → Stable g w p
+    → (i j : ℕ) → Connected g w i j → (p i → p j) × (p j → p i)
+walk g w p step _ _ (here i) = (λ z. z, λ z. z)
+walk g w p step _ _ (link i j hi hj side li lj) =
+  (step i j hi hj (inl side) li lj, step j i hj hi (inr side) lj li)
+walk g w p step _ _ (back i j h) =
+  let old = walk g w p step i j h in (old.1, old.0)
+walk g w p step _ _ (chain i j k h t) =
+  let l = walk g w p step i j h in
+  let r = walk g w p step j k t in
+  (λ z. r.0 (l.0 z), λ z. l.1 (r.1 z))
+
+edge : (g : List ℕ) (w i j : ℕ) → i < length g → j < length g → Adj w i j
+    → Land g i → Land g j → Connected g w i j
+edge g w i j hi hj adj li lj =
+  elim adj [
+    inl f ↦ link i j hi hj f li lj
+  | inr r ↦ back j i (link j i hj hi r lj li)
+  ]
+
+-- A component disjoint from the edit survives when we put the edit
+-- at its own seed instead. Each traversed edge avoids the old edit.
+untouched : (g : List ℕ) (w x y : ℕ) → (Connected (set g x 1) w y x → ⊥)
+    → (j : ℕ) → Connected (set g x 1) w y j → Connected (set g y 1) w y j
+untouched g w x y avoid j path =
+  let p : ℕ → Type 0 = λ i. Connected (set g x 1) w y i × Connected (set g y 1) w y i in
+  let keep : (i : ℕ) → i < length (set g x 1) → Land (set g x 1) i
+          → Connected (set g x 1) w y i → Land (set g y 1) i =
+        λ i hi li pi.
+          let ne : i ≢ x = λ eq. avoid (grind only (eq, pi)) in
+          grind only (ne, hi, li, get_or-set-ne, get_or-set_same, length-set) in
+  let step : Stable (set g x 1) w p = λ i k hi hk side li lk old.
+        let next = chain y i k old.0 (edge _ _ i k hi hk side li lk) in
+        (next, chain y i k old.1 (edge _ _ i k (grind length-set) (grind length-set)
+          side (keep i hi li old.0) (keep k hk lk next))) in
+  ((walk _ _ p step y j path).0 (here y, here y)).1
+
+pub finish : (g : List ℕ) (w b : ℕ) → Best g w (length g) b → Largest g w b
+finish g w b done = (done.0, λ a feasible.
+  elim feasible [
+    inl empty ↦ omega
+  | inr cand ↦
+      let x = cand.0 in
+      let y = cand.1 in
+      let p = Connected (set g x 1) w y in
+      elim (decide p (length g) a x cand.5 cand.2) [
+        inl hit ↦
+          let bound = done.1 x cand.2 in
+          omega only (bound.2, mono p (Connected (set g x 1) w x) (length g) a bound.0 cand.5 bound.1
+             (λ j hj path. chain x y j (back y x hit) path))
+      | inr miss ↦
+          let bound = done.1 y cand.3 in
+          omega only (bound.2, mono p (Connected (set g y 1) w y) (length g) a bound.0 cand.5 bound.1
+             (λ j hj. untouched g w x y miss j))
+      ]
+  ])
+
+pub advance : (g : List ℕ) (w x old s out : ℕ) → Best g w x old
+    → x < length g → Center g w x s → old ≤ out → s ≤ out
+    → (out ≡ old) ⊎ (out ≡ s) → Best g w (x + 1) out
+advance g w x old s out prior ok center le ge which =
+  let next : Feasible g w (x + 1) s = inr (x, x, omega, ok, get_or-set_same g x 1 0 ok, center) in
+  (elim prior.0 [
+     inl start ↦ let eq : out ≡ s = omega (start.1) in rw eq next
+   | inr h ↦ choose_feasible (Feasible g w (x + 1)) old s out
+       (inr (h.0, h.1, omega h.2, h.3, h.4, h.5)) next which
+   ],
+   λ j hj.
+     let cases : (j < x) ⊎ (j ≡ x) = omega in
+     elim cases [
+       inl prev ↦ let h = prior.1 j prev in (h.0, h.1, omega h.2)
+     | inr last ↦ (s, rw last center, ge)
+     ])
+
+-- A repeated label contributes no new cells. A fresh label contributes
+-- its entire class, disjoint from the union already counted.
+extend : (m : List ℕ) (n o a b c d old size add : ℕ) (q : ℕ → Type 0)
+    → Count (λ i. Seen o a b c (cell m i)) n old
+    → Count (λ i. cell m i ≡ d) n size
+    → Credit o a b c d size add
+    → ((r : ℕ) → ((Seen o a b c r ⊎ (r ≡ d)) → q r) × (q r → Seen o a b c r ⊎ (r ≡ d)))
+    → Count (λ i. q (cell m i)) n (old + add)
+extend m n o a b c d old size add q prior freq credit equ =
+  let p = Seen o a b c in
+  elim credit [
+    inl dup ↦
+      let same : old + add ≡ old = omega dup.1 in
+      rw same (convert (λ i. p (cell m i)) (λ i. q (cell m i)) n old prior
+        (λ i hi. let both = equ (cell m i) in
+          (λ h. both.0 (inl h), λ h. elim (both.1 h) [
+             inl l ↦ l
+           | inr r ↦ rw r dup.0
+           ])))
+  | inr fresh ↦
+      let counted = union (λ i. p (cell m i)) (λ i. cell m i ≡ d) n old size prior freq
+          (λ i l r. fresh.0 (rw (← r) l)) in
+      rw fresh.1 (convert (λ i. p (cell m i) ⊎ (cell m i ≡ d)) (λ i. q (cell m i)) n
+        (old + size) counted (λ i hi. equ (cell m i)))
+  ]
+
+abbrev pub Group : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+Group o a b c d r = Seen o a b c r ⊎ (r ≡ d)
+
+count_group : (m f : List ℕ) (n o a b c d s : ℕ) → Counts m f n
+    → o < length m → a < length m → b < length m → c < length m → d < length m
+    → Sum o a b c d (cell f o) (cell f a) (cell f b) (cell f c) (cell f d) s
+    → Count (λ i. Group o a b c d (cell m i)) n s
+count_group m f n o a b c d s freq ho ha hb hc hd sum =
+  let base = convert (λ i. cell m i ≡ o) (λ i. Seen o o o o (cell m i)) n (cell f o)
+        (freq o ho).1 (λ i hi. omega) in
+  let one = extend m n o o o o a _ _ sum.0 (Seen o a o o) base (freq a ha).1 sum.4
+        (λ r. omega) in
+  let two = extend m n o a o o b _ _ sum.1 (Seen o a b o) one (freq b hb).1 sum.5
+        (λ r. omega) in
+  let three = extend m n o a b o c _ _ sum.2 (Seen o a b c) two (freq c hc).1 sum.6
+        (λ r. omega) in
+  rw sum.8 (extend m n o a b c d _ _ sum.3 (Group o a b c d) three (freq d hd).1 sum.7
+        (λ r. (λ h. h, λ h. h)))
+
+-- Soundness of the local sum. Once a cell is reached, its entire old
+-- class remains reachable because switching x on preserves old links.
+abbrev Reaches : List ℕ → ℕ → ℕ → List ℕ → ℕ → Type 0
+Reaches g w x m r = (i : ℕ) → i < length g → cell m i ≡ r → Connected (set g x 1) w x i
+
+whole : (g : List ℕ) (w x : ℕ) (m : List ℕ) (y : ℕ)
+    → Exact g w m → x < length g → y < length g → Connected (set g x 1) w x y
+    → Reaches g w x m (cell m y)
+whole g w x m y exact hx hy reached j hj eq =
+  let keep : (i : ℕ) → Land g i → Land (set g x 1) i =
+        λ i li. grind only (li, hx, get_or-set_same, get_or-set-ne) in
+  let step : Stable g w (Connected (set g x 1) w x) = λ i k hi hk side li lk old.
+        chain x i k old (edge _ _ i k (grind length-set) (grind length-set) side (keep i li) (keep k lk)) in
+  (walk g w _ step y j ((exact.1 y j hy hj).1 (omega only eq))).0 reached
+
+abbrev pub Slot : List ℕ → ℕ → ℕ → ℕ → Type 0
+Slot g w x y = (y < length g) × ((x ≡ y) ⊎ Adj w x y)
+
+picked : (g : List ℕ) (w x : ℕ) (m : List ℕ) (y r : ℕ)
+    → Exact g w m → x < length g → Slot g w x y → Pick g m x y r
+    → Reaches g w x m r
+picked g w x m y r exact hx slot pick =
+  let root = whole g w x m x exact hx hx (here x) in
+  elim pick.0 [
+    inl same ↦ rw same root
+  | inr found ↦
+      let near : Connected (set g x 1) w x y = elim slot.1 [
+            inl self ↦ rw (← self) (here x)
+          | inr side ↦ edge _ _ x y (grind length-set) (grind (length-set, slot.0))
+               side (get_or-set_same g x 1 0 hx) (grind (get_or-set_same, get_or-set-ne, found.0))
+          ] in
+      rw found.1 (whole g w x m y exact hx slot.0 near)
+  ]
+
+-- Completeness. A step that leaves x enters one of the chosen labels.
+-- An edge avoiding x is an old edge, so its label cannot change.
+covered : (g : List ℕ) (w x : ℕ) (m : List ℕ) (p : ℕ → Type 0)
+    → Exact g w m → p (cell m x)
+    → ((j : ℕ) → j < length g → Adj w x j → Land g j → p (cell m j))
+    → (j : ℕ) → Connected (set g x 1) w x j → p (cell m j)
+covered g w x m p exact base near j path =
+  let step : Stable (set g x 1) w (λ i. p (cell m i)) = λ i k hi hk side li lk old.
+        let split : (k ≡ x) ⊎ (k ≢ x) = omega in
+        elim split [
+          inl end ↦ rw end base
+        | inr diff ↦
+            let land : Land g k = grind only (diff, lk, get_or-set-ne) in
+            let h : k < length g = grind only (hk, length-set) in
+            let which : (i ≡ x) ⊎ (i ≢ x) = omega in
+            elim which [
+              inl start ↦ near k h (grind only (start, side)) land
+            | inr away ↦
+                let ok : i < length g = grind only (hi, length-set) in
+                let before = edge g w i k ok h side (grind only (away, li, get_or-set-ne)) land in
+                rw (← (exact.1 i k ok h).0 before) old
+            ]
+        ] in
+  (walk _ _ _ step x j path).0 base
+
+abbrev pub Around : List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+Around g w x l u r v = Slot g w x l × Slot g w x u × Slot g w x r × Slot g w x v
+    × ((j : ℕ) → j < length g → Adj w x j → Seen l u r v j)
+
+pub score : (g m f : List ℕ) (w x l u r v a b c d s : ℕ)
+    → length m ≡ length g → x < length g → Exact g w m → Counts m f (length g)
+    → Around g w x l u r v
+    → Pick g m x l a → Pick g m x u b → Pick g m x r c → Pick g m x v d
+    → a < length g → b < length g → c < length g → d < length g
+    → Sum (cell m x) a b c d (cell f (cell m x)) (cell f a) (cell f b) (cell f c) (cell f d) s
+    → Center g w x s
+score g m f w x l u r v a b c d s len hx exact freq all pa pb pc pd ha hb hc hd sum =
+  let o = cell m x in
+  let group = Group o a b c d in
+  let full = count_group m f (length g) o a b c d s freq
+        (omega (exact.0 x hx).0) omega omega omega omega sum in
+  let sound : (i : ℕ) → i < length g → group (cell m i) → Connected (set g x 1) w x i =
+        λ i hi which.
+          let origin = whole g w x m x exact hx hx (here x) i hi in
+          let one = picked g w x m l a exact hx all.0 pa i hi in
+          let two = picked g w x m u b exact hx all.1 pb i hi in
+          let three = picked g w x m r c exact hx all.2 pc i hi in
+          let four = picked g w x m v d exact hx all.3 pd i hi in
+          grind only (origin, one, two, three, four, which) in
+  let near : (j : ℕ) → j < length g → Adj w x j → Land g j → group (cell m j) =
+        λ j ok side land. grind only (all.4 j ok side, land, pa.1, pb.1, pc.1, pd.1) in
+  convert (λ i. group (cell m i)) (Connected (set g x 1) w x) (length g) s full
+    (λ i hi. (sound i hi, covered g w x m group exact (inl (inl refl)) near i))

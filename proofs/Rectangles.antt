@@ -1,0 +1,30 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Rectangles ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use ◌≡◌, length, refl
+from Rattle.exercises.specs.Rectangles use grow, bucket, weights
+from native.List use get_elem?-eq-get_or, take-length
+
+pub rectangles-prepare-loop-i-preserved {𝓁} : needs.rectangles-prepare-loop-i-preserved-goal {𝓁}
+rectangles-prepare-loop-i-preserved k =
+  let rs = k.args.rs.now in
+  let l = k.loop-i in
+  let next = grow rs l.i omega in
+  grind (next, get_elem?-eq-get_or)
+
+pub rectangles-prepare-prove {𝓁} : needs.rectangles-prepare-prove-goal {𝓁}
+rectangles-prepare-prove k =
+  let rs = k.args.rs.now in
+  let done : k.loop-i.i ≡ length rs = omega in
+  grind only (k.loop-i.invariant, done, take-length rs)
+
+pub rectangles-pick-prove-2 {𝓁} : needs.rectangles-pick-prove-2-goal {𝓁}
+rectangles-pick-prove-2 k =
+  let rs = k.args.rs.now in
+  let ws = weights rs in
+  let i = k.pick_index-i.result in
+  let sel = k.pick_index-i.ensures.preimage ws k.requires.table in
+  let hit = (sel.2 i (sel.1.1 k.requires.valid)).0 refl in
+  let base = k.left-base.ensures.start ws k.requires.table in
+  omega only (hit.0, hit.1, base, bucket rs i k.prove)

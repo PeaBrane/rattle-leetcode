@@ -1,0 +1,35 @@
+//! #470. Each pair supplies two independent calls to rand7. Return the
+//! first hit and the number of pairs consumed. Zero means exhausted,
+//! so the caller can retry on fresh pairs. Ignore malformed pairs.
+ghost { from Rattle.exercises.specs.RandTen use ticket, sample, extend, Tape };
+
+#[total]
+fn roll(pair: (u8, u8)) -> u8
+    ensures ticket { result ≡ ticket pair }
+    ensures range { result ≤ 10 }
+{
+    let (a, b) = pair;
+    if a == 0 || a > 7 || b == 0 || b > 7 {
+        return 0;
+    }
+    let rank = (a - 1) * 7 + (b - 1);
+    if rank < 40 { rank % 10 + 1 } else { 0 }
+}
+
+#[total]
+pub fn rand10(tape: &[(u8, u8)]) -> (u8, usize)
+    ensures first { result ≡ sample tape.now }
+    ensures resumed { (more : Tape) → sample (tape.now ++ more) ≡ extend result more }
+    ensures range { (result.0 ≤ 10) × (result.1 ≤ length tape.now) }
+    ensures exhausted { result.0 ≡ 0 → result.1 ≡ length tape.now }
+{
+    let mut used = 0;
+    for &pair in tape {
+        used += 1;
+        let value = roll(pair);
+        if value != 0 {
+            return (value, used);
+        }
+    }
+    (0, used)
+}

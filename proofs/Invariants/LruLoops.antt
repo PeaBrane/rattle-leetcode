@@ -1,0 +1,24 @@
+from RattleGenerated.Prelude use ThisTarget
+mod LruLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use check_lru-at_capacity-given, check_lru-trace-given, check_lru-run-given
+from Rattle.exercises.specs.Lru use WellFormed
+from RattleGenerated.Prelude use ⊤, ◌≤◌, ◌<◌
+
+abbrev pub check_lru-trace {𝓁} : check_lru-trace-given {𝓁, _}
+check_lru-trace = record {
+  loop-turn = λ now. WellFormed now.cache;
+  loop-j = λ now. (now.count ≤ now.j) × (now.oldest < 3);
+}
+
+abbrev pub check_lru-at_capacity {𝓁} : check_lru-at_capacity-given {𝓁, _}
+check_lru-at_capacity = record {
+  loop-i = λ now. WellFormed now.c;
+  loop-j = λ now. WellFormed now.c;
+}
+
+abbrev pub check_lru-run {𝓁} : check_lru-run-given {𝓁, _}
+check_lru-run = record {
+  loop-capacity = λ now. ⊤;
+  loop-code = λ now. ⊤;
+}

@@ -1,0 +1,103 @@
+//! #2502. Zero denotes unused memory. None represents allocation failure.
+use core::marker::Model;
+use core::slice::fill_copies;
+
+ghost { from Algorithms.Common use First };
+ghost { from Rattle.exercises.specs.Allocator use Fits, placed, occurrences, released };
+ghost { from native.List use get_or, replicate };
+
+#[derive(Drop)]
+#[total]
+pub struct Allocator {
+    cells: Vec<usize>,
+}
+
+impl Model for Allocator {
+    ghost Value = { List ℕ };
+    ghost Allocator = { λ cells. cells };
+}
+
+impl Allocator {
+    #[total]
+    pub fn new(n: usize) -> Self
+        ensures empty { result ≡ replicate n 0 }
+        ensures capacity { length result ≡ n }
+    {
+        Self { cells: Vec::zeroed(n) }
+    }
+
+    #[total]
+    pub fn cells(&self) -> &[usize]
+        ensures view { result.now ≡ self.now }
+    {
+        &self.cells
+    }
+
+    #[total]
+    pub fn allocate(&mut self, size: usize, id: usize) -> Option<usize>
+        requires { (0 < size) × (0 < id) }
+        ensures capacity { length self.new ≡ length self.old }
+        ensures success {
+            (i : ℕ) → result ≡ Some i →
+                First (Fits self.old size) i × (self.new ≡ placed self.old i size id)
+        }
+        ensures failure {
+            result ≡ None → (self.new ≡ self.old) × ((i : ℕ) → Fits self.old size i → ⊥)
+        }
+    {
+        match locate(&self.cells, size) {
+            None => return None,
+            Some(i) => {
+                let (_, suffix) = self.cells.split_at_mut(i);
+                let (block, _) = suffix.split_at_mut(size);
+                fill_copies(block, id);
+                return Some(i);
+            }
+        }
+    }
+
+    #[total]
+    pub fn free_memory(&mut self, id: usize) -> usize
+        requires { 0 < id }
+        ensures capacity { length self.new ≡ length self.old }
+        ensures freed { result ≡ occurrences self.old id (length self.old) }
+        ensures owners { (j : ℕ) → get_or self.new j 0 ≡ released (get_or self.old j 0) id }
+    {
+        release(&mut self.cells, id)
+    }
+}
+
+// The candidate starts just after the most recent occupied cell.
+#[total]
+fn locate(cells: &[usize], size: usize) -> Option<usize>
+    requires { 0 < size }
+    ensures first { (i : ℕ) → result ≡ Some i → First (Fits cells.now size) i }
+    ensures absent { result ≡ None → (i : ℕ) → Fits cells.now size i → ⊥ }
+{
+    let mut start = 0;
+    for i in 0..cells.len() {
+        if cells[i] != 0 {
+            start = i + 1;
+        } else if i + 1 - start == size {
+            return Some(start);
+        }
+    }
+    None
+}
+
+#[total]
+fn release(cells: &mut [usize], id: usize) -> usize
+    requires { 0 < id }
+    ensures capacity { length cells.new ≡ length cells.old }
+    ensures freed { result ≡ occurrences cells.old id (length cells.old) }
+    ensures owners { (j : ℕ) → get_or cells.new j 0 ≡ released (get_or cells.old j 0) id }
+{
+    let mut count = 0;
+    for i in 0..cells.len() {
+        if cells[i] == id {
+            cells[i] = 0;
+            count += 1;
+        }
+    }
+    count
+}

@@ -11,7 +11,7 @@ usage() {
 # The default runs every mutation. Shard indices start at one.
 shard=1
 shards=1
-total=79
+total=101
 if (( $# == 3 )) && [[ $2 == --shard && $3 =~ ^([1-9][0-9]{0,2})/([1-9][0-9]{0,2})$ ]]; then
     shard=${BASH_REMATCH[1]}
     shards=${BASH_REMATCH[2]}
@@ -56,6 +56,7 @@ fetch_library() {
 fetch_library algorithms ff40853ebd02b951b1617f019ae90acf2bb0b366
 fetch_library traversal 27b5dc5fb00d5b41f72793785026336085cb6169
 fetch_library numerics 839d94f8278a719d8530728d326f4c45b42e13bd
+fetch_library probability 883a2930774f9a3db8743cde54d6f7af8008ad1a
 sed "s|//pilot/|//$name/deps/|g" "$source_dir/BUILD.bazel" > "$package/BUILD.bazel"
 
 build() {
@@ -86,14 +87,17 @@ reject() {
         echo "Mutation did not apply: $label" >&2
         exit 1
     fi
-    if build > "$log" 2>&1; then
+    local status=0
+    build > "$log" 2>&1 || status=$?
+    if (( status == 0 )); then
         echo "Unexpectedly verified: $label" >&2
         exit 1
     fi
-    if ! awk -v fn="$function_name" -v goal="$goal" '
+    if (( status != 1 )) || ! awk -v fn="$function_name" -v goal="$goal" '
         /^error:/ { here = index($0, "error: `" fn "` has goals") == 1 }
         here && $1 == "goal" && $2 == goal "," { found = 1 }
-        END { exit !found }
+        /^found [1-9][0-9]* errors?$/ && found { complete = 1 }
+        END { exit !complete }
     ' "$log"; then
         cat "$log" >&2
         echo "Unexpected failure for $label" >&2
@@ -262,6 +266,50 @@ reject change-close close-same_bag returns-clause-yes \
     's|^    agree(&ka, &a, &b) && agree(&kb, &b, &a)$|    agree(\&ka, \&a, \&b) \|\| agree(\&kb, \&b, \&a)|' close
 reject change-span span-impl-StockSpanner-next returns-clause-maximum \
     's|^        n + 1 - start$|        n - start|' span
+reject nonstrict-cut weighted-pick_index loop-lo-preserved \
+    's/if cut <= ticket {/if cut < ticket {/' weighted
+reject lose-weight-total weighted-prepare returns-clause-total \
+    's/^    (cuts, total)$/    (cuts, 0u128)/' weighted
+reject islands-not-flat islands-partition loop-j-preserved \
+    's|parent\[j\] = parent\[p\];|parent[j] = p;|' islands
+reject islands-bad-split islands-root loop-i-preserved \
+    's|parent\[i\] = parent\[p\];|parent[i] = 0;|' islands
+reject islands-extra islands-num_islands returns-clause-count \
+    's|^    count$|    count + 1|' islands
+reject change-ordered ordered-impl-OrderedStream-insert returns-clause-arrival \
+    's#^            self\.slots\[id - 1\] = value;$#            self.slots[id - 1] = value | 1;#' ordered
+reject allocator-failed-write allocator-impl-Allocator-allocate returns-in-None-clause-failure \
+    's/None => return None,/None => { self.cells = Vec::zeroed(self.cells.len()); return None; }/' allocator
+reject allocator-keep-owner allocator-release loop-i-preserved \
+    's/cells\[i\] = 0;/cells[i] = id;/' allocator
+reject allocator-later-fit allocator-locate returns-then-cells-eq0-clause-first \
+    's/return Some(start);/if size == 1 \&\& i + 1 < cells.len() \&\& cells[i + 1] == 0 { return Some(i + 1); } return Some(start);/' allocator
+reject allocator-wrong-count allocator-impl-Allocator-free_memory returns-clause-freed \
+    's/^        release(\&mut self.cells, id)$/        release(\&mut self.cells, id); 0/' allocator
+reject stuck-column rectangles-decode returns-clause-point \
+    's/(r.0 as i64 + dx as i64) as i32/r.0/' rectangles
+reject omit-endpoint rectangles-extent returns-clause-size \
+    's/hi as i64 - lo as i64 + 1/hi as i64 - lo as i64/' rectangles
+reject wrong-cut rectangles-left returns-clause-start \
+    's/cuts\[i - 1\]/cuts[i]/' rectangles
+reject extra-ticket randten-roll returns-clause-ticket \
+    's/if rank < 40/if rank < 41/' randten
+reject crossing-early crossing-latest_day_to_cross returns-clause-optimum \
+    's/^    lo$/    0/' crossing
+reject crossing-miss crossing-can_cross returns-then-deref-cols-clause-absent \
+    's/return true;/return false;/' crossing
+reject crossing-false-positive crossing-can_cross returns-clause-found \
+    's/^    false$/    true/' crossing
+reject servers-index servers-pack returns \
+    's/+ (4294967295 - i as u128)/+ i as u128/' servers
+reject large-duplicate large-credit returns-clause-once \
+    's/ || r == c { 0 }/ { 0 }/' large
+reject large-water large-pick returns-clause-pick \
+    's/if grid\[y\] == 1/if grid[y] == 0/' large
+reject change-lru lru-impl-LruCache-get returns-clause-read \
+    '/^        if code > 0 {$/,/^        }$/d' lru
+reject ignore-lru-update lru-impl-LruCache-put returns-clause-written \
+    's|^        self.write(k, v + 1);$|        if self.codes[k] == 0 { self.write(k, v + 1); }|' lru
 if (( number != total )); then
     echo "Expected $total mutations, found $number" >&2
     exit 1

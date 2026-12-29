@@ -1,0 +1,25 @@
+from RattleGenerated.Prelude use ThisTarget
+mod RectanglesLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ⊤, take, ◌≡◌
+from Rattle.exercises.crate.given use
+    rectangles-prepare-given, check_rectangles-check-given, check_rectangles-run-given
+from Rattle.exercises.specs.Rectangles use weights
+
+abbrev pub rectangles-prepare {𝓁} : rectangles-prepare-given {𝓁, _}
+rectangles-prepare = record {
+  loop-i = λ l. l.ws ≡ weights (take l.i l.rs.now);
+}
+
+abbrev pub check_rectangles-check {𝓁} : check_rectangles-check-given {𝓁, _}
+check_rectangles-check = record {
+  loop-i = λ l. ⊤;
+  loop-row = λ l. ⊤;
+  loop-col = λ l. ⊤;
+}
+
+abbrev pub check_rectangles-run {𝓁} : check_rectangles-run-given {𝓁, _}
+check_rectangles-run = record {
+  loop-i = λ l. ⊤;
+  loop-j = λ l. ⊤;
+}

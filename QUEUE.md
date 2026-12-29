@@ -2,7 +2,7 @@
 
 Nineteen of these twenty foundation exercises are on [LeetCode 75](https://leetcode.com/studyplan/leetcode-75/). Two Sum is an extra introduction to proving a negative result. Read the [contracts and proofs](README.md) alongside these examples.
 
-Use the [full collection](STUDY.md) to look up any of the 75 study-plan problems.
+Use the [full collection](STUDY.md) to look up any of the 75 study-plan problems. For practice connecting proof techniques to simulations and inference systems, try the [ten transfer exercises](TRANSFER.md).
 
 ## Worked problems
 

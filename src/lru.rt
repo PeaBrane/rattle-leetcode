@@ -1,0 +1,126 @@
+//! #146. Direct-address slots are also the nodes of a doubly linked list.
+//! HEAD.next is least recent and TAIL.prev is most recent.
+use core::marker::Model;
+
+ghost { from Rattle.exercises.specs.Lru use Cache, cache, WellFormed, value, empty, cut, attach, Written, Read };
+
+const HEAD: usize = 10001;
+const TAIL: usize = 10002;
+
+#[derive(Drop)]
+#[total]
+pub struct LruCache {
+    capacity: usize,
+    size: usize,
+    codes: [u32; 10001],
+    prev: [usize; 10003],
+    next: [usize; 10003],
+}
+
+impl Model for LruCache {
+    ghost Value = { Cache };
+    ghost LruCache = { λ capacity size codes prev next. cache capacity size codes prev next };
+}
+
+impl LruCache {
+    #[total]
+    pub fn new(capacity: usize) -> Self
+        requires { 0 < capacity }
+        ensures start { result ≡ empty capacity }
+        ensures ready { WellFormed result }
+    {
+        Self {
+            capacity,
+            size: 0,
+            codes: [0; 10001],
+            prev: [HEAD; 10003],
+            next: [TAIL; 10003],
+        }
+    }
+
+    #[total]
+    fn unlink(&mut self, k: usize)
+        requires ready { WellFormed self.old }
+        requires key { k < 10001 }
+        requires live { 0 < value self.old k }
+        ensures state { self.new ≡ cut self.old k }
+        ensures ready { WellFormed self.new }
+        ensures vacant { value self.new k ≡ 0 }
+        ensures room { self.new.size < self.new.capacity }
+    {
+        let a = self.prev[k];
+        let b = self.next[k];
+        self.next[a] = b;
+        self.prev[b] = a;
+        self.codes[k] = 0;
+        self.size -= 1;
+    }
+
+    #[total]
+    fn link(&mut self, k: usize, code: u32)
+        requires ready { WellFormed self.old }
+        requires key { k < 10001 }
+        requires vacant { value self.old k ≡ 0 }
+        requires room { self.old.size < self.old.capacity }
+        requires present { 0 < code }
+        ensures state { self.new ≡ attach self.old k code }
+        ensures ready { WellFormed self.new }
+    {
+        let a = self.prev[TAIL];
+        self.next[a] = k;
+        self.prev[k] = a;
+        self.next[k] = TAIL;
+        self.prev[TAIL] = k;
+        self.codes[k] = code;
+        self.size += 1;
+    }
+
+    #[total]
+    fn write(&mut self, k: usize, code: u32)
+        requires ready { WellFormed self.old }
+        requires key { k < 10001 }
+        requires present { 0 < code }
+        ensures ready { WellFormed self.new }
+        ensures written { Written self.old self.new k code }
+    {
+        if self.codes[k] > 0 {
+            self.unlink(k);
+            self.link(k, code);
+            return;
+        }
+        if self.size == self.capacity {
+            let oldest = self.next[HEAD];
+            self.unlink(oldest);
+            self.link(k, code);
+            return;
+        }
+        self.link(k, code);
+    }
+
+    #[total]
+    pub fn get(&mut self, k: usize) -> i64
+        requires ready { WellFormed self.old }
+        requires key { k < 10001 }
+        ensures ready { WellFormed self.new }
+        ensures read { Read self.old self.new k }
+        ensures answer { result ≡ pos (value self.old k) -ℤ pos 1 }
+    {
+        let code = self.codes[k];
+        if code > 0 {
+            self.write(k, code);
+        }
+        code as i64 - 1
+    }
+
+    #[total]
+    pub fn put(&mut self, k: usize, v: u32)
+        requires ready { WellFormed self.old }
+        requires key { k < 10001 }
+        requires allowed { v ≤ 100000 }
+        ensures ready { WellFormed self.new }
+        ensures written { Written self.old self.new k (v + 1) }
+    {
+        // Zero encodes absence so that the value 0 remains a cache hit.
+        self.write(k, v + 1);
+    }
+}

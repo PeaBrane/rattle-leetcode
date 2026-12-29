@@ -32,6 +32,16 @@ pub mod RankingLoops
 pub mod EnumerationLoops
 pub mod CountsLoops
 pub mod SpanLoops
+pub mod WeightedLoops
+pub mod IslandsLoops
+pub mod OrderedLoops
+pub mod AllocatorLoops
+pub mod RectanglesLoops
+pub mod RandTenLoops
+pub mod CrossingLoops
+pub mod ServersLoops
+pub mod LargeLoops
+pub mod LruLoops
 
 pub from Rattle.exercises.crate.invariants.TreeLoops use *
 pub from Rattle.exercises.crate.invariants.SelectionLoops use *
@@ -58,6 +68,16 @@ pub from Rattle.exercises.crate.invariants.RankingLoops use *
 pub from Rattle.exercises.crate.invariants.EnumerationLoops use *
 pub from Rattle.exercises.crate.invariants.CountsLoops use *
 pub from Rattle.exercises.crate.invariants.SpanLoops use *
+pub from Rattle.exercises.crate.invariants.WeightedLoops use *
+pub from Rattle.exercises.crate.invariants.IslandsLoops use *
+pub from Rattle.exercises.crate.invariants.OrderedLoops use *
+pub from Rattle.exercises.crate.invariants.AllocatorLoops use *
+pub from Rattle.exercises.crate.invariants.RectanglesLoops use *
+pub from Rattle.exercises.crate.invariants.RandTenLoops use *
+pub from Rattle.exercises.crate.invariants.CrossingLoops use *
+pub from Rattle.exercises.crate.invariants.ServersLoops use *
+pub from Rattle.exercises.crate.invariants.LargeLoops use *
+pub from Rattle.exercises.crate.invariants.LruLoops use *
 pub from Rattle.exercises.crate.invariants.SearchLoops use *
 pub from Rattle.exercises.crate.invariants.CostsLoops use *
 pub from Rattle.exercises.crate.invariants.SequencesLoops use *

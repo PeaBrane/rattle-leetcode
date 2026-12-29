@@ -106,7 +106,7 @@ Save exclusive prefix products in the output, then multiply each cell by a runni
 
 ### 334 · Increasing Triplet Subsequence
 
-[Problem](https://leetcode.com/problems/increasing-triplet-subsequence/) · [Implementation](src/main.rt#L250) · [Independent witnesses](proofs/Invariants.antt#L128) |
+[Problem](https://leetcode.com/problems/increasing-triplet-subsequence/) · [Implementation](src/main.rt#L270) · [Independent witnesses](proofs/Invariants.antt#L148) |
 
 Two minimum tails. Three strictly increasing indices and values, or no such triple exists.
 
@@ -130,7 +130,7 @@ Read a maximal run, then overwrite the next output cells with its byte and, for 
 
 ### 283 · Move Zeroes
 
-[Problem](https://leetcode.com/problems/move-zeroes/) · [Implementation](src/main.rt#L193) · [Frontier](proofs/Invariants.antt#L100) · [lower bound](proofs/Move.antt#L60) |
+[Problem](https://leetcode.com/problems/move-zeroes/) · [Implementation](src/main.rt#L213) · [Frontier](proofs/Invariants.antt#L120) · [lower bound](proofs/Move.antt#L60) |
 
 Stable in-place compaction. Correct order and the minimum number of single-cell writes for this input.
 
@@ -146,7 +146,7 @@ Must both strings end together? `a` fits in `ab` before the scan reaches `b`.
 
 ### 11 · Container With Most Water
 
-[Problem](https://leetcode.com/problems/container-with-most-water/) · [Implementation](src/main.rt#L219) · [Discarded pairs](proofs/Invariants.antt#L118) · [dominance](proofs/Container.antt#L7) |
+[Problem](https://leetcode.com/problems/container-with-most-water/) · [Implementation](src/main.rt#L239) · [Discarded pairs](proofs/Invariants.antt#L138) · [dominance](proofs/Container.antt#L7) |
 
 Two shrinking endpoints. Global optimum over all pairs, with max(0, n − 1) candidate evaluations.
 
@@ -154,7 +154,7 @@ Which whole set of pairs can one comparison eliminate? `[1,2,4,3]` has optimum 4
 
 ### 1679 · Max Number of K-Sum Pairs
 
-[Problem](https://leetcode.com/problems/max-number-of-k-sum-pairs/) · [Implementation](src/pairs.rt) · [Multiplicities](specs/Pairs.antt) · [invariant](proofs/Invariants.antt#L177) |
+[Problem](https://leetcode.com/problems/max-number-of-k-sum-pairs/) · [Implementation](src/pairs.rt) · [Multiplicities](specs/Pairs.antt) · [invariant](proofs/Invariants.antt#L197) |
 
 Complement counts in a hash map. Maximum number of pairs without reusing occurrences.
 
@@ -192,7 +192,7 @@ Subtract the outgoing vowel indicator and add the incoming one at each slide. By
 
 ### 1004 · Max Consecutive Ones III
 
-[Problem](https://leetcode.com/problems/max-consecutive-ones-iii/) · [Implementation](src/window.rt) · [Exclusions](specs/Window.antt) · [invariant](proofs/Invariants.antt#L161) |
+[Problem](https://leetcode.com/problems/max-consecutive-ones-iii/) · [Implementation](src/window.rt) · [Exclusions](specs/Window.antt) · [invariant](proofs/Invariants.antt#L181) |
 
 One shrink per step at most. A feasible interval and an upper bound on all feasible widths.
 
@@ -224,7 +224,7 @@ Can a tie move the witness? `[2,-2,2]` reaches 2 twice. Keep point 1.
 
 ### 724 · Find Pivot Index
 
-[Problem](https://leetcode.com/problems/find-pivot-index/) · [Implementation](src/pivot.rt) · [Prefix sums](specs/Pivot.antt) · [invariant](proofs/Invariants.antt#L143) |
+[Problem](https://leetcode.com/problems/find-pivot-index/) · [Implementation](src/pivot.rt) · [Prefix sums](specs/Pivot.antt) · [invariant](proofs/Invariants.antt#L163) |
 
 Two passes with signed prefix sums. The first balanced index, or none exists.
 
@@ -796,7 +796,7 @@ When does a jump incur its cost? `[10,15,20]` costs 15 by starting at step 1.
 
 ### 198 · House Robber
 
-[Problem](https://leetcode.com/problems/house-robber/) · [Implementation](src/rob.rt) · [Selections](specs/Rob.antt) · [invariant](proofs/Invariants.antt#L153) |
+[Problem](https://leetcode.com/problems/house-robber/) · [Implementation](src/rob.rt) · [Selections](specs/Rob.antt) · [invariant](proofs/Invariants.antt#L173) |
 
 Two rolling totals. An attainable maximum over every legal selection of houses.
 
@@ -964,7 +964,7 @@ Sort by right endpoint and shoot there whenever the previous shot misses. Closed
 
 ### 739 · Daily Temperatures
 
-[Problem](https://leetcode.com/problems/daily-temperatures/) · [Implementation](src/daily.rt) · [Pending days](specs/Daily.antt) · [invariant](proofs/Invariants.antt#L167) |
+[Problem](https://leetcode.com/problems/daily-temperatures/) · [Implementation](src/daily.rt) · [Pending days](specs/Daily.antt) · [invariant](proofs/Invariants.antt#L187) |
 
 Monotone stack. First strictly warmer day for every index, or zero delay if absent. At most n pops.
 

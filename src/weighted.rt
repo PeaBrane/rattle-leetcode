@@ -1,0 +1,36 @@
+//! #528. Build inclusive cuts once. A caller supplies a uniform integer below total.
+ghost { from Rattle.exercises.specs.Weighted use Table, prefix, Selected };
+
+#[total]
+pub fn prepare(weights: &[u64]) -> (Vec<u128>, u128)
+    ensures cuts { Table weights.now (length weights.now) result.0 }
+    ensures total { result.1 ≡ prefix weights.now (length weights.now) }
+{
+    let mut cuts = Vec::new();
+    let mut total = 0u128;
+    for i in 0..weights.len() {
+        total += weights[i] as u128;
+        cuts.push(total);
+    }
+    (cuts, total)
+}
+
+// On a prepared table, return the first cut strictly above the ticket
+// or len when the ticket is out of range.
+#[total]
+pub fn pick_index(cuts: &[u128], ticket: u128) -> usize
+    ensures preimage { (ws : List ℕ) → Table ws (length ws) cuts.now → Selected ws ticket result }
+{
+    let mut lo = 0;
+    let mut hi = cuts.len();
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let cut = cuts[mid];
+        if cut <= ticket {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    lo
+}

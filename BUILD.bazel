@@ -7,6 +7,7 @@ rattle_logic(
         "//pilot/algorithms:algorithms": "Algorithms",
         "//pilot/algorithms/signed:signed": "AlgorithmsSigned",
         "//pilot/numerics:numerics": "Numerics",
+        "//pilot/probability:probability": "Probability",
         "//pilot/traversal:traversal": "Traversal",
     },
 )

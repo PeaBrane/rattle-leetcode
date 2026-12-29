@@ -1,0 +1,77 @@
+use crate::rectangles::{count, prepare, pick};
+
+// Compare each ticket to direct enumeration, with no cuts or division.
+#[total]
+fn check(a: (i32, i32, i32, i32), b: (i32, i32, i32, i32)) -> bool {
+    if count(a) > u64::MAX as u128 || count(b) > u64::MAX as u128 {
+        return false;
+    }
+    let rs = [a, b];
+    let (cuts, total) = prepare(&rs);
+    let mut t = 0u128;
+    for i in 0..rs.len() {
+        let r = rs[i];
+        for row in 0..3usize {
+            for col in 0..3usize {
+                let x = col as i32 - 1;
+                let y = row as i32 - 1;
+                if r.0 <= x && x <= r.2 && r.1 <= y && y <= r.3 {
+                    if t >= total {
+                        return false;
+                    }
+                    let p = pick(&rs, &cuts, t);
+                    if p.0 != x || p.1 != y {
+                        return false;
+                    }
+                    t += 1;
+                }
+            }
+        }
+    }
+    t == total
+}
+
+// Two disjoint halves of the signed i32 plane have 2^64 points together.
+#[total]
+fn edges() -> bool {
+    let a = (i32::MIN, i32::MIN, i32::MAX, -1i32);
+    let b = (i32::MIN, 0i32, i32::MAX, i32::MAX);
+    if count(a) > u64::MAX as u128 || count(b) > u64::MAX as u128 {
+        return false;
+    }
+    let rs = [a, b];
+    let (cuts, total) = prepare(&rs);
+    if total != 18446744073709551616u128 {
+        return false;
+    }
+    let before = pick(&rs, &cuts, 9223372036854775807);
+    let after = pick(&rs, &cuts, 9223372036854775808);
+    let last = pick(&rs, &cuts, 18446744073709551615);
+    before.0 == i32::MAX && before.1 == -1
+        && after.0 == i32::MIN && after.1 == 0
+        && last.0 == i32::MAX && last.1 == i32::MAX
+}
+
+#[total]
+pub fn run() -> bool {
+    let spans = [(-1i32, -1i32), (-1, 0), (-1, 1), (0, 0), (0, 1), (1, 1)];
+    for i in 0..36 {
+        let ax = spans[i % 6];
+        let ay = spans[i / 6];
+        let a = (ax.0, ay.0, ax.1, ay.1);
+        if !check(a, (1, 1, -1, -1)) {
+            return false;
+        }
+        for j in 0..36 {
+            let bx = spans[j % 6];
+            let by = spans[j / 6];
+            let b = (bx.0, by.0, bx.1, by.1);
+            if a.2 < b.0 || b.2 < a.0 || a.3 < b.1 || b.3 < a.1 {
+                if !check(a, b) {
+                    return false;
+                }
+            }
+        }
+    }
+    edges()
+}

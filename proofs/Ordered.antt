@@ -1,0 +1,38 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Ordered ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use inl, inr
+from native.List use get_elem?-eq-get_or, get_or-eq_default, take-set_of_le
+from std.List use append-nil
+from Rattle.exercises.specs.Ordered use emit_one, blank_next
+
+pub ordered-impl-OrderedStream-new-loop-i-preserved {𝓁}
+    : needs.ordered-impl-OrderedStream-new-loop-i-preserved-goal {𝓁}
+ordered-impl-OrderedStream-new-loop-i-preserved k =
+  grind (blank_next _ _ k.loop-i.invariant)
+
+pub ordered-flush-loop-i-init {𝓁} : needs.ordered-flush-loop-i-init-goal {𝓁}
+ordered-flush-loop-i-init k =
+  (k.requires.bound, k.requires.filled, grind, grind append-nil)
+
+pub ordered-flush-loop-i-preserved {𝓁} : needs.ordered-flush-loop-i-preserved-goal {𝓁}
+ordered-flush-loop-i-preserved k =
+  rw (k.push.ensures.value, k.i.is)
+    (emit_one _ _ _ _ k.element-slots.value k.loop-i.invariant grind (grind get_elem?-eq-get_or) grind)
+
+pub ordered-flush-returns-clause-ready {𝓁} : needs.ordered-flush-returns-clause-ready-goal {𝓁}
+ordered-flush-returns-clause-ready k =
+  let l = k.loop-i in
+  rw (← l.invariant.2) (l.invariant.0, (elim k.after-loop-i.branch [
+      inl way ↦ grind get_elem?-eq-get_or
+    | inr way ↦ grind get_or-eq_default
+    ], l.invariant.1))
+
+pub ordered-impl-OrderedStream-insert-returns-clause-once {𝓁}
+    : needs.ordered-impl-OrderedStream-insert-returns-clause-once-goal {𝓁}
+ordered-impl-OrderedStream-insert-returns-clause-once k =
+  elim k.if-deref-eq0.branch [
+    inl way ↦ grind (get_elem?-eq-get_or, take-set_of_le)
+  | inr way ↦ grind
+  ]

@@ -1,0 +1,70 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Islands ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use inl, inr, length, ℕ, ◌≡◌, ◌<◌, ◌+◌, ◌≤◌, [], ◌∷◌, ◌++◌
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Traversal.Marks use cell
+from native.List use set, length-set, length-append, get_or-append, get_or-append_right
+from Rattle.exercises.specs.Islands use Scanned, scan, closed, finish, combine, count_cell, here, link, begin
+
+pub islands-connect-returns-then-grid-ne1-clause-joined {𝓁}
+    : needs.islands-connect-returns-then-grid-ne1-clause-joined-goal {𝓁}
+islands-connect-returns-then-grid-ne1-clause-joined k f roots sound =
+  (f, rw k.end-parent roots, sound, λ lx ly. grind with_elements, λ i j same. same)
+
+pub islands-connect-returns-clause-joined {𝓁} : needs.islands-connect-returns-clause-joined-goal {𝓁}
+islands-connect-returns-clause-joined k =
+  let a = k.args in
+  let inside = k.requires.inside in
+  let edge = link a.x a.y inside.0 inside.1 grind_qf (grind with_elements) (grind with_elements) in
+  rw k.end-parent
+    (combine a.grid.now a.cols a.parent.old k.borrow-root.new k.borrow-root-2.new
+      a.x a.y k.root-a.result k.root-b.result k.if-a-b.lo k.if-a-b-2.hi
+      inside.0 inside.1 edge k.root-a.ensures.found k.root-b.ensures.found grind_qf grind_qf)
+
+pub islands-partition-loop-k-preserved {𝓁} : needs.islands-partition-loop-k-preserved-goal {𝓁}
+islands-partition-loop-k-preserved k =
+  let l = k.loop-k in
+  let end : cell (l.parent ++ [ l.k ]) (length l.parent) ≡ l.k =
+        grind only (get_or-append_right l.parent [ l.k ] 0 (length l.parent) omega) in
+  (grind length-append, λ i hi. grind (get_or-append, l.invariant.1 i))
+
+pub islands-partition-loop-i-init {𝓁} : needs.islands-partition-loop-i-init-goal {𝓁}
+islands-partition-loop-i-init k =
+  (grind_qf, λ i hi. grind (k.loop-k.invariant.1 i),
+   ((λ i. i), λ i hi. (grind (k.loop-k.invariant.1 i), λ same. grind_qf),
+   λ i hi. (omega, here i), λ i j hi. absurd omega))
+
+pub islands-partition-loop-i-preserved {𝓁} : needs.islands-partition-loop-i-preserved-goal {𝓁}
+islands-partition-loop-i-preserved k =
+  let l = k.loop-i in
+  let step = scan k.args.grid.now k.args.cols l.parent k.borrow-deref_mut.new k.borrow-deref_mut-2.new
+      l.i k.after-if-i-gt0.left k.if-i-cols.up l.invariant.2
+      (grind only (k.deref_mut.ensures, k.connect.ensures.joined))
+      (grind only (k.deref_mut-2.ensures, k.connect-2.ensures.joined))
+      (λ j side. grind_qf) in
+  (grind_qf, grind_qf, grind_qf)
+
+pub islands-partition-loop-j-init {𝓁} : needs.islands-partition-loop-j-init-goal {𝓁}
+islands-partition-loop-j-init k =
+  let done : Scanned k.args.grid.now k.args.cols k.loop-i.parent (length k.args.grid.now) =
+        grind only (k.loop-i.invariant.2, k.loop-i-test.is, k.loop-i.is-between, k.len-2.ensures.value) in
+  (k.loop-i.invariant.0, k.loop-i.invariant.1, done.0, done.1, done.2,
+   closed _ _ _ done, λ i h. absurd omega)
+
+pub islands-partition-returns-clause-partition {𝓁} : needs.islands-partition-returns-clause-partition-goal {𝓁}
+islands-partition-returns-clause-partition k =
+  finish k.args.grid.now k.args.cols k.loop-j.parent
+      (grind only (k.loop-j.invariant, k.loop-j-test.is, k.loop-j.is-between, k.len-3.ensures.value))
+
+pub islands-num_islands-loop-i-init {𝓁} : needs.islands-num_islands-loop-i-init-goal {𝓁}
+islands-num_islands-loop-i-init k = (omega, begin)
+
+pub islands-num_islands-loop-i-preserved {𝓁} : needs.islands-num_islands-loop-i-preserved-goal {𝓁}
+islands-num_islands-loop-i-preserved k =
+  let l = k.loop-i in
+  let step = count_cell k.args.grid.now k.args.cols k.partition-labels.result l.i l.count
+      k.after-if-grid-eq1.count k.partition-labels.ensures.partition grind_qf l.invariant.1
+      (λ dry. grind with_elements) (λ land eq. grind with_elements) (λ diff. grind with_elements) in
+  (grind_qf, grind_qf)

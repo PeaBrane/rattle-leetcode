@@ -1,0 +1,101 @@
+//! #1882. One max-heap for each order, with reversed priorities.
+//! Pop all completions due by the next assignment before breaking ties.
+use std::collections::BinaryHeap;
+
+ghost { from Rattle.exercises.specs.Priority use Out };
+ghost { from Rattle.exercises.specs.Servers use ticket, index, stamp, Pushed, Initial, Physical, Woken, Schedule };
+
+#[total]
+fn pack(value: u64, i: usize) -> u128
+    requires { i ≤ 4294967295 }
+    ensures { result ≡ ticket value i }
+{
+    (u64::MAX - value) as u128 * 4294967296 + (4294967295 - i as u128)
+}
+
+#[total]
+fn server(key: u128) -> usize
+    ensures { result ≡ index key }
+{
+    (4294967295 - (key % 4294967296)) as usize
+}
+
+#[total]
+fn finish(key: u128) -> u64
+    ensures { result ≡ stamp key }
+{
+    (18446744073709551615u128.saturating_sub(key / 4294967296)) as u64
+}
+
+#[total]
+fn put(heap: &mut BinaryHeap<u128>, key: u128)
+    ensures inserted { Pushed heap.old heap.new key }
+{
+    heap.push(key);
+}
+
+#[total]
+fn take(heap: &mut BinaryHeap<u128>) -> u128
+    requires { 0 < length heap.old }
+    ensures removed { Out heap.old heap.new result }
+    ensures smaller { length heap.old ≡ length heap.new + 1 }
+{
+    match heap.pop() {
+        Some(key) => key,
+        None => 0,
+    }
+}
+
+#[total]
+fn seed(xs: &[u32]) -> BinaryHeap<u128>
+    requires { length xs.now ≤ 4294967295 }
+    ensures seeded { Initial xs.now (length xs.now) result }
+{
+    let mut ready: BinaryHeap<u128> = BinaryHeap::new();
+    for i in 0..xs.len() {
+        put(&mut ready, pack(xs[i] as u64, i));
+    }
+    ready
+}
+
+// If no server is ready, jump directly to the first pending completion.
+// Return a future completion untouched once a server is available.
+#[total]
+fn wake(xs: &[u32], ready: &mut BinaryHeap<u128>, busy: &mut BinaryHeap<u128>, lower: u64) -> u64
+    requires size { length xs.now ≤ 4294967295 }
+    requires entry { Physical xs.now ready.old busy.old }
+    ensures woke { Woken xs.now lower ready.old busy.old result ready.new busy.new }
+{
+    let mut time = lower;
+    while busy.len() > 0 {
+        let key = take(busy);
+        let due = finish(key);
+        if due > time && ready.len() > 0 {
+            put(busy, key);
+            return time;
+        }
+        time = time.max(due);
+        let i = server(key);
+        put(ready, pack(xs[i] as u64, i));
+    }
+    time
+}
+
+#[total]
+pub fn assign_tasks(xs: &[u32], tasks: &[u32]) -> Vec<usize>
+    requires size { (0 < length xs.now) × (length xs.now ≤ 4294967295) × (length tasks.now ≤ 4294967295) }
+    ensures assignments { Schedule xs.now tasks.now result }
+{
+    let mut ready = seed(xs);
+    let mut busy: BinaryHeap<u128> = BinaryHeap::new();
+    let mut out = Vec::new();
+    let mut time = 0u64;
+    for j in 0..tasks.len() {
+        time = wake(xs, &mut ready, &mut busy, time.max(j as u64));
+        let i = server(take(&mut ready));
+        let done = time + tasks[j] as u64;
+        put(&mut busy, pack(done, i));
+        out.push(i);
+    }
+    out
+}

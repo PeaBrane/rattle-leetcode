@@ -1,0 +1,46 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Lru ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from Rattle.exercises.specs.Lru use initialized, neighbors, cut_ok, attach_ok, inserted, updated, evicted
+from native.List use get_elem?-eq-get_or
+
+pub lru-impl-LruCache-new-returns-clause-ready {𝓁} : needs.lru-impl-LruCache-new-returns-clause-ready-goal {𝓁}
+lru-impl-LruCache-new-returns-clause-ready g = initialized g.args.capacity g.requires
+
+pub lru-impl-LruCache-unlink-in_bounds-self-next {𝓁} : needs.lru-impl-LruCache-unlink-in_bounds-self-next-goal {𝓁}
+lru-impl-LruCache-unlink-in_bounds-self-next g =
+  grind (get_elem?-eq-get_or, neighbors g.args.self.old g.requires.ready g.args.k g.requires.key g.requires.live)
+
+pub lru-impl-LruCache-unlink-returns-clause-ready {𝓁} : needs.lru-impl-LruCache-unlink-returns-clause-ready-goal {𝓁}
+lru-impl-LruCache-unlink-returns-clause-ready g =
+  let good = cut_ok g.args.self.old g.requires.ready g.args.k g.requires.key g.requires.live in
+  grind (get_elem?-eq-get_or, good)
+
+pub lru-impl-LruCache-link-returns-clause-ready {𝓁} : needs.lru-impl-LruCache-link-returns-clause-ready-goal {𝓁}
+lru-impl-LruCache-link-returns-clause-ready g =
+  let good = attach_ok g.args.self.old g.requires.ready g.args.k g.args.code g.requires.key
+    g.requires.vacant g.requires.present g.requires.room in
+  grind (get_elem?-eq-get_or, good)
+
+pub lru-impl-LruCache-write-returns-then-codes-gt0-clause-written {𝓁} :
+  needs.lru-impl-LruCache-write-returns-then-codes-gt0-clause-written-goal {𝓁}
+lru-impl-LruCache-write-returns-then-codes-gt0-clause-written g =
+  rw (g.link.ensures.state, g.unlink.ensures.state)
+    (updated g.args.self.old g.requires.ready g.args.k g.args.code g.requires.key
+      g.requires.present (grind get_elem?-eq-get_or))
+
+pub lru-impl-LruCache-write-returns-then-size-capacity-clause-written {𝓁} :
+  needs.lru-impl-LruCache-write-returns-then-size-capacity-clause-written-goal {𝓁}
+lru-impl-LruCache-write-returns-then-size-capacity-clause-written g =
+  let step = evicted g.args.self.old g.requires.ready g.args.k g.args.code g.requires.key
+    g.requires.present (grind get_elem?-eq-get_or) (grind) in
+  rw (g.link-then-size-capacity.ensures.state, g.unlink-then-size-capacity.ensures.state)
+    (grind (get_elem?-eq-get_or, step))
+
+pub lru-impl-LruCache-write-returns-clause-written {𝓁} :
+  needs.lru-impl-LruCache-write-returns-clause-written-goal {𝓁}
+lru-impl-LruCache-write-returns-clause-written g =
+  rw g.link-2.ensures.state
+    (inserted g.args.self.old g.requires.ready g.args.k g.args.code g.requires.key
+      g.requires.present (grind get_elem?-eq-get_or) (grind))
