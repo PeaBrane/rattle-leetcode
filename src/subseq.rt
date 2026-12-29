@@ -1,0 +1,18 @@
+//! #392. Keep the longest prefix of xs embeddable in the text so far.
+ghost { from Rattle.exercises.specs.Subseq use Embeds };
+
+#[total]
+pub fn is_subsequence(xs: &[u8], ys: &[u8]) -> bool
+    ensures hit { result ≡ true → Embeds xs.now ys.now (length xs.now) (length ys.now) }
+    ensures miss { result ≡ false → Embeds xs.now ys.now (length xs.now) (length ys.now) → ⊥ }
+{
+    let mut i = 0;
+    let mut j = 0;
+    while j < ys.len() && i < xs.len() {
+        if xs[i] == ys[j] {
+            i += 1;
+        }
+        j += 1;
+    }
+    i == xs.len()
+}

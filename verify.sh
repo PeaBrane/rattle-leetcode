@@ -44,8 +44,9 @@ positive() {
 # Start each mutation from the original. A toolchain failure is never a passing test.
 reject() {
     local label=$1 function_name=$2 goal=$3 edit=$4 module=${5:-main}
-    local original="$source_dir/src/$module.rt" mutated="$package/src/$module.rt"
+    local original="$package/backup" mutated="$package/src/$module.rt"
     local log="$package/rejection.log"
+    cp "$mutated" "$original"
     sed "$edit" "$original" > "$mutated"
     if cmp -s "$original" "$mutated"; then
         echo "Mutation did not apply: $label" >&2
@@ -91,4 +92,24 @@ reject lose-count pairs-count returns \
     's/Some(\&n) => n,/Some(\&n) => 1,/' pairs
 reject wrap-row grid-neighbor returns \
     's/if i % cols + 1 == cols { 100 } else { i + 1 }/i + 1/' grid
+reject lose-summit altitude-highest returns-clause-first \
+    's|(best as u128, point)|(best as u128, 0)|' altitude
+reject wrong-slope peak-find_peak_element loop-lo-preserved \
+    's|if xs\[mid\] < xs\[mid + 1\] {|if xs[mid] > xs[mid + 1] {|' peak
+reject round-down koko-hours_needed loop-i-preserved \
+    's|(piles\[i\] as u64 + rate as u64 - 1)|(piles[i] as u64)|' koko
+reject short-climb stairs-min_cost_climbing_stairs returns-clause-optimum \
+    's|^    here$|    prev|' stairs
+reject extra-fee stock-max_profit returns-clause-optimum \
+    's|^    cash$|    if cash > fee as u128 { cash - fee as u128 } else { 0 }|' stock
+reject require-empty-suffix subseq-is_subsequence returns-clause-miss \
+    's|^    i == xs\.len()$|    i == xs.len() \&\& j == ys.len()|' subseq
+reject shorten-match lcs-longest_common_subsequence returns-clause-optimum \
+    's|^    left$|    if left > 0 { left - 1 } else { 0 }|' lcs
+reject revisit-room rooms-can_visit_all_rooms loop-d-init \
+    's|let i = q\[c\];|let i = q[c / 2];|' rooms
+reject drop-prefix reverse-reverse_list turn-preserved \
+    's|head = replace(&mut \*next, out);|head = replace(\&mut *next, Chain::End);|' reverse
+reject touching-intervals intervals-compatible returns-clause-complete \
+    's|time <= x\.0 && x\.0 < x\.1|time < x.0 \&\& x.0 < x.1|' intervals
 positive

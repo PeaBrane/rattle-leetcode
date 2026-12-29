@@ -1,0 +1,24 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Altitude ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from Rattle.exercises.specs.Altitude use raise_summit, keep_summit
+from Rattle.exercises.specs.Prefix use prefix_next
+from RattleIntegers.Proofs.Integer use integers
+from native.List use get_elem?-eq-get_or
+from RattleGenerated.Prelude use inl, inr
+
+pub altitude-highest-loop-i-preserved {𝓁} : needs.altitude-highest-loop-i-preserved-goal {𝓁}
+altitude-highest-loop-i-preserved k =
+  let it = k.loop-i in
+  let xs = k.args.gain.now in
+  let top = it.invariant.3 in
+  let next = prefix_next xs it.i in
+  elim k.if-height-best.branch [
+    inl way ↦
+      let step = raise_summit xs it.i it.best it.point top (grind (get_elem?-eq-get_or, integers)) in
+      grind (integers, get_elem?-eq-get_or, step)
+  | inr way ↦
+      let step = keep_summit xs it.i it.best it.point top (grind (get_elem?-eq-get_or, integers)) in
+      grind (integers, get_elem?-eq-get_or, step)
+  ]

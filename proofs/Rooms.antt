@@ -1,0 +1,47 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Rooms ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.exercises.specs.Rooms use keys, seed, skip_key, add_key, all_rooms, locked
+from Rattle.exercises.specs.Marks use cell, free_slot
+from RattleGenerated.Prelude use inl, inr, length, ◌<◌, ◌≡◌
+
+pub rooms-can_visit_all_rooms-loop-c-init {𝓁} : needs.rooms-can_visit_all_rooms-loop-c-init-goal {𝓁}
+rooms-can_visit_all_rooms-loop-c-init k =
+  seed _ _ _ omega (grind with_elements) (grind with_elements) (λ i hi. grind with_elements)
+
+pub rooms-can_visit_all_rooms-in_bounds-q-2 {𝓁} : needs.rooms-can_visit_all_rooms-in_bounds-q-2-goal {𝓁}
+rooms-can_visit_all_rooms-in_bounds-q-2 k =
+  let space = free_slot k.loop-d.seen (length k.args.rooms.now) k.element-value.value
+        grind_qf (grind with_elements) in
+  grind_qf
+
+pub rooms-can_visit_all_rooms-returns-clause-yes {𝓁} : needs.rooms-can_visit_all_rooms-returns-clause-yes-goal {𝓁}
+rooms-can_visit_all_rooms-returns-clause-yes k success =
+  let l = k.loop-c in
+  all_rooms k.args.rooms.now l.seen l.q l.t l.c l.invariant grind_qf
+
+pub rooms-can_visit_all_rooms-returns-clause-no {𝓁} : needs.rooms-can_visit_all_rooms-returns-clause-no-goal {𝓁}
+rooms-can_visit_all_rooms-returns-clause-no k failure =
+  let l = k.loop-c in
+  locked k.args.rooms.now l.seen l.q l.t l.c l.invariant k.loop-c-test.is grind_qf
+
+pub rooms-can_visit_all_rooms-loop-d-preserved {𝓁} : needs.rooms-can_visit_all_rooms-loop-d-preserved-goal {𝓁}
+rooms-can_visit_all_rooms-loop-d-preserved k =
+  let g = k.args.rooms.now in
+  let l = k.loop-d in
+  let c = k.loop-c.c in
+  let i = k.element-q.value in
+  let j = k.element-value.value in
+  let nxt : l.d < length (keys g i) = grind with_elements in
+  let key : j ≡ cell (keys g i) l.d = grind with_elements in
+  elim k.after-if-j-len.branch [
+    inl way ↦
+      let step = add_key g l.seen l.q l.t c i l.d j grind_qf grind_qf l.invariant
+           nxt key grind_qf (grind with_elements) in
+      rw (way.seen-is, way.q-is, way.t-is, way.t.is, k.d.is) step
+  | inr way ↦
+      let step = skip_key g l.seen l.q l.t c i l.d j l.invariant nxt key (grind with_elements) in
+      rw (way.seen-is, way.q-is, way.t-is, k.d.is) step
+  ]

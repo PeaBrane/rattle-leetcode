@@ -1,11 +1,10 @@
+from Rattle.exercises.specs.Common use IsMinimum, Witness
+from Rattle.exercises.specs.Marks use cell, marked, mark_one, no_marks, free_slot
 from Prim.Native.Nat use suc, zero
 from RattleGenerated.Prelude use
     List, cond, eqb, inl, inr, length, ltb, refl, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌,
     ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌, ◌||◌
 from native.List use get_or, get_or-set_same, get_or-set-ne, set
-
-abbrev pub cell : List ℕ → ℕ → ℕ
-cell xs i = get_or xs i 0
 
 -- Directions are down, up, right, left. Only destinations in the grid count.
 abbrev pub dest : ℕ → ℕ → ℕ → ℕ
@@ -22,14 +21,10 @@ pub data Walk (g : List ℕ) (w : ℕ) : ℕ → ℕ → Type 0 where
       → cell g (dest w i d) ≡ 1 → Walk g w (dest w i d) (suc s)
 
 abbrev pub By : List ℕ → ℕ → ℕ → ℕ → Type 0
-By g w n b = (i : ℕ) → i < n → cell g i ≡ 1 → (s : ℕ) × (s ≤ b) × Walk g w i s
+By g w n b = (i : ℕ) → i < n → cell g i ≡ 1 → Witness (λ s. (s ≤ b) × Walk g w i s)
 
 abbrev pub BestTime : List ℕ → ℕ → ℕ → ℕ → Type 0
-BestTime g w n b = By g w n b × ((u : ℕ) → By g w n u → b ≤ u)
-
-abbrev pub marked : List ℕ → ℕ → ℕ
-marked m zero = 0
-marked m (suc i) = marked m i + cond (eqb (cell m i) 0) 0 1
+BestTime g w n b = IsMinimum (By g w n) b
 
 abbrev pub Sound : List ℕ → ℕ → List ℕ → Type 0
 Sound g w m = (i : ℕ) → i < length g → 0 < cell m i → Walk g w i (cell m i - 1)
@@ -68,25 +63,6 @@ abbrev pub Search : List ℕ → ℕ → List ℕ → List ℕ → ℕ → ℕ �
 Search g w m q t c =
     Queue g w m q t × Sources g m (length g) × Scanned g w m q c
   × ((k j : ℕ) → c / 4 ≤ k → k < t → j < length g → cell m j ≤ cell m (cell q k) + 1)
-
-marked_le : (m : List ℕ) (n : ℕ) → marked m n ≤ n
-marked_le m zero = omega
-marked_le m (suc n) = grind (marked_le m n)
-
-pub free_slot : (m : List ℕ) (n i : ℕ) → i < n → cell m i ≡ 0 → marked m n < n
-free_slot m zero i hi empty = omega
-free_slot m (suc n) i hi empty =
-  let prev : i < n → marked m n < n = λ p. free_slot m n i p empty in grind (marked_le m n)
-
-mark_one : (m : List ℕ) (n i v : ℕ) → i < length m → cell m i ≡ 0 → 0 < v
-    → marked (set m i v) n ≡ marked m n + cond (ltb i n) 1 0
-mark_one m zero i v ok empty posv = grind_qf
-mark_one m (suc n) i v ok empty posv =
-  let ih = mark_one m n i v ok empty posv in grind (get_or-set_same, get_or-set-ne)
-
-no_marks : (m : List ℕ) (n : ℕ) → ((i : ℕ) → i < n → cell m i ≡ 0) → marked m n ≡ 0
-no_marks m zero f = refl
-no_marks m (suc n) f = let ih = no_marks m n λ i p. f i omega in grind (f n omega)
 
 pub start_queue : (g : List ℕ) (w : ℕ) (m q : List ℕ)
     → ((i : ℕ) → i < length g → cell m i ≡ 0)
@@ -165,10 +141,10 @@ next_time g w m n b b′ sound opt before ok grown skip fresh =
     let split : (i < n) ⊎ (i ≡ n) = omega in
     elim split [
       inl lt ↦
-        let old = before.0 i lt h in (old.0, omega old.1, old.2)
+        let old = before.0 i lt h in (old.0, (omega old.1.0, old.1.1))
     | inr eq ↦
         let new = fresh (grind only (h, eq)) in
-        (cell m i - 1, grind only (eq, new.1), sound i omega (grind only (eq, new.0)))
+        (cell m i - 1, (grind only (eq, new.1), sound i omega (grind only (eq, new.0))))
     ],
    λ u by.
      let prev = before.1 u (λ i hi h. by i omega h) in
@@ -176,8 +152,8 @@ next_time g w m n b b′ sound opt before ok grown skip fresh =
      elim split [
        inl h ↦
          let path = by n omega h in
-         let lower = opt n path.0 path.2 in
-         grind only (prev, path.1, lower.1, (fresh h).2)
+         let lower = opt n path.0 path.1.1 in
+         grind only (prev, path.1.0, lower.1, (fresh h).2)
      | inr h ↦ omega (skip h)
      ])
 

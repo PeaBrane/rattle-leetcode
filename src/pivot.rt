@@ -1,9 +1,10 @@
 //! #724. A second pass rules out every earlier pivot before returning a hit.
+ghost { from Rattle.exercises.specs.Common use First };
 ghost { from Rattle.exercises.specs.Pivot use Balanced, Excluded };
 
 #[total]
 pub fn pivot_index(xs: &[i32]) -> Option<usize>
-    ensures first { (i : ℕ) → result ≡ Some i → Balanced xs.now i × Excluded xs.now i }
+    ensures first { (i : ℕ) → result ≡ Some i → First (Balanced xs.now) i }
     ensures absent { result ≡ None → Excluded xs.now (length xs.now) }
 {
     let mut total = 0i128;

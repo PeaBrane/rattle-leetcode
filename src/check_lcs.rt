@@ -1,0 +1,56 @@
+// Compare explicit subsequences for all pairs of selection masks.
+#[total]
+fn select(xs: &[u8], mask: usize) -> ([u8; 4], usize)
+    requires { length xs.now ≤ 4 }
+{
+    let mut out = [0u8; 4];
+    let mut used = 0;
+    let mut bits = mask;
+    for i in 0..xs.len() {
+        if bits % 2 == 1 {
+            out[used] = xs[i];
+            used += 1;
+        }
+        bits /= 2;
+    }
+    (out, used)
+}
+
+#[total]
+fn check(xs: &[u8], ys: &[u8]) -> bool
+    requires { length xs.now ≤ 4 }
+    requires { length ys.now ≤ 4 }
+{
+    let mut best = 0;
+    for p in 0usize..16 {
+        let (x, m) = select(xs, p);
+        for q in 0usize..16 {
+            let (y, n) = select(ys, q);
+            let mut same = m == n;
+            for k in 0..4 {
+                if x[k] != y[k] {
+                    same = false;
+                }
+            }
+            if same && m > best {
+                best = m;
+            }
+        }
+    }
+    crate::lcs::longest_common_subsequence(xs, ys) == best
+}
+
+#[total]
+pub fn run() -> bool {
+    for a in 1usize..32 {
+        for b in 1usize..32 {
+            let (xs, m) = crate::check_subseq::word(a);
+            let (ys, n) = crate::check_subseq::word(b);
+            if !check(&xs[..m], &ys[..n]) {
+                return false;
+            }
+        }
+    }
+    check(&[255, 0, 97], &[255, 88, 0, 97])
+        && check(&[255, 0, 97], &[97, 0, 255])
+}

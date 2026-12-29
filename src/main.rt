@@ -1,12 +1,31 @@
 #![targets("x86_64-linux")]
 
 mod checks;
+pub mod altitude;
 pub mod pivot;
 pub mod rob;
 pub mod window;
 pub mod daily;
 pub mod pairs;
 pub mod grid;
+pub mod peak;
+mod check_peak;
+pub mod koko;
+mod check_koko;
+pub mod stairs;
+mod check_stairs;
+pub mod stock;
+mod check_stock;
+pub mod subseq;
+mod check_subseq;
+pub mod lcs;
+mod check_lcs;
+pub mod rooms;
+mod check_rooms;
+pub mod reverse;
+mod check_reverse;
+pub mod intervals;
+mod check_intervals;
 
 use std::collections::HashMap;
 
@@ -139,5 +158,32 @@ pub fn triplet(xs: &[i32]) -> Option<(usize, usize, usize)>
 
 #[total]
 fn main() -> u8 {
+    if !check_peak::run() {
+        return 16;
+    }
+    if !check_koko::run() {
+        return 17;
+    }
+    if !check_stairs::run() {
+        return 18;
+    }
+    if !check_stock::run() {
+        return 19;
+    }
+    if !check_subseq::run() {
+        return 20;
+    }
+    if !check_lcs::run() {
+        return 21;
+    }
+    if !check_rooms::run() {
+        return 22;
+    }
+    if !check_reverse::run() {
+        return 23;
+    }
+    if !check_intervals::run() {
+        return 24;
+    }
     checks::run()
 }

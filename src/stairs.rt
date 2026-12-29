@@ -1,0 +1,22 @@
+//! #746. Track the cost of reaching each landing before paying to leave.
+ghost { from Rattle.exercises.specs.Stairs use Cheapest };
+
+#[total]
+pub fn min_cost_climbing_stairs(cost: &[u32]) -> u128
+    ensures optimum { Cheapest cost.now (length cost.now) result }
+{
+    if cost.len() == 0 {
+        return 0;
+    }
+    let mut prev = 0u128;
+    let mut here = 0u128;
+    let mut i = 1;
+    while i < cost.len() {
+        let two = prev + cost[i - 1] as u128;
+        let one = here + cost[i] as u128;
+        prev = here;
+        here = if two < one { two } else { one };
+        i += 1;
+    }
+    here
+}

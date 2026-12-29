@@ -1,0 +1,31 @@
+//! #841. Breadth-first traversal from room zero. Ignore out-of-range keys.
+ghost { from Rattle.exercises.specs.Rooms use AllReachable, LockedOut };
+
+#[total]
+pub fn can_visit_all_rooms(rooms: &[Vec<usize>]) -> bool
+    requires size { (0 < length rooms.now) × (length rooms.now ≤ 1000) }
+    ensures yes { result ≡ true → AllReachable rooms.now }
+    ensures no { result ≡ false → LockedOut rooms.now }
+{
+    let mut seen = [0u8; 1000];
+    let mut q = [0usize; 1000];
+    // q[0] is the start room. Mark on enqueue so each room enters at most once.
+    seen[0] = 1;
+    let mut t = 1;
+    let mut c = 0;
+    while c < t {
+        let i = q[c];
+        let mut d = 0;
+        while d < rooms[i].len() {
+            let j = rooms[i][d];
+            if j < rooms.len() && seen[j] == 0 {
+                seen[j] = 1;
+                q[t] = j;
+                t += 1;
+            }
+            d += 1;
+        }
+        c += 1;
+    }
+    t == rooms.len()
+}

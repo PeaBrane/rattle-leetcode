@@ -1,0 +1,51 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Intervals ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use [], ◌∷◌, inl, inr
+from Rattle.exercises.specs.Intervals use original, accept, reject, finish, Progress
+
+pub intervals-erase_overlap_intervals-scan-requires {𝓁}
+    : needs.intervals-erase_overlap_intervals-scan-requires-goal {𝓁}
+intervals-erase_overlap_intervals-scan-requires known =
+  known.sort_unstable_by_key.ensures.sorts (λ x. x.1) (λ _ _ _ _ _ post. grind only post)
+
+pub intervals-erase_overlap_intervals-returns-clause-optimum {𝓁}
+    : needs.intervals-erase_overlap_intervals-returns-clause-optimum-goal {𝓁}
+intervals-erase_overlap_intervals-returns-clause-optimum known =
+  original known.args.xs.old known.borrow-sort_unstable_by_key.new known.scan.result
+    known.sort_unstable_by_key.ensures.moves known.borrow-sort_unstable_by_key.length known.scan.ensures.optimum
+
+pub intervals-scan-returns-clause-optimum {𝓁} : needs.intervals-scan-returns-clause-optimum-goal {𝓁}
+intervals-scan-returns-clause-optimum known =
+  let loop = known.loop-x in
+  finish known.args.xs.now loop.time loop.kept _
+    (grind only (loop.invariant, known.next.ensures.value, known.in-None.is))
+    (grind only known.len.ensures.value)
+
+pub intervals-scan-loop-x-preserved {𝓁} : needs.intervals-scan-loop-x-preserved-goal {𝓁}
+intervals-scan-loop-x-preserved known =
+  let all = known.args.xs.now in
+  let loop = known.loop-x in
+  let x = known.in-Some.field-0.now in
+  let xs = known.borrow-next.new in
+  let state : Progress all (x ∷ xs) loop.time loop.kept =
+        grind only (loop.invariant, known.next.ensures.value, known.in-Some.is) in
+  let checked = known.compatible.ensures in
+  elim known.if-compatible.branch [
+    inl way ↦
+      let fit = checked.accepts way.if-compatible.is in
+      let step = accept all x xs loop.time loop.kept state fit.0 fit.1 in
+      grind only (step, way.time-is, way.kept-is, way.kept.is)
+  | inr way ↦
+      let step = reject all x xs loop.time loop.kept state
+          (λ ok good. grind only (way.if-compatible.is, checked.complete ok good)) in
+      grind only (step, way.time-is, way.kept-is)
+  ]
+
+pub intervals-erase_overlap_intervals-returns-clause-reordered {𝓁}
+    : needs.intervals-erase_overlap_intervals-returns-clause-reordered-goal {𝓁}
+intervals-erase_overlap_intervals-returns-clause-reordered known =
+  let sort = known.sort_unstable_by_key.ensures in
+  let sorted = sort.sorts (λ x. x.1) (λ _ _ _ _ _ post. grind only post) in
+  rw known.end-xs (sort.moves, sorted)

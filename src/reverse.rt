@@ -1,0 +1,35 @@
+//! #206. Move the front node to the reversed prefix, reusing its box.
+use core::marker::Model;
+use core::mem::replace;
+
+ghost { from Rattle.exercises.specs.Reverse use Reversed };
+ghost { from std.List use [], ◌∷◌ };
+
+#[derive(Drop)]
+#[total]
+pub enum Chain {
+    End,
+    Link(i32, Box<Chain>),
+}
+
+impl Model for Chain {
+    ghost Value = { List ℤ };
+    ghost End = { [] };
+    ghost Link = { λ x xs. x ∷ xs };
+}
+
+#[total]
+pub fn reverse_list(mut head: Chain) -> Chain
+    ensures order { Reversed head result }
+{
+    let mut out = Chain::End;
+    'turn: loop {
+        match head {
+            Chain::End => return out,
+            Chain::Link(x, mut next) => {
+                head = replace(&mut *next, out);
+                out = Chain::Link(x, next);
+            }
+        }
+    }
+}

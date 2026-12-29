@@ -1,0 +1,47 @@
+// Enumerate sets of paid steps. Skipping two consecutive steps is illegal.
+#[total]
+fn check(cost: &[u32]) -> bool
+    requires { length cost.now ≤ 5 }
+{
+    let mut best = 5u64 * 4294967295 + 1;
+    for mask in 0..32 {
+        let mut bits = mask;
+        let mut total = 0u64;
+        let mut skipped = false;
+        let mut legal = true;
+        for i in 0..cost.len() {
+            let skip = bits % 2 == 0;
+            if skip && skipped {
+                legal = false;
+            }
+            if !skip {
+                total += cost[i] as u64;
+            }
+            skipped = skip;
+            bits /= 2;
+        }
+        if legal && total < best {
+            best = total;
+        }
+    }
+    crate::stairs::min_cost_climbing_stairs(cost) == best as u128
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 3, 9, 27, 81, 243];
+    for n in 0..6 {
+        for code in 0..powers[n] {
+            let mut cost = [0u32; 5];
+            let mut rest = code;
+            for k in 0..n {
+                cost[k] = (rest % 3) as u32;
+                rest /= 3;
+            }
+            if !check(&cost[..n]) {
+                return false;
+            }
+        }
+    }
+    check(&[4294967295, 4294967295, 4294967295, 4294967295])
+}

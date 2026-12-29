@@ -1,3 +1,4 @@
+from Rattle.exercises.specs.Common use Absent, First
 from RattleGenerated.Prelude use
     List, [], ◌∷◌, length, ◌++◌, ◌⊎◌, inl, inr, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌≢◌
 from native.List use get_or, get_or-append_right, get_or-append, length-append
@@ -12,11 +13,14 @@ abbrev pub Answer : List ℕ → ℕ → ℕ → ℕ → Type 0
 Answer ts j end w =
     (0 < w) × (j + w < end) × (read ts j < read ts (j + w)) × Cold ts j (j + w)
 
+abbrev pub Warmer : List ℕ → ℕ → ℕ → ℕ → Type 0
+Warmer ts j end d = (j < d) × (d < end) × (read ts j < read ts d)
+
 abbrev pub Forecast : List ℕ → List ℕ → Type 0
 Forecast ts waits = (length waits ≡ length ts)
   × ((j : ℕ) → j < length ts →
-       ((read waits j ≡ 0) → Cold ts j (length ts))
-     × ((0 < read waits j) → Answer ts j (length ts) (read waits j)))
+       ((read waits j ≡ 0) → Absent (Warmer ts j (length ts)) (length ts))
+     × ((0 < read waits j) → First (Warmer ts j (length ts)) (j + read waits j)))
 
 -- 'end' includes today for days already popped during the inner loop.
 -- Days still on the stack need only exclude warmer days strictly before i.

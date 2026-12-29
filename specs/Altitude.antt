@@ -1,0 +1,42 @@
+from RattleGenerated.Prelude use List, inl, inr, ◌⊎◌, ◌+◌, pos, ℕ, ℤ, ◌≤◌, ◌≡◌, ◌≤ℤ◌, ◌<ℤ◌, ◌<◌
+from Rattle.exercises.specs.Common use First, IsMaximum, Witness
+from Rattle.exercises.specs.Prefix use prefix
+from RattleIntegers.Proofs.Integer use integers
+
+abbrev pub AtHeight : List ℤ → ℕ → ℕ → ℕ → Type 0
+AtHeight xs n h i = (i ≤ n) × (prefix xs i ≡ pos h)
+
+abbrev pub Reached : List ℤ → ℕ → ℕ → Type 0
+Reached xs n h = Witness (AtHeight xs n h)
+
+-- Negative prefixes are included in the comparison. The initial zero makes
+-- the highest reachable altitude nonnegative, so its score fits in ℕ.
+abbrev pub Summit : List ℤ → ℕ → ℤ → ℕ → Type 0
+Summit xs n h p =
+    (pos 0 ≤ℤ h) × (p ≤ n) × (prefix xs p ≡ h)
+  × ((j : ℕ) → j ≤ n → prefix xs j ≤ℤ h)
+  × ((j : ℕ) → j < p → prefix xs j <ℤ h)
+
+pub summit_max : (xs : List ℤ) (n h p : ℕ) → Summit xs n (pos h) p
+    → IsMaximum (Reached xs n) h
+summit_max xs n h p top =
+  ((p, (top.1, top.2)), λ s other.
+    grind only (other.1.1, top.3 other.0 other.1.0, integers))
+
+pub raise_summit : (xs : List ℤ) (n : ℕ) (h : ℤ) (p : ℕ)
+    → Summit xs n h p → h <ℤ prefix xs (n + 1)
+    → Summit xs (n + 1) (prefix xs (n + 1)) (n + 1)
+raise_summit xs n h p old higher =
+  (grind only (integers, old.0, higher), omega, grind,
+   λ j le. grind only (integers, le, old.3 j, higher),
+   λ j lt. grind only (integers, old.3 j omega, higher))
+
+pub keep_summit : (xs : List ℤ) (n : ℕ) (h : ℤ) (p : ℕ)
+    → Summit xs n h p → prefix xs (n + 1) ≤ℤ h → Summit xs (n + 1) h p
+keep_summit xs n h p old below =
+  (old.0, omega old.1, old.2, λ j le.
+    let split : (j ≤ n) ⊎ (j ≡ n + 1) = omega in
+    elim split [
+      inl earlier ↦ old.3 j earlier
+    | inr last ↦ grind only (last, below)
+    ], old.4)

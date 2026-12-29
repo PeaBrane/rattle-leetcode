@@ -1,0 +1,23 @@
+from RattleGenerated.Prelude use ThisTarget
+mod ReverseLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use reverse-reverse_list-given, check_reverse-run-given
+from RattleGenerated.Prelude use ⊤, length, ℕ, ℤ, List, ◌≡◌, ◌≤◌
+from std.List use reverse, reverse_aux
+
+abbrev pub reverse-Chain-impl-Drop-drop-size : List ℤ → ℕ
+reverse-Chain-impl-Drop-drop-size = length
+
+abbrev pub reverse-reverse_list {𝓁} : reverse-reverse_list-given {𝓁, _}
+reverse-reverse_list = record {
+  turn = λ now. reverse_aux now.head now.out ≡ reverse now.args.head;
+  turn-measure = λ now. length now.head;
+}
+
+abbrev pub check_reverse-run {𝓁} : check_reverse-run-given {𝓁, _}
+check_reverse-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. now.n ≤ 6;
+  loop-i = λ now. now.n ≤ 6;
+  loop-j = λ now. now.n ≤ 6;
+}

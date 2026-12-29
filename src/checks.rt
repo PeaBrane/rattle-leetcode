@@ -88,6 +88,31 @@ fn check_triplet(xs: &[i32]) -> bool {
     }
 }
 
+// Recompute each prefix from scratch, then compare the height and its first index.
+#[total]
+fn check_altitude(gain: &[i32]) -> bool
+    requires { length gain.now ≤ 5 }
+{
+    let (height, point) = crate::altitude::highest(gain);
+    let mut matched = false;
+    for k in 0..gain.len() + 1 {
+        let mut sum = 0i64;
+        for j in 0..k {
+            sum += gain[j] as i64;
+        }
+        if sum >= 0 {
+            let score = sum as u128;
+            if score > height || (score == height && k < point) {
+                return false;
+            }
+            if k == point && score == height {
+                matched = true;
+            }
+        }
+    }
+    matched
+}
+
 #[total]
 fn check_pivot(xs: &[i32]) -> bool
     requires { length xs.now ≤ 5 }
@@ -296,6 +321,9 @@ pub fn run() -> u8 {
                     return 13;
                 }
             }
+            if !check_altitude(&xs[..n]) {
+                return 15;
+            }
             if !check_pivot(&xs[..n]) {
                 return 9;
             }
@@ -360,6 +388,10 @@ pub fn run() -> u8 {
     match crate::grid::oranges_rotting(&[2, 1, 1, 1, 2], 1) {
         Some(2) => (),
         _ => return 14,
+    }
+    if !check_altitude(&[2147483647, 2147483647, -2147483648])
+        || !check_altitude(&[-2147483648, 2147483647, 1]) {
+        return 15;
     }
     if !check_grids() {
         return 14;

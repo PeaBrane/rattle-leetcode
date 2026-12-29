@@ -1,3 +1,4 @@
+from Rattle.exercises.specs.Common use IsMaximum, choose_feasible
 from Prim.Native.Nat use zero, suc
 from RattleGenerated.Prelude use
     List, inl, inr, max, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
@@ -10,7 +11,7 @@ pub data Picks (xs : List ℕ) : ℕ → ℕ → Type 0 where
   choose : (n i s : ℕ) → i < n → Picks xs (i - 1) s → Picks xs n (s + get_or xs i 0)
 
 abbrev pub Best : List ℕ → ℕ → ℕ → Type 0
-Best xs n b = Picks xs n b × ((s : ℕ) → Picks xs n s → s ≤ b)
+Best xs n b = IsMaximum (Picks xs n) b
 
 pub base_best : (xs : List ℕ) → Best xs 0 0
 base_best xs = (no_houses 0, bound)
@@ -42,9 +43,5 @@ best_next xs n p b hp hb =
   let a = p + get_or xs n 0 in
   let skip = widen xs n b hb.0 in
   let take : Picks xs (n + 1) a = choose (n + 1) n p omega hp.0 in
-  let which : (max b a ≡ b) ⊎ (max b a ≡ a) = omega in
-  let witness : Picks xs (n + 1) (max b a) = elim which [
-    inl e ↦ rw e skip
-  | inr e ↦ rw e take
-  ] in
+  let witness = choose_feasible (Picks xs (n + 1)) b a (max b a) skip take omega in
   (witness, all_picks xs n p b hp hb)

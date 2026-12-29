@@ -1,0 +1,33 @@
+//! #1143. Reuse one row. Before replacing row[j], save its old value
+//! as the diagonal for the next column.
+ghost { from Rattle.exercises.specs.Lcs use Lcs };
+
+#[total]
+pub fn longest_common_subsequence(xs: &[u8], ys: &[u8]) -> usize
+    ensures optimum { Lcs xs.now ys.now (length xs.now) (length ys.now) result }
+{
+    let mut row = Vec::new();
+    for k in 0..ys.len() {
+        row.push(0usize);
+    }
+    let mut i = 0;
+    let mut left = 0;
+    while i < xs.len() {
+        left = 0;
+        let mut diag = 0;
+        let mut j = 0;
+        while j < ys.len() {
+            let above = row[j];
+            if xs[i] == ys[j] {
+                left = diag + 1;
+            } else if above > left {
+                left = above;
+            }
+            row[j] = left;
+            diag = above;
+            j += 1;
+        }
+        i += 1;
+    }
+    left
+}

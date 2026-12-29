@@ -1,0 +1,64 @@
+from RattleGenerated.Prelude use ThisTarget
+mod SearchLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ℕ, ⊤, length, ◌+◌, ◌-◌, ◌*◌, ◌≤◌, ◌<◌, ◌≡◌
+from Rattle.exercises.crate.given use
+    peak-find_peak_element-given, check_peak-check-given, check_peak-run-given,
+    koko-upper_rate-given, koko-hours_needed-given, koko-min_eating_speed-given,
+    check_koko-check-given, check_koko-run-given
+from Rattle.exercises.specs.Peak use DistinctNeighbors, Rising, Falling
+from Rattle.exercises.specs.Koko use hours, CanFinish, Covers
+
+abbrev pub peak-find_peak_element {𝓁} : peak-find_peak_element-given {𝓁, _}
+peak-find_peak_element = record {
+  loop-lo = λ now. (now.lo ≤ now.hi) × (now.hi < length now.xs.now)
+    × Rising now.xs.now now.lo × Falling now.xs.now now.hi;
+  loop-lo-measure = λ now. now.hi - now.lo;
+}
+
+abbrev pub check_peak-check {𝓁} : check_peak-check-given {𝓁, _}
+check_peak-check = record {
+  loop-k = λ now. DistinctNeighbors now.xs.now now.k;
+  loop-i = λ now. ⊤;
+}
+
+abbrev pub check_peak-run {𝓁} : check_peak-run-given {𝓁, _}
+check_peak-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. ⊤;
+  loop-j = λ now. ⊤;
+}
+
+abbrev pub koko-upper_rate {𝓁} : koko-upper_rate-given {𝓁, _}
+koko-upper_rate = record {
+  loop-i = λ now. (0 < now.rate) × Covers now.piles.now now.i now.rate;
+}
+
+abbrev pub koko-hours_needed {𝓁} : koko-hours_needed-given {𝓁, _}
+koko-hours_needed = record {
+  loop-i = λ now. (now.used ≡ hours now.piles.now now.rate now.i)
+    × (now.used ≤ 8589934590 * now.i);
+}
+
+abbrev pub koko-min_eating_speed {𝓁} : koko-min_eating_speed-given {𝓁, _}
+koko-min_eating_speed = record {
+  loop-lo = λ now.
+    let feasible = CanFinish now.piles.now now.h in
+    (0 < now.lo) × (now.lo ≤ now.hi) × feasible now.hi
+      × ((r : ℕ) → feasible r → now.lo ≤ r);
+  loop-lo-measure = λ now. now.hi - now.lo;
+}
+
+abbrev pub check_koko-check {𝓁} : check_koko-check-given {𝓁, _}
+check_koko-check = record {
+  loop-rate = λ now. ⊤;
+  loop-hour = λ now. ⊤;
+}
+
+abbrev pub check_koko-run {𝓁} : check_koko-run-given {𝓁, _}
+check_koko-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. ⊤;
+  loop-i = λ now. ⊤;
+  loop-h = λ now. ⊤;
+}

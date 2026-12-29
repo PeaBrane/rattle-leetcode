@@ -1,6 +1,6 @@
 # Study guide and priority queue
 
-Nine of these ten exercises are on [LeetCode 75](https://leetcode.com/studyplan/leetcode-75/). Two Sum is an extra introduction to proving a negative result. Read the [contracts and proofs](README.md) alongside these examples.
+Nineteen of these twenty exercises are on [LeetCode 75](https://leetcode.com/studyplan/leetcode-75/). Two Sum is an extra introduction to proving a negative result. Read the [contracts and proofs](README.md) alongside these examples.
 
 ## Worked problems
 
@@ -16,20 +16,30 @@ Nine of these ten exercises are on [LeetCode 75](https://leetcode.com/studyplan/
 | [739 · Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | What excludes all earlier warmer days? How many pops can the nested loop perform? | `[70,70,71]` gives `[2,1,0]`. |
 | [1679 · Max Number of K-Sum Pairs](https://leetcode.com/problems/max-number-of-k-sum-pairs/) | Why is a locally unmatchable remainder enough for global optimality here? | `[3,3,3]`, k = 6 gives 1. `[1,1,5,5]` gives 2. |
 | [994 · Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | How do queue order and the edges already scanned bound the time of every path? | `[[2,1,1,2]]` finishes in one minute. `[[0,2],[1,0]]` is impossible. |
+| [1732 · Find the Highest Altitude](https://leetcode.com/problems/find-the-highest-altitude/) | Can a tie move the witness? | `[2,-2,2]` reaches 2 twice. Keep point 1. |
+| [162 · Find Peak Element](https://leetcode.com/problems/find-peak-element/) | Can the search discard a higher peak? | `[5,1,2,3]` can return 3. The peak at 0 is higher. |
+| [875 · Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Why round separately for each pile? | `[3,3]` in 3 hours needs rate 3. Rate 2 takes 4 hours. |
+| [746 · Min Cost Climbing Stairs](https://leetcode.com/problems/min-cost-climbing-stairs/) | When does a jump incur its cost? | `[10,15,20]` costs 15 by starting at step 1. |
+| [714 · Best Time to Buy and Sell Stock with Transaction Fee](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-transaction-fee/) | Can a loss become an attainable zero by rounding? | Buy at 3 and sell at 2 with fee 1. The trade loses 2. Skipping it earns 0. |
+| [392 · Is Subsequence](https://leetcode.com/problems/is-subsequence/) | Must both strings end together? | `a` fits in `ab` before the scan reaches `b`. |
+| [1143 · Longest Common Subsequence](https://leetcode.com/problems/longest-common-subsequence/) | Why save the old diagonal before overwriting a cell? | `a` and `aa` share only one matched position. |
+| [841 · Keys and Rooms](https://leetcode.com/problems/keys-and-rooms/) | What turns an unseen room into an unreachable one? | `[[1],[2],[]]` needs the second queue entry to reach room 2. |
+| [206 · Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | What must survive overwriting a link? | On `[1,2,3]`, preserve the suffix `[2,3]` and move 1 into the reversed prefix. |
+| [435 · Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals/) | Why can the first choice replace a competitor's first choice? | `[(1,3),(1,2),(2,3)]` keeps the last two, which touch. |
 
 For a second proof language, compare [Two Sum in Lean](https://github.com/Wang-jiong-han/leetcode-hot100-lean/blob/main/CodewithProve/Hot100/Lookups.lean#L5-L65). Check which assumptions and outputs each contract uses.
 
 ## Next exercises
 
-Ranked by how much new reasoning each introduces for the size of the implementation. All five are on LeetCode 75. These are proposals.
+These five priorities sample the remaining topics in LeetCode 75. Each introduces a new obligation or tests whether an existing proof transfers.
 
 | Priority | Problem | Proof target | Fault to inject |
 |---|---|---|---|
-| 1 | [875 · Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Prove binary search returns a feasible rate and that every smaller positive rate fails. Show ceiling division and the sum of hours are safe. | Round hours down for `[3,6,7,11]`, h = 8. The minimum is 4. |
-| 2 | [206 · Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | Track two owned chains as a reversed prefix and an untouched suffix. Preserve every value and discharge the termination and drop obligations. | Lose the head of the remaining suffix on `[1,2,3]`. |
-| 3 | [435 · Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals/) | Prove an exchange argument after sorting and relate the sorted list back to the input. | Treat touching endpoints as overlapping on `[[1,2],[2,3]]`. |
-| 4 | [1143 · Longest Common Subsequence](https://leetcode.com/problems/longest-common-subsequence/) | Connect a rolling row to arbitrary pairs of increasing embeddings. Keep the old diagonal across a write. | Reuse one character twice in `"a"` and `"aa"`. |
-| 5 | [1448 · Count Good Nodes in Binary Tree](https://leetcode.com/problems/count-good-nodes-in-binary-tree/) | Prove a path-maximum parameter summarizes exactly the ancestors of each node. | Reject a child whose value equals its parent's maximum. |
+| 1 | [1448 · Count Good Nodes in Binary Tree](https://leetcode.com/problems/count-good-nodes-in-binary-tree/) | Prove that a path maximum summarizes exactly the ancestors of each node. | Reject a child whose value equals the path maximum. |
+| 2 | [72 · Edit Distance](https://leetcode.com/problems/edit-distance/) | Compare a rolling row to the minimum cost of an alignment. | Replace the old diagonal with the new left cell. |
+| 3 | [1926 · Nearest Exit from Entrance in Maze](https://leetcode.com/problems/nearest-exit-from-entrance-in-maze/) | Give a path to an exit and bound all competing paths. | Count a boundary entrance as its own exit. |
+| 4 | [208 · Implement Trie](https://leetcode.com/problems/implement-trie-prefix-tree/) | Separate matching a prefix from finding a stored word. | Insert `apple` and accept `app` as a full word. |
+| 5 | [452 · Minimum Number of Arrows to Burst Balloons](https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/) | Give a covering set of points and a matching lower bound. | Fire twice for closed intervals meeting at one endpoint. |
 
 ## How to evaluate the next proof
 

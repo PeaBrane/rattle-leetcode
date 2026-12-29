@@ -1,0 +1,17 @@
+from RattleGenerated.Prelude use
+    List, length, pos, ℕ, ℤ, ◌+◌, ◌-◌, ◌<◌, ◌<ℤ◌, ◌≢◌
+from native.List use get_or
+
+abbrev pub DistinctNeighbors : List ℤ → ℕ → Type 0
+DistinctNeighbors xs n = (i : ℕ) → i + 1 < n →
+    get_or xs i (pos 0) ≢ get_or xs (i + 1) (pos 0)
+
+-- Missing neighbors impose no constraint, including at a singleton.
+abbrev pub Rising : List ℤ → ℕ → Type 0
+Rising xs i = 0 < i → get_or xs (i - 1) (pos 0) <ℤ get_or xs i (pos 0)
+
+abbrev pub Falling : List ℤ → ℕ → Type 0
+Falling xs i = i + 1 < length xs → get_or xs (i + 1) (pos 0) <ℤ get_or xs i (pos 0)
+
+abbrev pub Peak : List ℤ → ℕ → Type 0
+Peak xs i = (i < length xs) × Rising xs i × Falling xs i

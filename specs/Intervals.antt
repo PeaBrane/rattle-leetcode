@@ -1,0 +1,134 @@
+from RattleGenerated.Prelude use
+    List, [], ◌∷◌, length, pos, inl, inr, refl, ℕ, ℤ, ◌+◌, ◌-◌, ◌-ℤ◌, ◌<ℤ◌, ◌≤◌, ◌≤ℤ◌, ◌≡◌
+from Rattle.exercises.specs.Common use IsMaximum
+from Rattle.core.specs.Sequences.Sort use IsAmong
+from Rattle.core.specs.Lemmas.Unsafe.Elements use still_member
+from std.List use Memᴰ, Permᴰ
+use std.List.Permᴰ
+use std.List.Memᴰ
+from Prim.Native.Nat use suc
+from RattleIntegers.Proofs.Integer use integers
+from Rattle.core.specs.Traits.Cmp use IsSorted, int_cmp
+
+abbrev pub Interval : Type 0
+Interval = ℤ × ℤ
+
+-- An arbitrary chronological selection from the original, unsorted input.
+-- Strictly positive duration prevents reuse of any occurrence.
+pub data Schedule (xs : List Interval) : ℤ → ℕ → Type 0 where
+  empty : (t : ℤ) → Schedule xs t 0
+  choose : (t : ℤ) (x : Interval) (n : ℕ) → Memᴰ x xs
+      → t ≤ℤ x.0 → x.0 <ℤ x.1 → Schedule xs x.1 n → Schedule xs t (n + 1)
+
+abbrev pub earliest : ℤ
+earliest = pos 0 -ℤ pos 2147483648
+
+abbrev pub Optimum : List Interval → ℕ → Type 0
+Optimum xs r = (r ≤ length xs) × IsMaximum (Schedule xs earliest) (length xs - r)
+
+abbrev pub Ordered : List Interval → Type 0
+Ordered = IsSorted (λ x y. int_cmp x.1 y.1)
+
+abbrev pub Reordered : List Interval → List Interval → Type 0
+Reordered xs ys = Permᴰ xs ys × Ordered ys
+
+-- If the suffix can optimally supply n more choices after t, then
+-- the whole input has an attainable optimum of k + n.
+abbrev pub Progress : List Interval → List Interval → ℤ → ℕ → Type 0
+Progress xs rest t k =
+    (k + length rest ≤ length xs) × Ordered rest
+  × ((n : ℕ) → IsMaximum (Schedule rest t) n → IsMaximum (Schedule xs earliest) (k + n))
+
+-- Changing the available intervals is harmless if it preserves every
+-- possible first choice. Later choices meet the same lower bound on start.
+preserve : (xs ys : List Interval) (t u : ℤ) (n : ℕ)
+    → u ≤ℤ t
+    → ((x : Interval) → t ≤ℤ x.0 → x.0 <ℤ x.1 → Memᴰ x xs → Memᴰ x ys)
+    → Schedule xs t n → Schedule ys u n
+preserve xs ys t u _ early keep (empty _) = empty u
+preserve xs ys t u _ early keep (choose _ x n member ok good rest) =
+  choose u x n (keep x ok good member) (grind only (early, ok, integers)) good
+    (preserve xs ys x.1 x.1 n (grind)
+       (λ y later. keep y (grind only (ok, good, later, integers))) rest)
+
+pub original : (xs ys : List Interval) (r : ℕ)
+    → Permᴰ xs ys → length ys ≡ length xs → Optimum ys r → Optimum xs r
+original xs ys r moves len best =
+  let n = length ys - r in
+  let win : IsMaximum (Schedule xs earliest) n =
+    (preserve ys xs earliest earliest n (grind)
+       (λ x _ _. still_member (Permᴰ.symm moves)) best.1.0,
+     λ m candidate. best.1.1 m
+       (preserve xs ys earliest earliest m (grind) (λ x _ _. still_member moves) candidate)) in
+  (omega only (len, best.0), rw (← len) win)
+
+location : {x : Interval} {xs : List Interval} → Memᴰ x xs → IsAmong xs x
+location (Memᴰ.head same) = (0, grind only same)
+location (Memᴰ.tail later) =
+  let found = location later in
+  (suc found.0, found.1)
+
+least_finish : (x : Interval) (xs : List Interval) → Ordered (x ∷ xs)
+    → (y : Interval) → Memᴰ y (x ∷ xs) → x.1 ≤ℤ y.1
+least_finish x xs order y (Memᴰ.head same) = grind only (same, integers)
+least_finish x xs order y (Memᴰ.tail later) =
+  let found = location later in
+  let bound = order 0 (suc found.0) x y (omega) refl found.1 in
+  grind only (bound, integers)
+
+ordered_tail : (x : Interval) (xs : List Interval) → Ordered (x ∷ xs) → Ordered xs
+ordered_tail x xs order i j y z lt a b = order (suc i) (suc j) y z (omega) a b
+
+-- Once x is incompatible with t, remove it from the pool of choices.
+discard : (x : Interval) (xs : List Interval) (t u : ℤ) (n : ℕ)
+    → (t ≤ℤ x.0 → x.0 <ℤ x.1 → ⊥) → u ≤ℤ t
+    → Schedule (x ∷ xs) t n → Schedule xs u n
+discard x xs t u n blocked early =
+  preserve (x ∷ xs) xs t u n early λ y ok good member.
+    elim (Memᴰ.cases_cons member) [
+      inl same ↦ absurd (blocked (grind only (same, ok)) (grind only (same, good)))
+    | inr later ↦ later
+    ]
+
+-- Exchange any competitor's first interval y for x. Its tail starts
+-- no earlier than y's finish, hence no earlier than x's finish.
+exchange : (x : Interval) (xs : List Interval) (t : ℤ) (n : ℕ)
+    → Ordered (x ∷ xs) → IsMaximum (Schedule xs x.1) n
+    → (m : ℕ) → Schedule (x ∷ xs) t m → m ≤ n + 1
+exchange x xs t n order best _ (empty _) = omega
+exchange x xs t n order best _ (choose _ y m member ok good rest) =
+  let earlier = least_finish x xs order y member in
+  let tail = discard x xs y.1 x.1 m
+       (λ late valid. absurd (grind only (earlier, late, valid, integers))) earlier rest in
+  omega only (best.1 m tail)
+
+widen : (x : Interval) (xs : List Interval) (t : ℤ) (n : ℕ)
+    → Schedule xs t n → Schedule (x ∷ xs) t n
+widen x xs t n = preserve xs (x ∷ xs) t t n (grind) (λ _ _ _. Memᴰ.tail)
+
+pub accept : (all : List Interval) (x : Interval) (xs : List Interval) (t : ℤ) (k : ℕ)
+    → Progress all (x ∷ xs) t k → t ≤ℤ x.0 → x.0 <ℤ x.1 → Progress all xs x.1 (k + 1)
+accept all x xs t k state ok good =
+  (omega only state.0, ordered_tail x xs state.1, λ n best.
+    let win = state.2 (n + 1)
+        (choose t x n (Memᴰ.head refl) ok good (widen x xs x.1 n best.0),
+         exchange x xs t n state.1 best) in
+    let same : (k + 1) + n ≡ k + (n + 1) = omega in
+    rw same win)
+
+pub reject : (all : List Interval) (x : Interval) (xs : List Interval) (t : ℤ) (k : ℕ)
+    → Progress all (x ∷ xs) t k → (t ≤ℤ x.0 → x.0 <ℤ x.1 → ⊥) → Progress all xs t k
+reject all x xs t k state blocked =
+  (omega only state.0, ordered_tail x xs state.1, λ n best.
+    state.2 n (widen x xs t n best.0,
+      λ m plan. best.1 m (discard x xs t t m blocked (grind) plan)))
+
+pub finish : (xs : List Interval) (t : ℤ) (k r : ℕ)
+    → Progress xs [] t k → r ≡ length xs - k → Optimum xs r
+finish xs t k r state formula =
+  let same : length xs - r ≡ k + 0 = omega only (formula, state.0) in
+  (omega only formula, rw same (state.2 0 (empty t, bound)))
+  where
+    bound : (n : ℕ) → Schedule [] t n → n ≤ 0
+    bound _ (empty _) = omega
+    bound _ (choose _ x n member _ _ _) = absurd (Memᴰ.not-nil member)

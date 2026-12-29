@@ -1,0 +1,64 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use List, inl, inr, pos, length, refl, ℕ, ℤ, ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from Rattle.exercises.specs use at, distance, delta, rank, Writes, start, store
+from native.List use set, get_or-set-ne
+from std.Path use ap, ◌∙◌
+
+pub rank_next : (xs : List ℤ) (i : ℕ)
+    → rank xs (i + 1) ≡ rank xs i + delta (at xs i) (pos 0)
+rank_next xs i = ap (rank xs) (show_step i)
+  where
+    show_step : (k : ℕ) → k + 1 ≡ suc k
+    show_step k = omega
+
+pub same_prefix : (xs ys zs : List ℤ) (i : ℕ)
+    → ((k : ℕ) → k < i → at zs k ≡ at ys k)
+    → distance xs zs i ≡ distance xs ys i
+same_prefix xs ys zs zero h = refl
+same_prefix xs ys zs (suc i) h =
+  let prev = same_prefix xs ys zs i (λ k lt. h k (omega)) in
+  grind only (prev, h i (omega))
+
+pub pay : (xs ys zs : List ℤ) (i : ℕ)
+    → ((k : ℕ) → k ≢ i → at zs k ≡ at ys k)
+    → distance xs zs (i + 1) ≡ distance xs ys i + delta (at xs i) (at zs i)
+pay xs ys zs i h =
+  let prev = same_prefix xs ys zs i (λ k lt. h k (omega)) in
+  let step : i + 1 ≡ suc i = omega in
+  ap (distance xs zs) step ∙ (grind only prev)
+
+pub empty_path : (xs : List ℤ) → Writes xs xs 0
+empty_path xs = start
+
+pub append_store : (xs ys : List ℤ) (w j : ℕ) (x : ℤ)
+    → j < length ys → Writes xs ys w → Writes xs (set ys j x) (w + 1)
+append_store xs ys w j x valid before =
+  let next : Writes xs (set ys j x) (suc w) = store ys w j x valid before in
+  let step : w + 1 ≡ suc w = omega in
+  grind only (next, step)
+
+pub identical : (xs : List ℤ) (n : ℕ) → distance xs xs n ≡ 0
+identical xs zero = refl
+identical xs (suc n) = grind (identical xs n)
+
+-- A single store can introduce at most one new mismatch.
+pub one_store : (xs ys : List ℤ) (j : ℕ) (x : ℤ) (n : ℕ)
+    → distance xs (set ys j x) n ≤ distance xs ys n + 1
+one_store xs ys j x zero = omega
+one_store xs ys j x (suc n) =
+  let split : (j ≡ n) ⊎ (j ≢ n) = omega in
+  elim split [
+    inl eq ↦
+      let same = same_prefix xs ys (set ys j x) n
+           (λ k lt. get_or-set-ne ys j k x (pos 0) (omega)) in
+      grind only same
+  | inr ne ↦
+      let prev = one_store xs ys j x n in
+      grind only (prev, get_or-set-ne ys j n x (pos 0) ne)
+  ]
+
+pub lower_bound : (xs ys : List ℤ) (w : ℕ) → Writes xs ys w
+    → (n : ℕ) → distance xs ys n ≤ w
+lower_bound xs _ _ (start) n = grind only (identical xs n)
+lower_bound xs _ _ (store ys w j x valid before) n =
+  omega (one_store xs ys j x n, lower_bound xs ys w before n)

@@ -1,0 +1,22 @@
+from RattleGenerated.Prelude use ThisTarget
+mod RoomsLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use rooms-can_visit_all_rooms-given, check_rooms-run-given
+from Rattle.exercises.specs.Rooms use Search, Row, keys
+from RattleGenerated.Prelude use ⊤, length, ◌≡◌, ◌-◌
+
+abbrev pub rooms-can_visit_all_rooms {𝓁} : rooms-can_visit_all_rooms-given {𝓁, _}
+rooms-can_visit_all_rooms = record {
+  loop-c = λ l. Search l.rooms.now l.seen l.q l.t l.c;
+  loop-c-measure = λ l. length l.rooms - l.c;
+  loop-d = λ l. Row l.rooms.now l.seen l.q l.t l.c l.i l.d;
+  loop-d-measure = λ l. length (keys l.rooms l.i) - l.d;
+}
+
+abbrev pub check_rooms-run {𝓁} : check_rooms-run-given {𝓁, _}
+check_rooms-run = record {
+  loop-code = λ l. ⊤;
+  loop-i = λ l. length l.rooms ≡ l.i;
+  loop-j = λ l. ⊤;
+  loop-k = λ l. length l.chain ≡ l.k;
+}

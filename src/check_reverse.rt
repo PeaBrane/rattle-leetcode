@@ -1,0 +1,37 @@
+use crate::reverse::{Chain, reverse_list};
+
+#[total]
+pub fn run() -> bool {
+    // Prepend each digit to the input. The output must read in generation order.
+    let counts = [1usize, 3, 9, 27, 81, 243, 729];
+    for n in 0..7 {
+        for code in 0..counts[n] {
+            let mut digits = code;
+            let mut expected = [0i32; 6];
+            let mut head = Chain::End;
+            for i in 0..n {
+                let x = (digits % 3) as i32 - 1;
+                digits /= 3;
+                expected[i] = x;
+                head = Chain::Link(x, Box::new(head));
+            }
+            let mut actual = reverse_list(head);
+            for j in 0..n {
+                match actual {
+                    Chain::End => return false,
+                    Chain::Link(x, next) => {
+                        if x != expected[j] {
+                            return false;
+                        }
+                        actual = *next;
+                    }
+                }
+            }
+            match actual {
+                Chain::End => (),
+                Chain::Link(_, _) => return false,
+            }
+        }
+    }
+    true
+}

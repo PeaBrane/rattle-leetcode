@@ -1,0 +1,18 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    List, length, pos, ℕ, ℤ, ◌+◌, ◌*◌, ◌+ℤ◌, ◌-ℤ◌, ◌<◌, ◌≤ℤ◌, ◌≡◌
+from native.List use get_or
+from std.Path use ap
+
+abbrev pub prefix : List ℤ → ℕ → ℤ
+prefix xs zero = pos 0
+prefix xs (suc i) = prefix xs i +ℤ get_or xs i (pos 0)
+
+abbrev pub Fits : ℕ → ℤ → Type 0
+Fits n s = (pos 0 -ℤ pos (2147483648 * n) ≤ℤ s) × (s ≤ℤ pos (2147483648 * n))
+
+pub prefix_next : (xs : List ℤ) (i : ℕ)
+    → prefix xs (i + 1) ≡ prefix xs i +ℤ get_or xs i (pos 0)
+prefix_next xs i =
+  let step : i + 1 ≡ suc i = omega in
+  ap (prefix xs) step

@@ -1,0 +1,23 @@
+//! #1732. Include the starting altitude and keep the earliest highest point.
+ghost { from Rattle.exercises.specs.Common use First, IsMaximum };
+ghost { from Rattle.exercises.specs.Altitude use AtHeight, Reached };
+
+#[total]
+pub fn highest(gain: &[i32]) -> (u128, usize)
+    ensures optimum { IsMaximum (Reached gain.now (length gain.now)) result.0 }
+    ensures first { First (AtHeight gain.now (length gain.now) result.0) result.1 }
+{
+    let mut height = 0i128;
+    let mut best = 0i128;
+    let mut point = 0;
+    let mut i = 0;
+    while i < gain.len() {
+        height += gain[i] as i128;
+        i += 1;
+        if height > best {
+            best = height;
+            point = i;
+        }
+    }
+    (best as u128, point)
+}

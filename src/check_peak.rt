@@ -1,0 +1,40 @@
+use crate::peak::find_peak_element;
+
+#[total]
+fn check(xs: &[i32]) -> bool
+    requires { 0 < length xs.now }
+{
+    for k in 1..xs.len() {
+        if xs[k - 1] == xs[k] {
+            return true;
+        }
+    }
+    let found = find_peak_element(xs);
+    for i in 0..xs.len() {
+        if (i == 0 || xs[i] > xs[i - 1])
+            && (i == xs.len() - 1 || xs[i] > xs[i + 1])
+            && found == i {
+            return true;
+        }
+    }
+    false
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 3, 9, 27, 81, 243];
+    for n in 1..6 {
+        for code in 0..powers[n] {
+            let mut xs = [0i32; 5];
+            let mut rest = code;
+            for j in 0..n {
+                xs[j] = (rest % 3) as i32 - 1;
+                rest /= 3;
+            }
+            if !check(&xs[..n]) {
+                return false;
+            }
+        }
+    }
+    check(&[-2147483648, 2147483647, -2147483648])
+}

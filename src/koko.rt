@@ -1,0 +1,46 @@
+//! #875. Search positive rates. A feasible rate is always kept at hi.
+ghost { from Rattle.exercises.specs.Common use IsMinimum };
+ghost { from Rattle.exercises.specs.Koko use CanFinish, hours, Covers };
+
+#[total]
+fn upper_rate(piles: &[u32]) -> u32
+    ensures { (0 < result) × Covers piles.now (length piles.now) result }
+{
+    let mut rate = 1;
+    for i in 0..piles.len() {
+        if rate < piles[i] {
+            rate = piles[i];
+        }
+    }
+    rate
+}
+
+#[total]
+fn hours_needed(piles: &[u32], rate: u32) -> u128
+    requires { 0 < rate }
+    ensures { result ≡ hours piles.now rate (length piles.now) }
+{
+    let mut used = 0u128;
+    for i in 0..piles.len() {
+        used += ((piles[i] as u64 + rate as u64 - 1) / rate as u64) as u128;
+    }
+    used
+}
+
+#[total]
+pub fn min_eating_speed(piles: &[u32], h: usize) -> u32
+    requires { length piles.now ≤ h }
+    ensures optimum { IsMinimum (CanFinish piles.now h) result }
+{
+    let mut lo = 1;
+    let mut hi = upper_rate(piles);
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        if hours_needed(piles, mid) <= h as u128 {
+            hi = mid;
+        } else {
+            lo = mid + 1;
+        }
+    }
+    lo
+}

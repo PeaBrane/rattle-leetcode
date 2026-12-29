@@ -1,0 +1,50 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Costs ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use max, ◌+◌, ◌-◌, ◌≡◌
+from native.List use get_or, get_elem?-eq-get_or
+use Rattle.exercises.crate.needs as needs
+from Rattle.exercises.specs.Stairs use start_climb, climb_next
+from Rattle.exercises.specs.Stock use start_cash, start_held, next_cash, next_held
+
+pub stairs-min_cost_climbing_stairs-loop-i-preserved {𝓁}
+    : needs.stairs-min_cost_climbing_stairs-loop-i-preserved-goal {𝓁}
+stairs-min_cost_climbing_stairs-loop-i-preserved k =
+  let l = k.loop-i in
+  let next = climb_next k.args.cost.now l.i l.prev l.here l.invariant.0 l.invariant.2 l.invariant.3 in
+  grind (get_elem?-eq-get_or, next)
+
+pub stairs-min_cost_climbing_stairs-returns-then-len-eq0-clause-optimum {𝓁}
+    : needs.stairs-min_cost_climbing_stairs-returns-then-len-eq0-clause-optimum-goal {𝓁}
+stairs-min_cost_climbing_stairs-returns-then-len-eq0-clause-optimum k = grind (start_climb)
+
+pub stairs-min_cost_climbing_stairs-loop-i-init {𝓁}
+    : needs.stairs-min_cost_climbing_stairs-loop-i-init-goal {𝓁}
+stairs-min_cost_climbing_stairs-loop-i-init k = grind (start_climb)
+
+pub stock-max_profit-returns-then-len-eq0-clause-optimum {𝓁}
+    : needs.stock-max_profit-returns-then-len-eq0-clause-optimum-goal {𝓁}
+stock-max_profit-returns-then-len-eq0-clause-optimum k = start_cash k.args.prices.now k.args.fee _ (grind)
+
+pub stock-max_profit-loop-i-init {𝓁} : needs.stock-max_profit-loop-i-init-goal {𝓁}
+stock-max_profit-loop-i-init k =
+  let xs = k.args.prices.now in
+  let f = k.args.fee in
+  let held = start_held xs f (grind (get_elem?-eq-get_or)) in
+  let he : k.held.result ≡ 4294967295 - get_or xs 0 0 = grind (get_elem?-eq-get_or) in
+  (grind, start_cash xs f 1 omega, rw he held, omega, grind)
+
+pub stock-max_profit-loop-i-preserved {𝓁} : needs.stock-max_profit-loop-i-preserved-goal {𝓁}
+stock-max_profit-loop-i-preserved k =
+  let l = k.loop-i in
+  let xs = k.args.prices.now in
+  let f = k.args.fee in
+  let a = next_cash xs f l.i l.cash l.held l.invariant.1 l.invariant.2 in
+  let b = next_held xs f l.i l.cash l.held l.invariant.1 l.invariant.2 in
+  let price = get_or xs l.i 0 in
+  let ce : k.if-sale-cash.cash ≡ max l.cash (l.held + price - (4294967295 + f)) =
+    grind (get_elem?-eq-get_or) in
+  let he : k.if-buy-held.held ≡ max l.held (l.cash + 4294967295 - price) =
+    grind (get_elem?-eq-get_or) in
+  let ie : k.i.result ≡ l.i + 1 = grind in
+  (grind, rw (ce, ie) a, rw (he, ie) b, grind, grind)

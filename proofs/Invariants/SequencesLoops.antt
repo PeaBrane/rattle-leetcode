@@ -1,0 +1,72 @@
+from RattleGenerated.Prelude use ThisTarget
+mod SequencesLoops ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use length, ⊤, ◌<◌, ◌≤◌, ◌≡◌, ◌+◌, ◌-◌
+from Rattle.exercises.crate.given use
+    subseq-is_subsequence-given, lcs-longest_common_subsequence-given,
+    check_subseq-word-given, check_subseq-check-given, check_subseq-run-given,
+    check_lcs-run-given, check_lcs-check-given, check_lcs-select-given
+from Rattle.exercises.specs.Subseq use Greedy
+from Rattle.exercises.specs.Lcs use Cells, Lcs
+
+abbrev pub subseq-is_subsequence {𝓁} : subseq-is_subsequence-given {𝓁, _}
+subseq-is_subsequence = record {
+  loop-j = λ now. (now.j ≤ length now.ys.now) × Greedy now.xs.now now.ys.now now.i now.j;
+  loop-j-measure = λ now. length now.ys - now.j;
+}
+
+abbrev pub check_subseq-check {𝓁} : check_subseq-check-given {𝓁, _}
+check_subseq-check = record {
+  loop-mask = λ now. ⊤;
+  loop-j = λ now. now.used ≤ now.j;
+}
+
+abbrev pub check_subseq-run {𝓁} : check_subseq-run-given {𝓁, _}
+check_subseq-run = record {
+  loop-a = λ now. ⊤;
+  loop-b = λ now. ⊤;
+}
+
+abbrev pub check_subseq-word {𝓁} : check_subseq-word-given {𝓁, _}
+check_subseq-word = record {
+  loop-i = λ now. ⊤;
+}
+
+abbrev pub check_lcs-select {𝓁} : check_lcs-select-given {𝓁, _}
+check_lcs-select = record {
+  loop-i = λ now. now.used ≤ now.i;
+}
+
+abbrev pub check_lcs-check {𝓁} : check_lcs-check-given {𝓁, _}
+check_lcs-check = record {
+  loop-p = λ now. ⊤;
+  loop-q = λ now. ⊤;
+  loop-k = λ now. ⊤;
+}
+
+abbrev pub check_lcs-run {𝓁} : check_lcs-run-given {𝓁, _}
+check_lcs-run = record {
+  loop-a = λ now. ⊤;
+  loop-b = λ now. ⊤;
+}
+
+abbrev pub lcs-longest_common_subsequence {𝓁} : lcs-longest_common_subsequence-given {𝓁, _}
+lcs-longest_common_subsequence = record {
+  loop-k = λ now. (length now.row ≡ now.k) × Cells now.xs.now now.ys.now now.row 0 0 now.k;
+  loop-i = λ now.
+    let xs = now.xs.now in
+    let ys = now.ys.now in
+    (now.i ≤ length xs) × (length now.row ≡ length ys)
+      × Cells xs ys now.row now.i 0 (length ys)
+      × Lcs xs ys now.i (length ys) now.left;
+  loop-i-measure = λ now. length now.xs - now.i;
+  loop-j = λ now.
+    let xs = now.xs.now in
+    let ys = now.ys.now in
+    (now.i < length xs) × (now.j ≤ length ys) × (length now.row ≡ length ys)
+      × Cells xs ys now.row (now.i + 1) 0 now.j
+      × Cells xs ys now.row now.i now.j (length ys)
+      × Lcs xs ys (now.i + 1) now.j now.left × Lcs xs ys now.i now.j now.diag
+      × (now.diag ≤ now.i);
+  loop-j-measure = λ now. length now.ys - now.j;
+}

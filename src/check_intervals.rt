@@ -1,0 +1,80 @@
+// Test every subset for pairwise disjointness, in the original input order.
+#[total]
+fn check(xs: &mut [(i32, i32)]) -> bool
+    requires { length xs.old ≤ 5 }
+{
+    let mut best = 0;
+    for mask in 0usize..32 {
+        let mut legal = true;
+        let mut kept = 0;
+        let mut bits = mask;
+        for i in 0..xs.len() {
+            if bits % 2 == 1 {
+                let a = xs[i];
+                if a.0 >= a.1 {
+                    legal = false;
+                }
+                let mut earlier = mask;
+                for j in 0..i {
+                    let b = xs[j];
+                    if earlier % 2 == 1 && a.0 < b.1 && b.0 < a.1 {
+                        legal = false;
+                    }
+                    earlier /= 2;
+                }
+                kept += 1;
+            }
+            bits /= 2;
+        }
+        if legal && kept > best {
+            best = kept;
+        }
+    }
+    let mut original = [(0i32, 0i32); 5];
+    for a in 0..xs.len() {
+        original[a] = xs[a];
+    }
+    let removed = crate::intervals::erase_overlap_intervals(xs);
+    if removed + best != xs.len() {
+        return false;
+    }
+    // Match distinct source occurrences. Equal finish times can be reordered.
+    let mut used = [false; 5];
+    for b in 0..xs.len() {
+        if b > 0 && xs[b].1 < xs[b - 1].1 {
+            return false;
+        }
+        let mut found = false;
+        for c in 0..xs.len() {
+            if !found && !used[c] && original[c].0 == xs[b].0 && original[c].1 == xs[b].1 {
+                used[c] = true;
+                found = true;
+            }
+        }
+        if !found {
+            return false;
+        }
+    }
+    true
+}
+
+#[total]
+pub fn run() -> bool {
+    let choices = [(-1i32, 0i32), (-1, 1), (-1, 2), (0, 1), (0, 2), (1, 2)];
+    let counts = [1usize, 6, 36, 216, 1296, 7776];
+    for n in 0..6 {
+        for code in 0..counts[n] {
+            let mut xs = [(0i32, 0i32); 5];
+            let mut digits = code;
+            for i in 0..n {
+                xs[i] = choices[digits % 6];
+                digits /= 6;
+            }
+            if !check(&mut xs[..n]) {
+                return false;
+            }
+        }
+    }
+    let mut edges = [(0, i32::MAX), (0, 0), (1, -1), (i32::MIN, 0), (i32::MIN, i32::MAX)];
+    check(&mut edges)
+}

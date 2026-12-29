@@ -1,3 +1,4 @@
+from Rattle.exercises.specs.Common use IsMaximum
 from RattleGenerated.Prelude use
     List, None, Option, Some, [], cond, inl, inr, length, refl, ℕ, ℤ, ◌+◌, ◌-ℤ◌,
     ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌, ◌∷◌
@@ -19,10 +20,11 @@ spent k ps v = freq ps v + freq ps (k -ℤ v)
 abbrev pub Legal : List ℤ → ℤ → List ℤ → Type 0
 Legal xs k ps = (v : ℤ) → spent k ps v ≤ freq xs v
 
+abbrev pub Attained : List ℤ → ℤ → ℕ → Type 0
+Attained xs k n = (ps : List ℤ) × (length ps ≡ n) × Legal xs k ps
+
 abbrev pub Maximum : List ℤ → ℤ → ℕ → Type 0
-Maximum xs k n =
-    ((ps : List ℤ) × (length ps ≡ n) × Legal xs k ps)
-  × ((qs : List ℤ) → Legal xs k qs → length qs ≤ n)
+Maximum xs k n = IsMaximum (Attained xs k) n
 
 abbrev pub copies : Option ℕ → ℕ
 copies None = 0
@@ -108,4 +110,4 @@ finish_pairs xs k n f state =
           grind only (last, a)
       ] in
   ((ps, state.2.1, λ v. omega (balance v)),
-   λ qs legal. omega (dominated k qs ps (upper qs legal), state.2.1))
+   λ s other. omega (dominated k other.0 ps (upper other.0 other.2), other.1, state.2.1))

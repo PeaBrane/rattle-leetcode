@@ -6,12 +6,27 @@ from native.List use get_or, set
 from Rattle.core.specs.Traits.Cmp use int_cmp, is_eq
 from Rattle.std.specs.Collections.Hashed use Map, lookup
 
+pub mod Common
+pub mod Prefix
+pub mod Altitude
 pub mod Pivot
 pub mod Rob
 pub mod Window
 pub mod Daily
 pub mod Pairs
+pub mod Peak
+pub mod Koko
+pub mod Stairs
+pub mod Stock
+pub mod Subseq
+pub mod Lcs
+pub mod Marks
+pub mod Rooms
+pub mod Reverse
+pub mod Intervals
 pub mod Grid
+
+from Rattle.exercises.specs.Common use IsMinimum
 
 abbrev pub at : List ℤ → ℕ → ℤ
 at xs i = get_or xs i (pos 0)
@@ -75,7 +90,7 @@ abbrev pub Least : List ℕ → ℕ → Type 0
 Least h b = (u : ℕ) → Upper h u → b ≤ u
 
 abbrev pub Optimum : List ℕ → ℕ → Type 0
-Optimum h b = Upper h b × Least h b
+Optimum h b = IsMinimum (Upper h) b
 
 abbrev pub Discarded : List ℕ → ℕ → ℕ → ℕ → Type 0
 Discarded h l r b = (i j : ℕ) → i < j → j < length h

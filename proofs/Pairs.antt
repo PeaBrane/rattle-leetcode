@@ -1,0 +1,37 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Pairs ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use [], ◌∷◌, inl, inr, ◌≡◌
+from Rattle.exercises.specs.Pairs use Scan, pending, save_one, use_one, finish_pairs
+from Rattle.std.specs.Lemmas.Lookups use with_maps
+from std.Path use subst
+
+pub pairs-max_operations-loop-x-preserved {𝓁} : needs.pairs-max_operations-loop-x-preserved-goal {𝓁}
+pairs-max_operations-loop-x-preserved known =
+  let xs = known.args.xs.now in
+  let k = known.args.k in
+  let x = known.x.result in
+  let rest = known.borrow-next.new in
+  let n = known.loop-x.pairs in
+  let f = pending known.loop-x.waiting in
+  let g = pending known.if-available-gt0.waiting in
+  let front : known.loop-x.x-iterator ≡ x ∷ rest = grind in
+  let state : Scan xs k (x ∷ rest) n f =
+    subst (λ ys. Scan xs k ys n f) front known.loop-x.invariant in
+  elim known.if-available-gt0.branch [
+    inl way ↦ rw (way.pairs-is, way.pairs.is)
+      (use_one xs k x rest n f g state (λ v. grind only (with_maps, way.insert.ensures.value,
+         way.waiting-is, known.need.is, known.count-available.ensures.value, way.if-available-gt0.is)))
+  | inr way ↦ rw way.pairs-is
+      (save_one xs k x rest n f g state (grind) (λ v. grind only (with_maps,
+         way.insert-else-available-gt0.ensures.value, way.waiting-is, way.count-copies.ensures.value)))
+  ]
+
+pub pairs-max_operations-returns-clause-optimum {𝓁} : needs.pairs-max_operations-returns-clause-optimum-goal {𝓁}
+pairs-max_operations-returns-clause-optimum known =
+  let it = known.loop-x in
+  let done : it.x-iterator ≡ [] = grind in
+  finish_pairs known.args.xs.now known.args.k it.pairs (pending it.waiting)
+      (subst (λ ys. Scan known.args.xs.now known.args.k ys it.pairs (pending it.waiting))
+         done it.invariant)

@@ -1,0 +1,29 @@
+//! #714. The holding balance includes a credit of one maximum price.
+//! Buying adds that credit, selling removes it and pays one fee.
+ghost { from Rattle.exercises.specs.Stock use Cash };
+
+#[total]
+pub fn max_profit(prices: &[u32], fee: u32) -> u128
+    ensures optimum { Cash prices.now fee (length prices.now) result }
+{
+    if prices.len() == 0 {
+        return 0;
+    }
+    let credit = 4294967295u128;
+    let mut cash = 0u128;
+    let mut held = credit - prices[0] as u128;
+    let mut i = 1;
+    while i < prices.len() {
+        let price = prices[i] as u128;
+        let buy = cash + credit - price;
+        let sale = held + price;
+        if sale > cash + credit + fee as u128 {
+            cash = sale - credit - fee as u128;
+        }
+        if buy > held {
+            held = buy;
+        }
+        i += 1;
+    }
+    cash
+}

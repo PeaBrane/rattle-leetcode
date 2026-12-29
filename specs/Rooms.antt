@@ -1,0 +1,130 @@
+from RattleGenerated.Prelude use
+    List, [], inl, inr, length, ℕ, ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from native.List use get_or, get_or-set_same, get_or-set-ne, set
+from Rattle.exercises.specs.Common use Witness
+from Rattle.exercises.specs.Marks use cell, marked, free_slot, mark_one, no_marks, missing
+
+abbrev pub keys : List (List ℕ) → ℕ → List ℕ
+keys g i = get_or g i []
+
+-- A key is an edge only if its destination is an actual room.
+pub data Reach (g : List (List ℕ)) : ℕ → Type 0 where
+  start : 0 < length g → Reach g 0
+  follow : (i d : ℕ) → Reach g i → d < length (keys g i)
+      → cell (keys g i) d < length g → Reach g (cell (keys g i) d)
+
+abbrev pub AllReachable : List (List ℕ) → Type 0
+AllReachable g = (i : ℕ) → i < length g → Reach g i
+
+abbrev pub LockedOut : List (List ℕ) → Type 0
+LockedOut g = Witness (λ i. (i < length g) × (Reach g i → ⊥))
+
+-- Every valid key among the first d in room i leads to a marked room.
+abbrev pub Scanned : List (List ℕ) → List ℕ → ℕ → ℕ → Type 0
+Scanned g m i d = (a : ℕ) → a < d → cell (keys g i) a < length g → 0 < cell m (cell (keys g i) a)
+
+-- t counts marked rooms. The queue contains exactly those rooms, each with a
+-- path from 0. All keys of the first c queue entries have been scanned.
+abbrev pub Search : List (List ℕ) → List ℕ → List ℕ → ℕ → ℕ → Type 0
+Search g m q t c =
+    (c ≤ t) × (t ≤ length g) × (marked m (length g) ≡ t) × (0 < cell m 0)
+  × ((k : ℕ) → k < t → (cell q k < length g) × (0 < cell m (cell q k)))
+  × ((i : ℕ) → i < length g → 0 < cell m i → (k : ℕ) × (k < t) × (cell q k ≡ i))
+  × ((i : ℕ) → i < length g → 0 < cell m i → Reach g i)
+  × ((k : ℕ) → k < c → Scanned g m (cell q k) (length (keys g (cell q k))))
+
+abbrev pub Row : List (List ℕ) → List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+Row g m q t c i d =
+    Search g m q t c × (c < t) × (i ≡ cell q c) × (i < length g)
+  × (d ≤ length (keys g i)) × Scanned g m i d
+
+inside : (g : List (List ℕ)) (i : ℕ) → Reach g i → i < length g
+inside g _ (start positive) = positive
+inside g _ (follow i d path edge target) = target
+
+-- Once the queue is exhausted the marked set contains every path from 0.
+complete : (g : List (List ℕ)) (m q : List ℕ) (t c : ℕ) → Search g m q t c → t ≤ c
+    → (i : ℕ) → Reach g i → 0 < cell m i
+complete g m q t c done exit _ (start positive) = done.3
+complete g m q t c done exit _ (follow i d path edge target) =
+  let seen = complete g m q t c done exit i path in
+  let slot = done.5 i (inside g i path) seen in
+  let scan = done.7 slot.0 (omega slot.1) d
+       (grind only (edge, slot.2)) (grind only (target, slot.2)) in
+  grind only (scan, slot.2)
+
+pub all_rooms : (g : List (List ℕ)) (m q : List ℕ) (t c : ℕ)
+    → Search g m q t c → t ≡ length g → AllReachable g
+all_rooms g m q t c state full i hi =
+  state.6 i hi (grind (free_slot m (length g) i hi))
+
+pub locked : (g : List (List ℕ)) (m q : List ℕ) (t c : ℕ)
+    → Search g m q t c → t ≤ c → t ≢ length g → LockedOut g
+locked g m q t c done exit short =
+  let hole = missing m (length g) omega in
+  (hole.0, (hole.1, λ path. omega (hole.2, complete g m q t c done exit hole.0 path)))
+
+pub seed : (g : List (List ℕ)) (m q : List ℕ)
+    → 0 < length g → 0 < length m → cell q 0 ≡ 0
+    → ((i : ℕ) → i < length g → cell m i ≡ 0)
+    → Search g (set m 0 1) q 1 0
+seed g m q pos room zeroed empty =
+  let on : 0 < cell (set m 0 1) 0 = grind get_or-set_same in
+  let only_zero : (i : ℕ) → i < length g → 0 < cell (set m 0 1) i → i ≡ 0 =
+        λ i hi h. grind (empty i hi, get_or-set-ne) in
+  (omega, omega, grind (mark_one m (length g) 0 1 room (empty 0 pos) omega, no_marks m _ empty),
+   on, λ k hk. grind_qf, λ i hi h. (0, omega, grind (only_zero i hi h)),
+   λ i hi h. grind only (only_zero i hi h, start pos), λ k hk. absurd omega)
+
+-- In both branches marks only grow and the current key becomes covered.
+scan_key : (g : List (List ℕ)) (m m′ : List ℕ) (i d j : ℕ)
+    → Scanned g m i d → j ≡ cell (keys g i) d
+    → ((x : ℕ) → 0 < cell m x → 0 < cell m′ x)
+    → (j < length g → 0 < cell m′ j)
+    → Scanned g m′ i (d + 1)
+scan_key g m m′ i d j prev key grow hit a ha ok =
+  let split : (a < d) ⊎ (a ≡ d) = omega in
+  elim split [
+    inl lt ↦ grow _ (prev a lt ok)
+  | inr eq ↦ grind only (eq, key, ok, hit)
+  ]
+
+pub skip_key : (g : List (List ℕ)) (m q : List ℕ) (t c i d j : ℕ)
+    → Row g m q t c i d → d < length (keys g i) → j ≡ cell (keys g i) d
+    → (j < length g → 0 < cell m j)
+    → Row g m q t c i (d + 1)
+skip_key g m q t c i d j row nxt key hit =
+  (row.0, row.1, row.2, row.3, omega, scan_key g m m i d j row.5 key (λ _ h. h) hit)
+
+pub add_key : (g : List (List ℕ)) (m q : List ℕ) (t c i d j : ℕ)
+    → length g ≤ length m → length g ≤ length q
+    → Row g m q t c i d → d < length (keys g i) → j ≡ cell (keys g i) d
+    → j < length g → cell m j ≡ 0
+    → Row g (set m j 1) (set q t j) (t + 1) c i (d + 1)
+add_key g m q t c i d j lm lq row nxt key ok free =
+  let before = row.0 in
+  let space : t < length g = grind (free_slot m (length g) j ok free) in
+  let grow : (x : ℕ) → 0 < cell m x → 0 < cell (set m j 1) x =
+        λ x h. grind (get_or-set-ne, get_or-set_same) in
+  let hit : 0 < cell (set m j 1) j = grind get_or-set_same in
+  let here = before.6 i row.3 (grind only (row.2, (before.4 c row.1).1)) in
+  let path : Reach g j = grind only (key, follow i d here nxt (grind only (ok, key))) in
+  let fixed : (k : ℕ) → k < t → cell (set q t j) k ≡ cell q k =
+        λ k h. grind get_or-set-ne in
+  ((omega, omega, grind (mark_one m (length g) j 1 omega free omega), grow 0 before.3,
+    λ k hk. grind (fixed k, before.4 k, grow (cell q k), get_or-set_same),
+    λ x hx on.
+      let split : (x ≡ j) ⊎ (x ≢ j) = omega in
+      elim split [
+        inl eq ↦ (t, omega, grind get_or-set_same)
+      | inr ne ↦
+          let old = before.5 x hx (grind get_or-set-ne) in
+          (old.0, omega old.1, grind only (old.2, fixed old.0 old.1))
+      ],
+    λ x hx on. grind (before.6 x hx, get_or-set-ne),
+    λ k hk a ha valid.
+      let same = fixed k omega in
+      let old = before.7 k hk a (grind only (ha, same)) (grind only (valid, same)) in
+      grow _ (grind only (same, old))),
+   omega, grind only (row.2, fixed c row.1), row.3, omega,
+   scan_key g m (set m j 1) i d j row.5 key grow (λ _. hit))

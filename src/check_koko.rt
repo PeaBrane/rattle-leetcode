@@ -1,0 +1,54 @@
+use crate::koko::min_eating_speed;
+
+// Linear search with a direct hour-by-hour simulation on positive piles.
+#[total]
+fn check(piles: &[u32], h: usize) -> bool
+    requires { length piles.now ≤ h }
+{
+    let found = min_eating_speed(piles, h);
+    for rate in 1u32..5 {
+        let mut done = 0;
+        let mut left = 0;
+        for hour in 0..h {
+            if done < piles.len() {
+                if left == 0 {
+                    left = piles[done];
+                }
+                if rate >= left {
+                    done += 1;
+                    left = 0;
+                } else {
+                    left -= rate;
+                }
+            }
+        }
+        if done == piles.len() {
+            return rate == found;
+        }
+    }
+    false
+}
+
+#[total]
+pub fn run() -> bool {
+    let powers = [1usize, 4, 16, 64];
+    for n in 1..4 {
+        for code in 0..powers[n] {
+            let mut piles = [0u32; 3];
+            let mut rest = code;
+            for i in 0..n {
+                piles[i] = (rest % 4) as u32 + 1;
+                rest /= 4;
+            }
+            for h in n..13 {
+                if !check(&piles[..n], h) {
+                    return false;
+                }
+            }
+        }
+    }
+    min_eating_speed(&[3, 6, 7, 11], 8) == 4
+        && min_eating_speed(&[4294967295, 4294967295], 3) == 4294967295
+        && min_eating_speed(&[0, 0, 7], 4) == 2
+        && min_eating_speed(&[], 0) == 1
+}

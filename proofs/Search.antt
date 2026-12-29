@@ -1,0 +1,32 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Search ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use ℕ, inl, inr, length, ◌+◌, ◌≤◌, ◌<◌, ◌⊎◌
+from Rattle.exercises.specs.Koko use one_each, allocate, faster_bound
+
+pub koko-min_eating_speed-loop-lo-init {𝓁} : needs.koko-min_eating_speed-loop-lo-init-goal {𝓁}
+koko-min_eating_speed-loop-lo-init k =
+  let high = k.upper_rate-hi.ensures.value in
+  (omega, high.0, (high.0, one_each _ _ _ _ k.requires high.1), λ r feasible. feasible.0)
+
+pub koko-min_eating_speed-loop-lo-preserved {𝓁} : needs.koko-min_eating_speed-loop-lo-preserved-goal {𝓁}
+koko-min_eating_speed-loop-lo-preserved k =
+  let xs = k.args.piles.now in
+  let h = k.args.h in
+  let mid = k.mid.result in
+  let inv = k.loop-lo.invariant in
+  let pos : 0 < mid = omega in
+  elim k.if-hours_needed-h.branch [
+    inl way ↦
+      rw (way.lo-is, way.hi-is)
+        (inv.0, omega, (pos, allocate xs mid (length xs) h pos omega), inv.3)
+  | inr way ↦
+      rw (way.lo-is, way.lo.is, way.hi-is)
+        (omega, omega, inv.2, λ r feasible.
+          let split : (mid + 1 ≤ r) ⊎ (r ≤ mid) = omega in
+          elim split [
+            inl larger ↦ larger
+          | inr small ↦ absurd (omega (faster_bound xs r mid (length xs) h pos small feasible.1))
+          ])
+  ]

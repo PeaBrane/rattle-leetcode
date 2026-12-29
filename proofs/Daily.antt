@@ -1,0 +1,13 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Daily ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from Rattle.exercises.specs.Daily use push_day
+from native.List use get_elem?-eq-get_or
+
+pub daily-daily_temperatures-loop-i-preserved {𝓁} : needs.daily-daily_temperatures-loop-i-preserved-goal {𝓁}
+daily-daily_temperatures-loop-i-preserved known =
+  let cur = known.settle in
+  let next = push_day known.args.ts.now cur.waits cur.stack known.loop-i.i cur.pops
+      cur.invariant.1 (grind (get_elem?-eq-get_or)) in
+  grind only (next, known.push.ensures.value, known.push-2.ensures.value, known.i.is, cur.invariant.0)

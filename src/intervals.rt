@@ -1,0 +1,36 @@
+//! #435. Sort by finish time and keep the first compatible interval each time.
+//! Intervals have positive duration. We discard any malformed entries, too.
+ghost { from Rattle.exercises.specs.Intervals use Ordered, Optimum, Reordered };
+
+#[total]
+pub fn erase_overlap_intervals(xs: &mut [(i32, i32)]) -> usize
+    ensures optimum { Optimum xs.old result }
+    ensures reordered { Reordered xs.old xs.new }
+{
+    xs.sort_unstable_by_key(|x: &(i32, i32)| x.1);
+    scan(xs)
+}
+
+#[total]
+fn compatible(time: i32, x: (i32, i32)) -> bool
+    ensures accepts { result ≡ true → (time ≤ℤ x.0) × (x.0 <ℤ x.1) }
+    ensures complete { time ≤ℤ x.0 → x.0 <ℤ x.1 → result ≡ true }
+{
+    time <= x.0 && x.0 < x.1
+}
+
+#[total]
+fn scan(xs: &[(i32, i32)]) -> usize
+    requires { Ordered xs.now }
+    ensures optimum { Optimum xs.now result }
+{
+    let mut time = i32::MIN;
+    let mut kept = 0;
+    for &x in xs {
+        if compatible(time, x) {
+            time = x.1;
+            kept += 1;
+        }
+    }
+    xs.len() - kept
+}

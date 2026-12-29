@@ -1,0 +1,13 @@
+from RattleGenerated.Prelude use List, ℕ, ◌≤◌
+from Rattle.exercises.specs use area
+from native.List use get_or
+from native.Nat use mul-le-mul
+
+-- If we drop the shorter endpoint, no narrower pair using it can do better.
+pub drop_left : (h : List ℕ) (l r j : ℕ)
+    → get_or h l 0 ≤ get_or h r 0 → j ≤ r → area h l j ≤ area h l r
+drop_left h l r j short inside = mul-le-mul (omega) (grind only short)
+
+pub drop_right : (h : List ℕ) (l r i : ℕ)
+    → get_or h r 0 ≤ get_or h l 0 → l ≤ i → area h i r ≤ area h l r
+drop_right h l r i short inside = mul-le-mul (omega) (grind only short)

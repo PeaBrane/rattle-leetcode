@@ -1,0 +1,40 @@
+from RattleGenerated.Prelude use
+    List, inl, inr, min, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from native.List use get_or
+from Rattle.exercises.specs.Common use IsMinimum, choose_feasible
+
+-- A climb starts for free at 0 or 1. A jump pays only for its departure.
+pub data Climb (cost : List ℕ) : ℕ → ℕ → Type 0 where
+  start_at : (n : ℕ) → n ≤ 1 → Climb cost n 0
+  jump : (n i s : ℕ) → ((i + 1 ≡ n) ⊎ (i + 2 ≡ n)) → Climb cost i s
+      → Climb cost n (s + get_or cost i 0)
+
+abbrev pub Cheapest : List ℕ → ℕ → ℕ → Type 0
+Cheapest cost n = IsMinimum (Climb cost n)
+
+pub start_climb : (cost : List ℕ) (n : ℕ) → n ≤ 1 → Cheapest cost n 0
+start_climb cost n small = (start_at n small, λ s path. omega)
+
+last_jump : (xs : List ℕ) (n p c : ℕ) → 0 < n
+    → Cheapest xs (n - 1) p → Cheapest xs n c
+    → (s : ℕ) → Climb xs (n + 1) s → min (p + get_or xs (n - 1) 0) (c + get_or xs n 0) ≤ s
+last_jump xs n p c hn hp hc _ (start_at _ small) = absurd omega
+last_jump xs n p c hn hp hc _ (jump _ i s (inl one) path) =
+  let e : i ≡ n = omega in
+  let prev : Climb xs n s = rw (← e) path in
+  grind only (e, hc.1 s prev)
+last_jump xs n p c hn hp hc _ (jump _ i s (inr two) path) =
+  let e : i ≡ n - 1 = omega in
+  let prev : Climb xs (n - 1) s = rw (← e) path in
+  grind only (e, hp.1 s prev)
+
+pub climb_next : (xs : List ℕ) (n p c : ℕ) → 0 < n
+    → Cheapest xs (n - 1) p → Cheapest xs n c
+    → Cheapest xs (n + 1) (min (p + get_or xs (n - 1) 0) (c + get_or xs n 0))
+climb_next xs n p c hn hp hc =
+  let a = p + get_or xs (n - 1) 0 in
+  let b = c + get_or xs n 0 in
+  let path = choose_feasible (Climb xs (n + 1)) a b (min a b)
+        (jump (n + 1) (n - 1) p (inr omega) hp.0)
+        (jump (n + 1) n c (inl omega) hc.0) omega in
+  (path, last_jump xs n p c hn hp hc)

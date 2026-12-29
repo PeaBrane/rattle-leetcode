@@ -1,0 +1,76 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Grid ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from RattleGenerated.Prelude use inl, inr, length, ◌≡◌, ◌/◌
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.exercises.specs.Marks use cell, free_slot
+from Rattle.exercises.specs.Grid use
+    add_root, discover, next_time, shortest, skip_edge, start_queue
+
+pub grid-oranges_rotting-loop-i-init {𝓁} : needs.grid-oranges_rotting-loop-i-init-goal {𝓁}
+grid-oranges_rotting-loop-i-init k =
+  (omega, start_queue _ _ _ _ (λ i h. grind with_elements))
+
+pub grid-oranges_rotting-loop-i-preserved {𝓁} : needs.grid-oranges_rotting-loop-i-preserved-goal {𝓁}
+grid-oranges_rotting-loop-i-preserved k =
+  let l = k.loop-i in
+  let inv = l.invariant.1 in
+  elim k.if-grid-eq2.branch [
+    inl way ↦
+      rw (way.label-is, way.q-is, way.t-is, way.t.is, k.i.is)
+        (grind_qf, add_root k.args.grid.now k.args.cols l.label l.q l.t l.i
+          grind_qf grind_qf inv grind_qf (grind with_elements))
+  | inr way ↦
+      rw (way.label-is, way.q-is, way.t-is, k.i.is)
+        (grind_qf, (inv.0, λ i hi src. grind (with_elements, inv.1 i),
+          λ i h hi. inv.2 i omega hi, inv.3))
+  ]
+
+pub grid-oranges_rotting-in_bounds-label-3 {𝓁} : needs.grid-oranges_rotting-in_bounds-label-3-goal {𝓁}
+grid-oranges_rotting-in_bounds-label-3 k =
+  let l = k.loop-c in
+  let front = l.invariant.1.0.2 (l.c / 4) omega in
+  grind with_elements
+
+pub grid-oranges_rotting-in_bounds-q-3 {𝓁} : needs.grid-oranges_rotting-in_bounds-q-3-goal {𝓁}
+grid-oranges_rotting-in_bounds-q-3 k =
+  let space = free_slot k.loop-c.label (length k.args.grid.now) k.neighbor-j.result
+        grind_qf (grind with_elements) in
+  grind_qf
+
+pub grid-oranges_rotting-loop-k-init {𝓁} : needs.grid-oranges_rotting-loop-k-init-goal {𝓁}
+grid-oranges_rotting-loop-k-init k =
+  let l = k.loop-c in
+  let inv = l.invariant.1 in
+  (omega, inv.0.4, shortest k.args.grid.now k.args.cols l.label l.q l.t l.c inv k.loop-c-test.is,
+    (λ i hi fresh. absurd omega, λ u h. omega))
+
+pub grid-oranges_rotting-loop-k-preserved {𝓁} : needs.grid-oranges_rotting-loop-k-preserved-goal {𝓁}
+grid-oranges_rotting-loop-k-preserved k =
+  let l = k.loop-k in
+  let inv = l.invariant in
+  rw k.k.is (grind_qf, inv.1, inv.2,
+    next_time k.args.grid.now k.args.cols k.loop-c.label l.k l.best k.if-grid-eq1-2.best
+      inv.1 inv.2 inv.3 grind_qf grind_qf (grind with_elements) (grind with_elements))
+
+pub grid-oranges_rotting-loop-c-preserved {𝓁} : needs.grid-oranges_rotting-loop-c-preserved-goal {𝓁}
+grid-oranges_rotting-loop-c-preserved k =
+  let a = k.args in
+  let l = k.loop-c in
+  let inv = l.invariant.1 in
+  let i = k.element-q.value in
+  let j = k.neighbor-j.result in
+  let front : i ≡ cell l.q (l.c / 4) = grind with_elements in
+  elim k.after-if-j-len.branch [
+    inl way ↦
+      let step = discover a.grid.now a.cols l.label l.q l.t l.c i j
+           grind_qf grind_qf inv k.loop-c-test.is front k.neighbor-j.ensures.value
+           grind_qf (grind with_elements) (grind with_elements) in
+      let label : way.element-label-2.value ≡ cell l.label i = grind with_elements in
+      rw (way.label-is, way.q-is, way.t-is, way.t.is, k.c.is, label) (omega, step)
+  | inr way ↦
+      let step = skip_edge a.grid.now a.cols l.label l.q l.t l.c i j
+           inv k.loop-c-test.is front k.neighbor-j.ensures.value (grind with_elements) in
+      rw (way.label-is, way.q-is, way.t-is, k.c.is) (omega, step)
+  ]

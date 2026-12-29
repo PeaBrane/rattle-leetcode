@@ -1,8 +1,22 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 
+pub mod SearchLoops
+pub mod CostsLoops
+pub mod SequencesLoops
+pub mod RoomsLoops
+pub mod ReverseLoops
+pub mod IntervalsLoops
+
+pub from Rattle.exercises.crate.invariants.SearchLoops use *
+pub from Rattle.exercises.crate.invariants.CostsLoops use *
+pub from Rattle.exercises.crate.invariants.SequencesLoops use *
+pub from Rattle.exercises.crate.invariants.RoomsLoops use *
+pub from Rattle.exercises.crate.invariants.ReverseLoops use *
+pub from Rattle.exercises.crate.invariants.IntervalsLoops use *
+
 from Rattle.exercises.crate.given use
-    pivot-pivot_index-given,
+    checks-check_altitude-given, altitude-highest-given, pivot-pivot_index-given,
     rob-rob-given,
     window-longest_ones-given,
     daily-daily_temperatures-given,
@@ -16,7 +30,9 @@ from Rattle.exercises.crate.given use
     checks-check_grids-given,
     checks-check_area-given, checks-check_move-given, checks-check_pair-given, checks-run-given,
     triplet-given, checks-check_triplet-given, two_sum-given, move_zeroes-given, max_area-given
-from Rattle.exercises.specs.Pivot use prefix, Excluded, Fits
+from Rattle.exercises.specs.Altitude use Summit
+from Rattle.exercises.specs.Pivot use Excluded
+from Rattle.exercises.specs.Prefix use prefix, Fits
 from Rattle.exercises.specs.Rob use Best
 from Rattle.exercises.specs.Window use Window
 from Rattle.exercises.specs.Daily use Pending
@@ -67,6 +83,13 @@ triplet = record {
     (now.k ≤ length now.xs.now)
       × Tails now.xs.now now.k now.low now.anchor now.hi × NoTriple now.xs.now now.k;
   loop-k-measure = λ now. length now.xs - now.k;
+}
+
+abbrev pub altitude-highest {𝓁} : altitude-highest-given {𝓁, _}
+altitude-highest = record {
+  loop-i = λ l. (l.i ≤ length l.gain.now) × Fits l.i l.height
+      × (l.height ≡ prefix l.gain.now l.i) × Summit l.gain.now l.i l.best l.point;
+  loop-i-measure = λ l. length l.gain - l.i;
 }
 
 abbrev pub pivot-pivot_index {𝓁} : pivot-pivot_index-given {𝓁, _}
@@ -193,4 +216,10 @@ checks-run = record {
   loop-k = λ now. now.n ≤ 5;
   loop-budget = λ now. now.n ≤ 5;
   loop-t = λ now. now.n ≤ 5;
+}
+
+abbrev pub checks-check_altitude {𝓁} : checks-check_altitude-given {𝓁, _}
+checks-check_altitude = record {
+  loop-k = λ l. ⊤;
+  loop-j = λ l. (l.k ≤ length l.gain.now) × Fits l.j l.sum;
 }

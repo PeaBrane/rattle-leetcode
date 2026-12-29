@@ -1,0 +1,46 @@
+// A path to either other room has a simple representative of length one or two.
+#[total]
+pub fn run() -> bool {
+    for code in 0usize..512 {
+        let mut rest = code;
+        let mut rooms = Vec::new();
+        for i in 0usize..3 {
+            let mut keys = Vec::new();
+            for j in 0..3 {
+                if rest % 2 == 1 {
+                    keys.push(j);
+                }
+                rest /= 2;
+            }
+            rooms.push(keys);
+        }
+        let one = code / 2 % 2 == 1;
+        let two = code / 4 % 2 == 1;
+        let via_one = one && code / 32 % 2 == 1;
+        let via_two = two && code / 128 % 2 == 1;
+        let expected = (one || via_two) && (two || via_one);
+        if crate::rooms::can_visit_all_rooms(&rooms) != expected {
+            return false;
+        }
+    }
+
+    // Room 2 fits in the storage array but does not exist in this graph.
+    let mut short = Vec::new();
+    let mut invalid = Vec::new();
+    invalid.push(2usize);
+    short.push(invalid);
+    short.push(Vec::new());
+    if crate::rooms::can_visit_all_rooms(&short) {
+        return false;
+    }
+
+    // A chain fills the entire queue. Repeated keys and key 1000 add no rooms.
+    let mut chain = Vec::new();
+    for k in 0usize..1000 {
+        let mut keys = Vec::new();
+        keys.push(k + 1);
+        keys.push(k + 1);
+        chain.push(keys);
+    }
+    crate::rooms::can_visit_all_rooms(&chain)
+}

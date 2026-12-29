@@ -1,0 +1,118 @@
+from RattleGenerated.Prelude use
+    Bool, true, false, List, inl, inr, max, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from native.List use get_or
+from Rattle.exercises.specs.Common use IsMaximum
+
+-- Index by prefix, ownership, total paid and total received. Each trade
+-- names its day i. Earlier actions use only days strictly before i.
+pub data Ledger (xs : List ℕ) (fee : ℕ) : ℕ → Bool → ℕ → ℕ → Type 0 where
+  abstain : (n : ℕ) → Ledger xs fee n false 0 0
+  buy : (n i p r : ℕ) → i < n → Ledger xs fee i false p r
+    → Ledger xs fee n true (p + get_or xs i 0) r
+  sell : (n i p r : ℕ) → i < n → Ledger xs fee i true p r
+    → Ledger xs fee n false (p + fee) (r + get_or xs i 0)
+
+-- The equality uses no truncated subtraction. A credit lets us represent
+-- the value of an unsold share even when its purchase exceeds prior gains.
+abbrev pub Balance : List ℕ → ℕ → ℕ → Bool → ℕ → ℕ → Type 0
+Balance xs f n own credit s =
+    (p r : ℕ) × Ledger xs f n own p r × (s + p ≡ r + credit)
+
+abbrev pub Cash : List ℕ → ℕ → ℕ → ℕ → Type 0
+Cash xs f n = IsMaximum (Balance xs f n false 0)
+
+abbrev pub Held : List ℕ → ℕ → ℕ → ℕ → Type 0
+Held xs f n = IsMaximum (Balance xs f n true 4294967295)
+
+-- Every ledger is bounded, including losses too large for a natural balance.
+pub ledger_bound : (xs : List ℕ) (f n : ℕ) (own : Bool) (credit b : ℕ)
+    → IsMaximum (Balance xs f n own credit) b
+    → (p r : ℕ) → Ledger xs f n own p r → r + credit ≤ b + p
+ledger_bound xs f n own credit b best p r plan =
+  let cases : (p ≤ r + credit) ⊎ (r + credit < p) = omega in
+  elim cases [
+    inl can ↦ omega (best.1 (r + credit - p) (p, r, plan, omega))
+  | inr loss ↦ omega
+  ]
+
+cash_small : (xs : List ℕ) (f n : ℕ) → n ≤ 1 → (p r : ℕ) → Ledger xs f n false p r → r ≤ p
+cash_small xs f n small _ _ (abstain _) = omega
+cash_small xs f n small _ _ (sell _ i p r hi (buy _ j a b hj prev)) = absurd omega
+
+pub start_cash : (xs : List ℕ) (f n : ℕ) → n ≤ 1 → Cash xs f n 0
+start_cash xs f n small =
+  ((0, 0, abstain n, omega), λ s h. omega (cash_small xs f n small h.0 h.1 h.2, h.3))
+
+held_one : (xs : List ℕ) (f p r : ℕ) → Ledger xs f 1 true p r
+    → r + get_or xs 0 0 ≤ p
+held_one xs f _ _ (buy _ i p r hi prev) =
+  let e : i ≡ 0 = omega in
+  grind only (e, cash_small xs f i omega p r prev)
+
+pub start_held : (xs : List ℕ) (f : ℕ) → get_or xs 0 0 ≤ 4294967295
+    → Held xs f 1 (4294967295 - get_or xs 0 0)
+start_held xs f small =
+  ((0 + get_or xs 0 0, 0, buy 1 0 0 0 omega (abstain 0), omega),
+    λ s h. omega (held_one xs f h.0 h.1 h.2, h.3))
+
+wait_day : (xs : List ℕ) (f n : ℕ) (own : Bool) (p r : ℕ)
+    → Ledger xs f n own p r → Ledger xs f (n + 1) own p r
+wait_day xs f n _ _ _ (abstain _) = abstain (n + 1)
+wait_day xs f n _ _ _ (buy _ i p r hi prev) = buy (n + 1) i p r omega prev
+wait_day xs f n _ _ _ (sell _ i p r hi prev) = sell (n + 1) i p r omega prev
+
+-- Competitors either finish earlier or trade on the newly added day.
+cash_bound : (xs : List ℕ) (f n c h : ℕ) → Cash xs f n c → Held xs f n h
+    → (p r : ℕ) → Ledger xs f (n + 1) false p r
+    → r ≤ max c (h + get_or xs n 0 - (4294967295 + f)) + p
+cash_bound xs f n c h hc hh _ _ (abstain _) = omega
+cash_bound xs f n c h hc hh _ _ (sell _ i p r hi prev) =
+  let cases : (i < n) ⊎ (i ≡ n) = omega in
+  elim cases [
+    inl old ↦ omega (ledger_bound xs f n false 0 c hc _ _ (sell n i p r old prev))
+  | inr last ↦
+      let before : Ledger xs f n true p r = rw (← last) prev in
+      grind only (last, ledger_bound xs f n true 4294967295 h hh p r before)
+  ]
+
+held_bound : (xs : List ℕ) (f n c h : ℕ) → Cash xs f n c → Held xs f n h
+    → (p r : ℕ) → Ledger xs f (n + 1) true p r
+    → r + 4294967295 ≤ max h (c + 4294967295 - get_or xs n 0) + p
+held_bound xs f n c h hc hh _ _ (buy _ i p r hi prev) =
+  let cases : (i < n) ⊎ (i ≡ n) = omega in
+  elim cases [
+    inl old ↦ omega (ledger_bound xs f n true 4294967295 h hh _ _ (buy n i p r old prev))
+  | inr last ↦
+      let before : Ledger xs f n false p r = rw (← last) prev in
+      grind only (last, ledger_bound xs f n false 0 c hc p r before)
+  ]
+
+-- Keep the old witness on ties: a losing sale rounds up to zero in ℕ,
+-- but only a strictly better sale must attain its balance exactly.
+pub next_cash : (xs : List ℕ) (f n c h : ℕ) → Cash xs f n c → Held xs f n h
+    → Cash xs f (n + 1) (max c (h + get_or xs n 0 - (4294967295 + f)))
+next_cash xs f n c h hc hh =
+  let price = get_or xs n 0 in
+  let a = hc.0 in
+  let b = hh.0 in
+  let best = max c (h + price - (4294967295 + f)) in
+  let which : (best ≡ c) ⊎ (c < best) = omega in
+  let plan : Balance xs f (n + 1) false 0 best = elim which [
+    inl stay ↦ (a.0, a.1, wait_day xs f n false a.0 a.1 a.2, omega (a.3))
+  | inr trade ↦ (b.0 + f, b.1 + price, sell (n + 1) n b.0 b.1 omega b.2, omega (b.3))
+  ] in
+  (plan, λ s v. omega (cash_bound xs f n c h hc hh v.0 v.1 v.2, v.3))
+
+pub next_held : (xs : List ℕ) (f n c h : ℕ) → Cash xs f n c → Held xs f n h
+    → Held xs f (n + 1) (max h (c + 4294967295 - get_or xs n 0))
+next_held xs f n c h hc hh =
+  let price = get_or xs n 0 in
+  let a = hc.0 in
+  let b = hh.0 in
+  let best = max h (c + 4294967295 - price) in
+  let which : (best ≡ h) ⊎ (h < best) = omega in
+  let plan : Balance xs f (n + 1) true 4294967295 best = elim which [
+    inl stay ↦ (b.0, b.1, wait_day xs f n true b.0 b.1 b.2, omega (b.3))
+  | inr trade ↦ (a.0 + price, a.1, buy (n + 1) n a.0 a.1 omega a.2, omega (a.3))
+  ] in
+  (plan, λ s v. omega (held_bound xs f n c h hc hh v.0 v.1 v.2, v.3))

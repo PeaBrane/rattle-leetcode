@@ -1,0 +1,52 @@
+from RattleGenerated.Prelude use ThisTarget
+mod CostsLoops ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use
+    stock-max_profit-given, check_stock-check-given, check_stock-run-given,
+    stairs-min_cost_climbing_stairs-given, check_stairs-check-given, check_stairs-run-given
+from Rattle.exercises.specs.Stairs use Cheapest
+from Rattle.exercises.specs.Stock use Cash, Held
+from RattleGenerated.Prelude use ⊤, length, ◌*◌, ◌+◌, ℕ, ◌≡◌, ◌<◌, ◌≤◌, ◌-◌
+
+abbrev pub stairs-min_cost_climbing_stairs {𝓁} : stairs-min_cost_climbing_stairs-given {𝓁, _}
+stairs-min_cost_climbing_stairs = record {
+  loop-i = λ l. (0 < l.i) × (l.i ≤ length l.cost.now)
+    × Cheapest l.cost.now (l.i - 1) l.prev × Cheapest l.cost.now l.i l.here
+    × (l.prev ≤ 4294967295 * l.i) × (l.here ≤ 4294967295 * l.i);
+  loop-i-measure = λ l. length l.cost - l.i;
+}
+
+abbrev pub check_stairs-check {𝓁} : check_stairs-check-given {𝓁, _}
+check_stairs-check = record {
+  loop-mask = λ l. ⊤;
+  loop-i = λ l. l.total ≤ 4294967295 * l.i;
+}
+
+abbrev pub check_stairs-run {𝓁} : check_stairs-run-given {𝓁, _}
+check_stairs-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. l.n ≤ 5;
+  loop-k = λ l. l.n ≤ 5;
+}
+
+abbrev pub stock-max_profit {𝓁} : stock-max_profit-given {𝓁, _}
+stock-max_profit = record {
+  loop-i = λ l. (l.i ≤ length l.prices.now)
+    × Cash l.prices.now l.fee l.i l.cash × Held l.prices.now l.fee l.i l.held
+    × (l.cash ≤ 4294967295 * l.i) × (l.held ≤ 4294967295 * l.i);
+  loop-i-measure = λ l. length l.prices - l.i;
+}
+
+abbrev pub check_stock-check {𝓁} : check_stock-check-given {𝓁, _}
+check_stock-check = record {
+  loop-mask = λ l. ⊤;
+  loop-i = λ l. (l.paid ≤ 8589934590 * l.i) × (l.received ≤ 4294967295 * l.i);
+}
+
+abbrev pub check_stock-run {𝓁} : check_stock-run-given {𝓁, _}
+check_stock-run = record {
+  loop-n = λ l. ⊤;
+  loop-code = λ l. l.n ≤ 5;
+  loop-k = λ l. l.n ≤ 5;
+  loop-fee = λ l. l.n ≤ 5;
+}

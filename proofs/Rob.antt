@@ -1,0 +1,12 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Rob ⦃this_target : ThisTarget⦄ where
+
+use Rattle.exercises.crate.needs as needs
+from Rattle.exercises.specs.Rob use best_next
+from native.List use get_elem?-eq-get_or
+
+pub rob-rob-loop-i-preserved {𝓁} : needs.rob-rob-loop-i-preserved-goal {𝓁}
+rob-rob-loop-i-preserved known =
+  let it = known.loop-i in
+  let step = best_next known.args.xs.now it.i it.prev it.best it.invariant.1 it.invariant.2 in
+  grind (get_elem?-eq-get_or, step)

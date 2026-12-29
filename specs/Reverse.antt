@@ -1,0 +1,5 @@
+from RattleGenerated.Prelude use List, ℤ, ◌≡◌
+from std.List use reverse
+
+abbrev pub Reversed : List ℤ → List ℤ → Type 0
+Reversed xs ys = ys ≡ reverse xs

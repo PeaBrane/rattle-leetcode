@@ -1,0 +1,77 @@
+from RattleGenerated.Prelude use
+    List, refl, length, ℕ, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌, ◌≢◌, ◌⊎◌, inl, inr
+from native.List use get_or
+from Rattle.exercises.specs.Common use IsMaximum
+
+-- A witness is a chain of equal positions, strictly increasing in both strings.
+-- The indices m, n bound the two prefixes. The third index counts matched pairs.
+pub data Alignment (xs ys : List ℕ) : ℕ → ℕ → ℕ → Type 0 where
+  empty_chain : (m n : ℕ) → Alignment xs ys m n 0
+  pair_at : (m n i j k : ℕ) → i < m → j < n → get_or xs i 0 ≡ get_or ys j 0
+      → Alignment xs ys i j k → Alignment xs ys m n (k + 1)
+
+pub chain_length : (xs ys : List ℕ) (m n k : ℕ) → Alignment xs ys m n k
+    → (k ≤ m) × (k ≤ n)
+chain_length xs ys _ _ _ (empty_chain m n) = (omega, omega)
+chain_length xs ys _ _ _ (pair_at m n i j k hi hj same tail) =
+  let prev = chain_length xs ys i j k tail in (omega, omega)
+
+pub extend_chain : (xs ys : List ℕ) (a b m n k : ℕ) → a ≤ m → b ≤ n
+    → Alignment xs ys a b k → Alignment xs ys m n k
+extend_chain xs ys _ _ m n _ ha hb (empty_chain a b) = empty_chain m n
+extend_chain xs ys _ _ m n _ ha hb (pair_at a b i j k hi hj same tail) =
+  pair_at m n i j k omega omega same tail
+
+-- With m pairs in m left positions, every left position must be used.
+abbrev pub Embeds : List ℕ → List ℕ → ℕ → ℕ → Type 0
+Embeds xs ys m n = Alignment xs ys m n m
+
+abbrev pub Greedy : List ℕ → List ℕ → ℕ → ℕ → Type 0
+Greedy xs ys i j = IsMaximum (λ k. (k ≤ length xs) × Embeds xs ys k j) i
+
+pub start_greedy : (xs ys : List ℕ) → Greedy xs ys 0 0
+start_greedy xs ys = ((omega, empty_chain 0 0),
+    λ k e. (chain_length xs ys k 0 k e.1).1)
+
+-- A competing full embedding can gain only one position. To gain it, the
+-- last pair must use the next unmatched byte of xs and the new byte of ys.
+pub greedy_bound : (xs ys : List ℕ) (i j m k : ℕ) → Greedy xs ys i j
+    → m ≤ length xs → Alignment xs ys m (j + 1) k → k ≡ m
+    → (m ≤ i) ⊎ ((m ≡ i + 1) × (get_or xs i 0 ≡ get_or ys j 0))
+greedy_bound xs ys i j _ _ h fits (empty_chain m _) full = inl omega
+greedy_bound xs ys i j _ _ h fits (pair_at m _ a b k ha hb same tail) full =
+  let prev = chain_length xs ys a b k tail in
+  let prefix : Embeds xs ys a b = grind only (tail, prev, full, ha) in
+  let upto = extend_chain xs ys a b a j a omega omega prefix in
+  let le = h.1 a (omega, upto) in
+  let cases : (b < j) ⊎ (b ≡ j) = omega in
+  elim cases [
+    inl old ↦
+      let before : Alignment xs ys m j (k + 1) = pair_at m j a b k ha old same tail in
+      let whole : Embeds xs ys m j = grind only (full, before) in
+      inl (h.1 m (fits, whole))
+  | inr last ↦
+      let split : (m ≤ i) ⊎ (a ≡ i) = omega in
+      elim split [
+        inl small ↦ inl small
+      | inr next ↦ inr (omega, grind only (next, last, same))
+      ]
+  ]
+
+pub take_match : (xs ys : List ℕ) (i j : ℕ) → Greedy xs ys i j → i < length xs
+    → get_or xs i 0 ≡ get_or ys j 0 → Greedy xs ys (i + 1) (j + 1)
+take_match xs ys i j h fits same =
+  ((omega, pair_at (i + 1) (j + 1) i j i omega omega same h.0.1),
+   λ k e. elim (greedy_bound xs ys i j k k h e.0 e.1 refl) [
+      inl old ↦ omega
+    | inr new ↦ omega
+   ])
+
+pub skip_byte : (xs ys : List ℕ) (i j : ℕ) → Greedy xs ys i j
+    → get_or xs i 0 ≢ get_or ys j 0 → Greedy xs ys i (j + 1)
+skip_byte xs ys i j h diff =
+  ((h.0.0, extend_chain xs ys i j i (j + 1) i omega omega h.0.1),
+   λ k e. elim (greedy_bound xs ys i j k k h e.0 e.1 refl) [
+      inl old ↦ old
+    | inr new ↦ absurd (diff new.1)
+   ])

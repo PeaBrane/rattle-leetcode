@@ -1,0 +1,60 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    List, inl, inr, length, ⊤, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌/◌, ◌<◌, ◌≤◌, ◌⊎◌
+from native.List use get_or
+from native.Nat use div-mul-le_self, mul-le-mul_right, mul-le-mul_left, lt-div-mul-add
+
+-- Each pile has its own nonnegative allocation. Hours cannot be shared.
+abbrev pub Schedule : List ℕ → ℕ → ℕ → ℕ → Type 0
+Schedule xs r zero h = ⊤
+Schedule xs r (suc i) h =
+    (t : ℕ) × (t ≤ h) × (get_or xs i 0 ≤ t * r) × Schedule xs r i (h - t)
+
+abbrev pub CanFinish : List ℕ → ℕ → ℕ → Type 0
+CanFinish xs h r = (0 < r) × Schedule xs r (length xs) h
+
+abbrev pub Covers : List ℕ → ℕ → ℕ → Type 0
+Covers xs n r = (i : ℕ) → i < n → get_or xs i 0 ≤ r
+
+abbrev pub cost : ℕ → ℕ → ℕ
+cost x r = (x + r - 1) / r
+
+abbrev pub hours : List ℕ → ℕ → ℕ → ℕ
+hours xs r zero = 0
+hours xs r (suc i) = hours xs r i + cost (get_or xs i 0) r
+
+-- One hour per pile suffices at the initial upper bound.
+pub one_each : (xs : List ℕ) (r n h : ℕ)
+    → n ≤ h → Covers xs n r → Schedule xs r n h
+one_each xs r zero h enough bound = tt
+one_each xs r (suc n) h enough bound =
+    (1, omega, omega (bound n omega), one_each xs r n (h - 1) omega (λ i lt. bound i omega))
+
+capacity : (x r : ℕ) → 0 < r → x ≤ cost x r * r
+capacity x r pos =
+    let bound : x + r - 1 < cost x r * r + r = lt-div-mul-add pos in
+    omega
+
+pub allocate : (xs : List ℕ) (r n h : ℕ)
+    → 0 < r → hours xs r n ≤ h → Schedule xs r n h
+allocate xs r zero h pos enough = tt
+allocate xs r (suc n) h pos enough =
+    let t = cost (get_or xs n 0) r in
+    (t, omega, capacity _ r pos, allocate xs r n (h - t) pos omega)
+
+-- If t hours suffice at s, rounding up at any faster r uses at most t.
+cost_bound : (x s r t : ℕ) → 0 < r → s ≤ r → x ≤ t * s → cost x r ≤ t
+cost_bound x s r t pos faster enough =
+    let split : (cost x r ≤ t) ⊎ (t + 1 ≤ cost x r) = omega in
+    elim split [
+      inl ok ↦ ok
+    | inr more ↦ absurd (omega (mul-le-mul_left t faster, mul-le-mul_right r more,
+                                div-mul-le_self (x + r - 1) r))
+    ]
+
+pub faster_bound : (xs : List ℕ) (s r n h : ℕ)
+    → 0 < r → s ≤ r → Schedule xs s n h → hours xs r n ≤ h
+faster_bound xs s r zero h pos faster plan = omega
+faster_bound xs s r (suc n) h pos faster plan =
+    omega (plan.1, cost_bound _ s r plan.0 pos faster plan.2,
+           faster_bound xs s r n (h - plan.0) pos faster plan.3)
