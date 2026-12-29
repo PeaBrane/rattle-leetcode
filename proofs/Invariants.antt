@@ -1,0 +1,86 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.exercises.crate.given use
+    checks-check_area-given, checks-check_move-given, checks-check_pair-given, checks-run-given,
+    triplet-given, checks-check_triplet-given, two_sum-given, move_zeroes-given, max_area-given
+from Rattle.exercises.specs use Seen, NoPair, Packed, rank, Frontier, at, Least, Discarded, Tails, NoTriple
+from RattleGenerated.Prelude use ⊤, length, ◌+◌, ℕ, pos, ◌≡◌, ◌<◌, ◌≤◌, ◌-◌
+
+abbrev pub two_sum {𝓁} : two_sum-given {𝓁, _}
+two_sum = record {
+  loop-j = λ now. (now.j ≤ length now.xs.now) × Seen now.xs.now now.j now.seen
+                 × NoPair now.xs.now now.target now.j;
+  loop-j-measure = λ now. length now.xs - now.j;
+}
+
+-- j is the first unfinished destination. Every cell from j on still has its input value.
+abbrev pub move_zeroes {𝓁} : move_zeroes-given {𝓁, _}
+move_zeroes = record {
+  compact = λ now.
+    let xs = now.args.xs.old in
+    let ys = now.xs.old in
+    (now.j ≤ now.i) × (now.i ≤ length xs) × (now.j ≡ rank xs now.i)
+      × Packed xs ys now.i now.j × Frontier xs ys now.j now.writes;
+  compact-measure = λ now. length now.xs - now.i;
+  fill = λ now.
+    let xs = now.args.xs.old in
+    let ys = now.xs.old in
+    let n = rank xs (length xs) in
+    (n ≤ now.j) × (now.j ≤ length xs) × Packed xs ys (length xs) n
+      × ((k : ℕ) → n ≤ k → k < now.j → at ys k ≡ pos 0)
+      × Frontier xs ys now.j now.writes;
+  fill-measure = λ now. length now.xs - now.j;
+}
+
+abbrev pub max_area {𝓁} : max_area-given {𝓁, _}
+max_area = record {
+  loop-left = λ now.
+    let h = now.h.now in
+    (now.left ≤ now.right) × (now.right < length h)
+      × (now.checks + (now.right - now.left) + 1 ≡ length h)
+      × Least h now.best × Discarded h now.left now.right now.best;
+  loop-left-measure = λ now. now.right - now.left;
+}
+
+abbrev pub triplet {𝓁} : triplet-given {𝓁, _}
+triplet = record {
+  loop-k = λ now.
+    (now.k ≤ length now.xs.now)
+      × Tails now.xs.now now.k now.low now.anchor now.hi × NoTriple now.xs.now now.k;
+  loop-k-measure = λ now. length now.xs - now.k;
+}
+
+-- Runtime oracles carry only the loop facts required for safety.
+abbrev pub checks-check_triplet {𝓁} : checks-check_triplet-given {𝓁, _}
+checks-check_triplet = record {
+  loop-a = λ now. ⊤;
+  loop-b = λ now. now.a < now.b;
+  loop-c = λ now. (now.a < now.b) × (now.b < now.c);
+}
+
+abbrev pub checks-check_pair {𝓁} : checks-check_pair-given {𝓁, _}
+checks-check_pair = record {
+  loop-j = λ now. ⊤;
+  loop-i = λ now. now.j < length now.xs.now;
+}
+
+abbrev pub checks-check_move {𝓁} : checks-check_move-given {𝓁, _}
+checks-check_move = record {
+  loop-i = λ now. now.used ≤ now.i;
+  loop-j = λ now. now.changed ≤ now.j;
+}
+
+abbrev pub checks-check_area {𝓁} : checks-check_area-given {𝓁, _}
+checks-check_area = record {
+  loop-i = λ now. ⊤;
+  loop-j = λ now. now.i < now.j;
+}
+
+abbrev pub checks-run {𝓁} : checks-run-given {𝓁, _}
+checks-run = record {
+  loop-n = λ now. ⊤;
+  loop-code = λ now. now.n ≤ 5;
+  loop-k = λ now. now.n ≤ 5;
+  loop-t = λ now. now.n ≤ 5;
+}

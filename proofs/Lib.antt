@@ -1,0 +1,86 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    List, inl, inr, length, pos, refl, ℕ, ℤ, ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from Rattle.exercises.specs use at, distance, delta, rank, Writes, start, store, area
+from Rattle.std.specs.Lemmas.Lookups use with_maps
+from RattleIntegers.Proofs.Integer use integers
+from native.List use
+    get_or, get_elem?-eq-get_or, set, get_or-set_same, get_or-set-ne, length-set
+from native.Nat use mul-le-mul
+from std.Path use ap, ◌∙◌
+
+pub rank_next : (xs : List ℤ) (i : ℕ)
+    → rank xs (i + 1) ≡ rank xs i + delta (at xs i) (pos 0)
+rank_next xs i = ap (rank xs) (show_step i)
+  where
+    show_step : (k : ℕ) → k + 1 ≡ suc k
+    show_step k = omega
+
+pub same_prefix : (xs ys zs : List ℤ) (i : ℕ)
+    → ((k : ℕ) → k < i → at zs k ≡ at ys k)
+    → distance xs zs i ≡ distance xs ys i
+same_prefix xs ys zs zero h = refl
+same_prefix xs ys zs (suc i) h =
+  let prev = same_prefix xs ys zs i (λ k lt. h k (omega)) in
+  grind only (prev, h i (omega))
+
+pub pay : (xs ys zs : List ℤ) (i : ℕ)
+    → ((k : ℕ) → k ≢ i → at zs k ≡ at ys k)
+    → distance xs zs (i + 1) ≡ distance xs ys i + delta (at xs i) (at zs i)
+pay xs ys zs i h =
+  let prev = same_prefix xs ys zs i (λ k lt. h k (omega)) in
+  let step : i + 1 ≡ suc i = omega in
+  ap (distance xs zs) step ∙ (grind only prev)
+
+pub empty_path : (xs : List ℤ) → Writes xs xs 0
+empty_path xs = start
+
+pub append_store : (xs ys : List ℤ) (w j : ℕ) (x : ℤ)
+    → j < length ys → Writes xs ys w → Writes xs (set ys j x) (w + 1)
+append_store xs ys w j x valid before =
+  let next : Writes xs (set ys j x) (suc w) = store ys w j x valid before in
+  let step : w + 1 ≡ suc w = omega in
+  grind only (next, step)
+
+pub identical : (xs : List ℤ) (n : ℕ) → distance xs xs n ≡ 0
+identical xs zero = refl
+identical xs (suc n) = grind (identical xs n)
+
+-- A single store can introduce at most one new mismatch.
+pub one_store : (xs ys : List ℤ) (j : ℕ) (x : ℤ) (n : ℕ)
+    → distance xs (set ys j x) n ≤ distance xs ys n + 1
+one_store xs ys j x zero = omega
+one_store xs ys j x (suc n) =
+  let split : (j ≡ n) ⊎ (j ≢ n) = omega in
+  elim split [
+    inl eq ↦
+      let same = same_prefix xs ys (set ys j x) n
+           (λ k lt. get_or-set-ne ys j k x (pos 0) (omega)) in
+      grind only same
+  | inr ne ↦
+      let prev = one_store xs ys j x n in
+      grind only (prev, get_or-set-ne ys j n x (pos 0) ne)
+  ]
+
+pub lower_bound : (xs ys : List ℤ) (w : ℕ) → Writes xs ys w
+    → (n : ℕ) → distance xs ys n ≤ w
+lower_bound xs _ _ (start) n = grind only (identical xs n)
+lower_bound xs _ _ (store ys w j x valid before) n =
+  omega (one_store xs ys j x n, lower_bound xs ys w before n)
+
+-- If we drop the shorter endpoint, no narrower pair using it can do better.
+pub drop_left : (h : List ℕ) (l r j : ℕ)
+    → get_or h l 0 ≤ get_or h r 0 → j ≤ r → area h l j ≤ area h l r
+drop_left h l r j short inside = mul-le-mul (omega) (grind only short)
+
+pub drop_right : (h : List ℕ) (l r i : ℕ)
+    → get_or h r 0 ≤ get_or h l 0 → l ≤ i → area h i r ≤ area h l r
+drop_right h l r i short inside = mul-le-mul (omega) (grind only short)
+
+pub ruleset default_tactic =
+    (with_maps, integers, get_elem?-eq-get_or, get_or-set_same, get_or-set-ne,
+     length-set, rank_next, pay, empty_path, append_store, lower_bound,
+     drop_left, drop_right)

@@ -1,0 +1,137 @@
+// Exhaustive small-domain oracles. None of these functions share an AnTT
+// specification with the implementation they test.
+use crate::{max_area, move_zeroes, triplet, two_sum};
+
+#[total]
+fn check_pair(xs: &[i32], target: i32) -> bool {
+    let reported = two_sum(xs, target);
+    for j in 0..xs.len() {
+        for i in 0..j {
+            if xs[i] as i64 + xs[j] as i64 == target as i64 {
+                return match reported {
+                    Some((a, b)) => a < b && b == j
+                        && xs[a] as i64 + xs[j] as i64 == target as i64,
+                    None => false,
+                };
+            }
+        }
+    }
+    match reported {
+        Some(_) => false,
+        None => true,
+    }
+}
+
+#[total]
+fn check_move(xs: &[i32]) -> bool
+    requires { length xs.now ≤ 5 }
+{
+    let mut copy = [0i32; 5];
+    let mut expected = [0i32; 5];
+    let mut used = 0;
+    for i in 0..xs.len() {
+        copy[i] = xs[i];
+        if xs[i] != 0 {
+            expected[used] = xs[i];
+            used += 1;
+        }
+    }
+    let writes = move_zeroes(&mut copy[..xs.len()]);
+    let mut changed = 0;
+    for j in 0..xs.len() {
+        if copy[j] != expected[j] {
+            return false;
+        }
+        if xs[j] != expected[j] {
+            changed += 1;
+        }
+    }
+    writes == changed
+}
+
+#[total]
+fn check_area(h: &[u32]) -> bool {
+    let (area, checks) = max_area(h);
+    let mut expected = 0;
+    for i in 0..h.len() {
+        for j in i + 1..h.len() {
+            let height = if h[i] < h[j] { h[i] } else { h[j] };
+            let candidate = height as u128 * (j - i) as u128;
+            if candidate > expected {
+                expected = candidate;
+            }
+        }
+    }
+    let work = if h.len() == 0 { 0 } else { h.len() - 1 };
+    area == expected && checks == work
+}
+
+#[total]
+fn check_triplet(xs: &[i32]) -> bool {
+    let reported = triplet(xs);
+    for a in 0..xs.len() {
+        for b in a + 1..xs.len() {
+            for c in b + 1..xs.len() {
+                if xs[a] < xs[b] && xs[b] < xs[c] {
+                    return match reported {
+                        Some((i, j, k)) => i < j && j < k && k < xs.len()
+                            && xs[i] < xs[j] && xs[j] < xs[k],
+                        None => false,
+                    };
+                }
+            }
+        }
+    }
+    match reported {
+        Some(_) => false,
+        None => true,
+    }
+}
+
+#[total]
+pub fn run() -> u8 {
+    let powers = [1usize, 3, 9, 27, 81, 243];
+    for n in 0..6 {
+        for code in 0..powers[n] {
+            let mut xs = [0i32; 5];
+            let mut h = [0u32; 5];
+            let mut rest = code;
+            for k in 0..n {
+                let digit = rest % 3;
+                xs[k] = digit as i32 - 1;
+                h[k] = digit as u32;
+                rest /= 3;
+            }
+            for t in 0..5 {
+                if !check_pair(&xs[..n], t as i32 - 2) {
+                    return 1;
+                }
+            }
+            if !check_triplet(&xs[..n]) {
+                return 7;
+            }
+            if !check_move(&xs[..n]) {
+                return 2;
+            }
+            if !check_area(&h[..n]) {
+                return 3;
+            }
+        }
+    }
+
+    if !check_triplet(&[2, 3, 1, 4]) || !check_triplet(&[-2147483648i32, 0, 2147483647]) {
+        return 8;
+    }
+    // Complement overflow in i32, then a real pair. Also check a miss.
+    if !check_pair(&[-2147483648i32, 0, 2147483647], 2147483647)
+        || !check_pair(&[2147483647i32, 1], -2147483648) {
+        return 4;
+    }
+    if !check_move(&[0, -2147483648i32, -2147483648, 0, 2147483647]) {
+        return 5;
+    }
+    if !check_area(&[4294967295u32, 0, 4294967295]) {
+        return 6;
+    }
+    0
+}

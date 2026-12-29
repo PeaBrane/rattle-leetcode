@@ -1,0 +1,92 @@
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    List, None, Option, Some, cond, length, min, pos, ℕ, ℤ, ◌*◌, ◌+◌, ◌+ℤ◌, ◌-◌,
+    ◌<◌, ◌<ℤ◌, ◌≤ℤ◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from native.List use get_or, set
+from Rattle.core.specs.Traits.Cmp use int_cmp, is_eq
+from Rattle.std.specs.Collections.Hashed use Map, lookup
+
+abbrev pub at : List ℤ → ℕ → ℤ
+at xs i = get_or xs i (pos 0)
+
+abbrev pub Pair : List ℤ → ℤ → ℕ → ℕ → Type 0
+Pair xs t i j = (i < j) × (j < length xs) × (at xs i +ℤ at xs j ≡ t)
+
+abbrev pub NoPair : List ℤ → ℤ → ℕ → Type 0
+NoPair xs t n = (i j : ℕ) → i < j → j < n → at xs i +ℤ at xs j ≢ t
+
+abbrev pub find : Map ℤ ℕ → ℤ → Option ℕ
+find m key = lookup m (λ x. is_eq (int_cmp key x))
+
+-- Duplicates can overwrite an earlier index. Only one witness per value is needed.
+abbrev pub Seen : List ℤ → ℕ → Map ℤ ℕ → Type 0
+Seen xs j m =
+    ((v : ℤ) (i : ℕ) → find m v ≡ Some i → (i < j) × (at xs i ≡ v))
+  × ((v : ℤ) → find m v ≡ None → (i : ℕ) → i < j → at xs i ≢ v)
+
+abbrev pub delta : ℤ → ℤ → ℕ
+delta x y = cond (is_eq (int_cmp x y)) 0 1
+
+-- Count the nonzero elements strictly before an input position.
+abbrev pub rank : List ℤ → ℕ → ℕ
+rank xs zero = 0
+rank xs (suc i) = rank xs i + delta (at xs i) (pos 0)
+
+abbrev pub Packed : List ℤ → List ℤ → ℕ → ℕ → Type 0
+Packed xs ys i j = (k : ℕ) → k < i → at xs k ≢ pos 0
+    → (rank xs k < j) × (at ys (rank xs k) ≡ at xs k)
+
+abbrev pub Stable : List ℤ → List ℤ → Type 0
+Stable xs ys =
+    (length ys ≡ length xs)
+  × Packed xs ys (length xs) (rank xs (length xs))
+  × ((k : ℕ) → rank xs (length xs) ≤ k → k < length xs → at ys k ≡ pos 0)
+
+abbrev pub distance : List ℤ → List ℤ → ℕ → ℕ
+distance xs ys zero = 0
+distance xs ys (suc i) = distance xs ys i + delta (at xs i) (at ys i)
+
+-- Competitors may change arbitrary cells in any order, including repeated stores.
+pub data Writes (xs : List ℤ) : List ℤ → ℕ → Type 0 where
+  start : Writes xs xs 0
+  store : (ys : List ℤ) (w j : ℕ) (x : ℤ) → j < length ys
+      → Writes xs ys w → Writes xs (set ys j x) (suc w)
+
+abbrev pub Frontier : List ℤ → List ℤ → ℕ → ℕ → Type 0
+Frontier xs ys j w =
+    (length ys ≡ length xs) × (w ≤ j) × (w ≡ distance xs ys j) × Writes xs ys w
+  × ((k : ℕ) → j ≤ k → at ys k ≡ at xs k)
+
+-- A maximum is the least of the upper bounds on all valid pairs.
+abbrev pub area : List ℕ → ℕ → ℕ → ℕ
+area h i j = (j - i) * min (get_or h i 0) (get_or h j 0)
+
+abbrev pub Upper : List ℕ → ℕ → Type 0
+Upper h b = (i j : ℕ) → i < j → j < length h → area h i j ≤ b
+
+abbrev pub Least : List ℕ → ℕ → Type 0
+Least h b = (u : ℕ) → Upper h u → b ≤ u
+
+abbrev pub Optimum : List ℕ → ℕ → Type 0
+Optimum h b = Upper h b × Least h b
+
+abbrev pub Discarded : List ℕ → ℕ → ℕ → ℕ → Type 0
+Discarded h l r b = (i j : ℕ) → i < j → j < length h
+    → (i < l) ⊎ (r < j) → area h i j ≤ b
+
+abbrev pub Triple : List ℤ → ℕ → ℕ → ℕ → Type 0
+Triple xs a b c = (a < b) × (b < c) × (c < length xs)
+    × (at xs a <ℤ at xs b) × (at xs b <ℤ at xs c)
+
+abbrev pub NoTriple : List ℤ → ℕ → Type 0
+NoTriple xs k = (a b c : ℕ) → a < b → b < c → c < k
+    → at xs a <ℤ at xs b → at xs b <ℤ at xs c → ⊥
+
+-- The best one-element and two-element tails have independent witnesses.
+abbrev pub Tails : List ℤ → ℕ → ℕ → ℕ → ℕ → Type 0
+Tails xs k low anchor hi =
+    ((0 < k) → low < k)
+  × ((i : ℕ) → i < k → at xs low ≤ℤ at xs i)
+  × (hi ≢ 0 → (anchor < hi) × (hi < k) × (at xs anchor <ℤ at xs hi))
+  × ((i j : ℕ) → i < j → j < k → at xs i <ℤ at xs j
+      → (hi ≢ 0) × (at xs hi ≤ℤ at xs j))

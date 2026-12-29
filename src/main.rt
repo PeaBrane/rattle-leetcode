@@ -1,0 +1,137 @@
+#![targets("x86_64-linux")]
+
+mod checks;
+
+use std::collections::HashMap;
+
+// Scan once, returning a witness with the earliest possible second index.
+#[total]
+pub fn two_sum(xs: &[i32], target: i32) -> Option<(usize, usize)>
+    ensures hit {
+        (i j : ℕ) → result ≡ Some (i, j) → specs.Pair xs.now target i j
+    }
+    ensures first { (i j : ℕ) → result ≡ Some (i, j) → specs.NoPair xs.now target j }
+    ensures miss { result ≡ None → specs.NoPair xs.now target (length xs.now) }
+{
+    let mut seen: HashMap<i64, usize> = HashMap::new();
+    let mut j = 0;
+    while j < xs.len() {
+        let x = xs[j] as i64;
+        let need = target as i64 - x;
+        if let Some(&i) = seen.get(&need) {
+            return Some((i, j));
+        }
+        seen.insert(x, j);
+        j += 1;
+    }
+    None
+}
+
+// The only cell store in the algorithm. Charge one exactly when it runs.
+#[total]
+fn place(xs: &mut [i32], j: usize, x: i32) -> usize
+    requires { j < length xs.old }
+    ensures count { result ≡ specs.delta (specs.at xs.old j) x }
+    ensures extend {
+        (initial : List ℤ) (w : ℕ) → specs.Writes initial xs.old w
+          → specs.Writes initial xs.new (w + result)
+    }
+    ensures bound { result ≤ 1 }
+    ensures value { specs.at xs.new j ≡ x }
+    ensures length_kept { length xs.new ≡ length xs.old }
+    ensures other { (k : ℕ) → k ≢ j → specs.at xs.new k ≡ specs.at xs.old k }
+{
+    if xs[j] == x {
+        return 0;
+    }
+    xs[j] = x;
+    1
+}
+
+// Compact stably in place. Return the number of single-cell assignments.
+#[total]
+pub fn move_zeroes(xs: &mut [i32]) -> usize
+    ensures stable { specs.Stable xs.old xs.new }
+    ensures exact { result ≡ specs.distance xs.old xs.new (length xs.old) }
+    ensures attainable { specs.Writes xs.old xs.new result }
+    ensures minimal { (w : ℕ) → specs.Writes xs.old xs.new w → result ≤ w }
+{
+    let mut writes = 0;
+    let mut j = 0;
+    let mut i = 0;
+    'compact: while i < xs.len() {
+        let x = xs[i];
+        if x != 0 {
+            writes += place(xs, j, x);
+            j += 1;
+        }
+        i += 1;
+    }
+    'fill: while j < xs.len() {
+        writes += place(xs, j, 0);
+        j += 1;
+    }
+    writes
+}
+
+// Return the maximum area and the number of candidate pairs evaluated.
+#[total]
+pub fn max_area(h: &[u32]) -> (u128, usize)
+    ensures optimal { specs.Optimum h.now result.0 }
+    ensures work { result.1 ≡ length h.now - 1 }
+{
+    if h.len() < 2 {
+        return (0, 0);
+    }
+    let mut left = 0;
+    let mut right = h.len() - 1;
+    let mut best = 0;
+    let mut checks = 0;
+    while left < right {
+        let a = h[left];
+        let b = h[right];
+        let height = if a <= b { a } else { b };
+        let area = (right - left) as u128 * height as u128;
+        if area > best {
+            best = area;
+        }
+        if a <= b {
+            left += 1;
+        } else {
+            right -= 1;
+        }
+        checks += 1;
+    }
+    (best, checks)
+}
+
+// hi == 0 means no increasing pair has been found. A real pair ends at index ≥ 1.
+#[total]
+pub fn triplet(xs: &[i32]) -> Option<(usize, usize, usize)>
+    ensures hit { (a b c : ℕ) → result ≡ Some (a, b, c) → specs.Triple xs.now a b c }
+    ensures miss { result ≡ None → specs.NoTriple xs.now (length xs.now) }
+{
+    let mut low = 0;
+    let mut anchor = 0;
+    let mut hi = 0;
+    let mut k = 0;
+    while k < xs.len() {
+        let x = xs[k];
+        if k == 0 || x <= xs[low] {
+            low = k;
+        } else if hi == 0 || x <= xs[hi] {
+            anchor = low;
+            hi = k;
+        } else {
+            // A new minimum may postdate the pair. Keep the pair's own first index.
+            return Some((anchor, hi, k));
+        }
+        k += 1;
+    }
+    None
+}
+
+#[total]
+fn main() -> u8 {
+    checks::run()
+}
