@@ -1,5 +1,5 @@
 //! #724. A second pass rules out every earlier pivot before returning a hit.
-ghost { from Rattle.exercises.specs.Common use First };
+ghost { from Algorithms.Common use First };
 ghost { from Rattle.exercises.specs.Pivot use Balanced, Excluded };
 
 #[total]

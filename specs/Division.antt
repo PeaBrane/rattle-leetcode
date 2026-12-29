@@ -1,3 +1,5 @@
+from Numerics.Rounding use fixed, fixed_error
+from Numerics.Error use StrictWithin
 from Prim.Native.Nat use zero, suc
 from RattleGenerated.Prelude use
     List, [], ◌∷◌, ◌++◌, length, cond, eqb, inl, inr, refl, ℕ,
@@ -5,8 +7,8 @@ from RattleGenerated.Prelude use
 from native.List use get_or, set, get_or-set_same, get_or-set-ne, length-set
 from std.Path use ap
 from native.Nat use mul-le-mul_left
-from Rattle.exercises.specs.Common use Witness
-from Rattle.exercises.specs.Marks use cell, marked, mark_one
+from Algorithms.Common use Witness
+from Traversal.Marks use cell, marked, mark_one
 
 abbrev pub Equation : Type 0
 Equation = ℕ × ℕ × ℕ × ℕ
@@ -163,3 +165,14 @@ advance g m n p x y d s len grow closed covered =
       | inr eq ↦ grind only (eq, good, covered)
       ],
    omega only (s.6, more_marks n p 40 grow))
+
+-- Quantize the exact path product at any positive scale. A consistent
+-- assignment v supplies a second representation of the same ratio.
+pub scaled_answer : (g : List Equation) (x y : ℕ) (r : Product) (v : ℕ → ℕ) (s : ℕ)
+    → Answer g x y r → Model g v → 0 < s
+    → StrictWithin (fixed (top r) (bottom r) s * bottom r * v y)
+                   (v x * bottom r * s) (0 * s + bottom r * v y)
+scaled_answer g x y r v s ans model pos =
+  let exact = ans.2.2 v model in
+  fixed_error (top r) (bottom r) (v x) (v y) 0 s ans.2.1 (model.0 y) pos
+    (grind only (exact), grind only (exact))

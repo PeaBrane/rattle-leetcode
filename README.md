@@ -57,7 +57,7 @@ A miss therefore rules out every pair ending at j. A hit returns an earlier inde
 
 Consider `[0, 1, 1]` → `[1, 1, 0]`. The middle cell is already correct. Writing it again would preserve the result but lose optimality.
 
-The [specification](specs/Lib.antt#L126) places each nonzero at the number of nonzeros preceding it and fills the remaining suffix with zeroes. The algorithm finalizes each destination once, skipping equal values. Its counter equals the input/output Hamming distance. The [Writes relation](specs/Lib.antt#L137) permits arbitrary sequences of in-bounds cell stores, including rewrites. The [attainable clause](src/main.rt#L196) constructs a witness for a sequence of exactly the reported length. By induction, a sequence of w stores can create at most w mismatches with the original array. This proves the lower bound for reaching the same output.
+The [specification](specs/Lib.antt#L121) places each nonzero at the number of nonzeros preceding it and fills the remaining suffix with zeroes. The algorithm finalizes each destination once, skipping equal values. Its counter equals the input/output Hamming distance. The [Writes relation](specs/Lib.antt#L132) permits arbitrary sequences of in-bounds cell stores, including rewrites. The [attainable clause](src/main.rt#L196) constructs a witness for a sequence of exactly the reported length. By induction, a sequence of w stores can create at most w mismatches with the original array. This proves the lower bound for reaching the same output.
 
 ### Container With Most Water
 
@@ -108,6 +108,8 @@ git -C ../rattle checkout --detach 3237c1496bb7566637d2bacf51c67d8c984d4e56
 ```
 
 If you already have that revision with a trusted compiler at `rattle/build/rattle`, only the last command is needed. The initial checks used a [prebuilt compiler](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496) with SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`. The script explicitly selects `//:bootstrapped` and prints the digest of `build/rattle`.
+
+The proof sources use [antt-algorithms](https://github.com/PeaBrane/antt-algorithms/tree/v0.1.0) for witnesses, optimality, rows and signed windows, [antt-traversal](https://github.com/PeaBrane/antt-traversal/tree/v0.1.0) for worklists and reachability, and [antt-numerics](https://github.com/PeaBrane/antt-numerics/tree/v0.1.0) for ratio comparisons and quantization. The verifier needs Git access to GitHub to fetch all three by commit. The problem statements, witnesses and loop invariants stay here.
 
 [verify.sh](verify.sh) creates a temporary Bazel package in the upstream workspace and cleans it on exit. It builds the checked target, compares the executable to its verdict byte for byte and runs the [independent oracles](src/checks.rt). The [entry point](src/main.rt#L275) also calls the per-exercise test drivers. A passing run covers **428,236** cases across 76 exercises. A case is one algorithm comparison or one stateful trace, as defined in the [index](STUDY.md). The first 20 account for 22,660.
 

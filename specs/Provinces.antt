@@ -2,8 +2,8 @@ from RattleGenerated.Prelude use
     List, [], inl, inr, cond, eqb, length, refl, ℕ,
     ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
 from native.List use get_or
-from Rattle.exercises.specs.Marks use cell
-from Rattle.exercises.specs.Common use Witness, Absent
+from Traversal.Marks use cell
+from Algorithms.Common use Witness, Absent
 
 abbrev pub Matrix : Type 0
 Matrix = List (List ℕ)

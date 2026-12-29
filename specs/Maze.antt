@@ -1,8 +1,8 @@
 from Prim.Native.Nat use suc
 from RattleGenerated.Prelude use
     List, inl, inr, length, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌, ◌⊎◌
-from Rattle.exercises.specs.Common use Witness
-from Rattle.exercises.specs.Marks use cell
+from Algorithms.Common use Witness
+from Traversal.Marks use cell
 from Rattle.exercises.specs.Grid use Walk, root, step, dest, Sound, Shortest
 
 -- Even a boundary entrance (2) is not an exit.

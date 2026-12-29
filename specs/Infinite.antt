@@ -1,6 +1,6 @@
 from RattleGenerated.Prelude use
     List, length, ℕ, ◌+◌, ◌-◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌<◌
-from Rattle.exercises.specs.Common use First, Absent
+from Algorithms.Common use First, Absent
 from native.List use get_or
 
 -- The unallocated tail denotes every positive integer past the high-water mark.

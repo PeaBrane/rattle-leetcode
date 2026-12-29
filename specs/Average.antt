@@ -1,8 +1,30 @@
+from Numerics.Signed use common_order, ratio, signed_error
+from Numerics.Error use StrictWithin
+from Numerics.Rounding use fixed
+from RattleIntegers.Integer use positive_part, negative_part
+from native.Rat.Frac use Below
+from Prim.Native.Nat use ◌+◌, ◌*◌, ◌≤◌
 from RattleGenerated.Prelude use List, length, ℕ, ℤ, ◌≡◌, ◌<◌
-from Rattle.exercises.specs.Fixed use BestSpan
-from Rattle.exercises.specs.Prefix use prefix
+from AlgorithmsSigned.Fixed use BestSpan, score
+from AlgorithmsSigned.Prefix use prefix
 
 -- All candidates have the same positive denominator, so compare their numerators.
 abbrev pub MaxAverage : List ℤ → ℕ → ℤ → ℕ → Type 0
 MaxAverage xs k num den =
     (den ≡ k) × (0 < den) × BestSpan (prefix xs) k (length xs) num
+
+-- A client may compare actual rational means without a floating-point division.
+pub dominates : (xs : List ℤ) (k : ℕ) (num : ℤ) (den : ℕ) (h : MaxAverage xs k num den)
+    (j : ℕ) → k ≤ j → j ≤ length xs →
+    let rival = score (prefix xs) k j in
+    Below (ratio (positive_part rival) (negative_part rival) den h.1)
+          (ratio (positive_part num) (negative_part num) den h.1)
+dominates xs k num den h j left right =
+  (common_order _ _ _ _ den h.1).0 (h.2.1 j left right).by_parts
+
+-- Scaling each signed part and truncating costs strictly less than one unit.
+pub truncation : (xs : List ℤ) (k : ℕ) (num : ℤ) (den s : ℕ)
+    → MaxAverage xs k num den → 0 < s →
+    let p = positive_part num in let n = negative_part num in
+    StrictWithin (fixed p den s * den + n * s) (fixed n den s * den + p * s) den
+truncation xs k num den s proof = signed_error _ _ den s proof.1

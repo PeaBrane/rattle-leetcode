@@ -1,4 +1,4 @@
-from Rattle.exercises.specs.Common use IsMaximum
+from Algorithms.Common use IsMaximum
 from RattleGenerated.Prelude use
     List, None, Option, Some, [], cond, inl, inr, length, refl, ℕ, ℤ, ◌+◌, ◌-ℤ◌,
     ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌, ◌∷◌

@@ -6,7 +6,7 @@ use std.List.Memᴰ
 use std.List.Permᴰ
 from Rattle.core.specs.Traits.Cmp use IsSorted, nat_cmp
 from Rattle.core.specs.Sequences.Sort use IsAmong
-from Rattle.exercises.specs.Common use IsMaximum, choose_feasible
+from Algorithms.Common use IsMaximum, choose_feasible
 from Rattle.exercises.specs.Priority use at_most, perm_length
 from native.Nat use mul-le-mul_right
 from native.List use length-map

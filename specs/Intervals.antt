@@ -1,6 +1,6 @@
 from RattleGenerated.Prelude use
     List, [], ◌∷◌, length, pos, inl, inr, refl, ℕ, ℤ, ◌+◌, ◌-◌, ◌-ℤ◌, ◌<ℤ◌, ◌≤◌, ◌≤ℤ◌, ◌≡◌
-from Rattle.exercises.specs.Common use IsMaximum
+from Algorithms.Common use IsMaximum
 from Rattle.core.specs.Sequences.Sort use IsAmong
 from Rattle.core.specs.Lemmas.Unsafe.Elements use still_member
 from std.List use Memᴰ, Permᴰ

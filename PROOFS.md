@@ -4,7 +4,7 @@ Start with the claim in the Rattle function. Read the AnTT predicate as a descri
 
 ## 1. A score and a witness
 
-[Common.antt](specs/Common.antt) defines two obligations for `IsMaximum feasible best`. The first field, `.0`, proves `feasible best`. The second, `.1`, takes any score and evidence of feasibility and bounds it by `best`. `IsMinimum` reverses the inequality. The meaning of a feasible score comes from the problem.
+[Common.antt](https://github.com/PeaBrane/antt-algorithms/blob/v0.1.0/src/Common.antt) defines two obligations for `IsMaximum feasible best`. The first field, `.0`, proves `feasible best`. The second, `.1`, takes any score and evidence of feasibility and bounds it by `best`. `IsMinimum` reverses the inequality. The meaning of a feasible score comes from the problem.
 
 ### House Robber and climbing stairs
 
@@ -29,7 +29,7 @@ For [Koko](specs/Koko.antt), a feasible speed has a separate allocation of hours
 
 `Witness valid` packages an index and evidence that it works. `Absent valid n` rules out every index in [0, n). `First valid i` requires both a hit at i and absence before i. Include input bounds in the predicate.
 
-[Pivot](specs/Pivot.antt) and [Altitude](specs/Altitude.antt) use the same [signed prefix sum](specs/Prefix.antt). The prefix of length zero is zero. `prefix_next` adds the next entry. A pivot is an array index, whereas an altitude belongs to one of the n + 1 points on the walk.
+[Pivot](specs/Pivot.antt) and [Altitude](specs/Altitude.antt) use the same [signed prefix sum](https://github.com/PeaBrane/antt-algorithms/blob/v0.1.0/signed/src/Prefix.antt). The prefix of length zero is zero. `prefix_next` adds the next entry. A pivot is an array index, whereas an altitude belongs to one of the n + 1 points on the walk.
 
 On gains `[2,-2,2]` the heights are 0, 2, 0, 2. Updating the winner on equality preserves the maximum but loses the first point. [Summit](proofs/Altitude.antt) tracks a weak bound on all visited heights and a strict bound before the saved point. The two facts answer different questions at return.
 
@@ -40,7 +40,7 @@ On gains `[2,-2,2]` the heights are 0, 2, 0, 2. Updating the winner on equality 
 A useful shared definition survives a change of algorithm.
 
 - [Alignment](specs/Subseq.antt) is a chain of pairs of equal bytes, strictly increasing in both coordinates. Matching all m positions on the left decides subsequence membership. Maximizing the chain length solves [LCS](specs/Lcs.antt). On `a` and `aa`, extending a just-written cell could count the same left position twice. The [rolling proof](proofs/Sequences.antt) separates the updated cells from the old cells and preserves the old diagonal.
-- [Marks](specs/Marks.antt) counts the nonzero labels in a prefix. In both breadth-first searches an unmarked destination implies a free queue slot. In [Rooms](specs/Rooms.antt), a short final queue supplies a missing index. Induction on a hypothetical path would force that index to be marked, since the exhausted queue has scanned every outgoing key. In [Rotting Oranges](specs/Grid.antt), labels also carry arrival times. A candidate minute must admit a path within that time for every fresh cell. The minimum quantifies over these candidate minutes.
+- [Marks](https://github.com/PeaBrane/antt-traversal/blob/v0.1.0/src/Marks.antt) counts the nonzero labels in a prefix. In both breadth-first searches an unmarked destination implies a free queue slot. In [Rooms](specs/Rooms.antt), a short final queue supplies a missing index. Induction on a hypothetical path would force that index to be marked, since the exhausted queue has scanned every outgoing key. In [Rotting Oranges](specs/Grid.antt), labels also carry arrival times. A candidate minute must admit a path within that time for every fresh cell. The minimum quantifies over these candidate minutes.
 - [Intervals](specs/Intervals.antt) uses the upstream permutation and membership relations. Replacing a competitor's first interval with the earliest compatible finish leaves at least as much time for the rest. Positive duration prevents selecting the same interval twice. `Progress` turns an optimal suffix completion into an optimal schedule on the original input.
 
 ## 4. Check the boundary between the proof and the program
@@ -55,7 +55,7 @@ To exercise a new claim, choose a small input and a change that breaks only the 
 
 ### Moving a row boundary
 
-Both [Edit Distance](specs/Edit.antt) and [LCS](specs/Lcs.antt) overwrite one row. The [shared row proof](specs/Rows.antt) takes a predicate describing a correct entry. It does not choose the recurrence.
+Both [Edit Distance](specs/Edit.antt) and [LCS](specs/Lcs.antt) overwrite one row. The [shared row proof](https://github.com/PeaBrane/antt-algorithms/blob/v0.1.0/src/Rows.antt) takes a predicate describing a correct entry. It does not choose the recurrence.
 
 For `a` against `aa`, consider the second column of the first row. LCS has an old diagonal value of 0 and a left value of 1. The match adds 1 to the diagonal. Reusing the left value would produce a chain of length 2 with only one left byte. In edit distance the old diagonal is 1, since building the first `a` from an empty string costs one insertion. Matching the next byte adds zero. Both answers are 1 for different reasons.
 

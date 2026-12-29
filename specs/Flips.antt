@@ -3,7 +3,7 @@ from Prim.Native.Nat use bit_or, bit_and, bit_xor, zero, suc
 from native.Bits use test_bit, test_bit_def, digit_laws, eq_of_test_bit-eq
 from std.Bool use Bool, cond, beq, not, ◌||◌, ◌&&◌
 from Rattle.core.specs.Numbers.Bits use count_ones
-from Rattle.exercises.specs.Common use IsMinimum
+from Algorithms.Common use IsMinimum
 
 -- A plan records two final words. An XOR counts the changed bits in each.
 abbrev pub Repair : ℕ → ℕ → ℕ → ℕ → Type 0

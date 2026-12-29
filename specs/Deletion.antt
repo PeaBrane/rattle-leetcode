@@ -2,7 +2,7 @@ from Prim.Native.Nat use zero, suc
 from RattleGenerated.Prelude use
     Bool, List, true, length, max, min, inl, inr, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
 from native.List use get_or
-from Rattle.exercises.specs.Common use IsMaximum
+from Algorithms.Common use IsMaximum
 from Rattle.exercises.specs.Window use Feasible, Longest, z, z_next, z_mono, z_span
 
 -- Delete d anywhere. An output index j reads j before the gap and j+1 after it.

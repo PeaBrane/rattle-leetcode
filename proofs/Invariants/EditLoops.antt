@@ -5,7 +5,7 @@ from RattleGenerated.Prelude use length, ⊤, ◌<◌, ◌≤◌, ◌≡◌, ◌
 from Rattle.exercises.crate.given use
     edit-min_distance-given, check_edit-run-given, check_edit-check-given
 from Rattle.exercises.specs.Edit use Cell
-from Rattle.exercises.specs.Rows use Cells
+from Algorithms.Rows use Cells
 
 abbrev pub check_edit-check {𝓁} : check_edit-check-given {𝓁, _}
 check_edit-check = record {

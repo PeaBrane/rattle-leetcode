@@ -1,10 +1,11 @@
+from Algorithms.Extension use append_checked
 from RattleGenerated.Prelude use
     List, [], ◌∷◌, length, ◌++◌, cond, ltb, inl, inr, refl, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
-from Rattle.exercises.specs.Common use Absent
+from Algorithms.Common use Absent
 from Rattle.core.specs.Traits.Cmp use IsSorted, nat_cmp
 from std.List use Permᴰ
 use std.List.Permᴰ
-from native.List use get_or, get_elem?-eq-get_or, get_or-append, get_or-append_right, length-append
+from native.List use get_or, get_elem?-eq-get_or, length-append
 from native.Nat use mul-le-mul_left
 from Prim.Native.Nat use zero, suc
 
@@ -37,12 +38,8 @@ original_counts spells xs ys out t n moves results =
 pub append_count : (spells ps out : List ℕ) (t n v : ℕ) → Answers spells ps t n out
     → v ≡ count (get_or spells n 0) t ps → Answers spells ps t (n + 1) (out ++ [ v ])
 append_count spells ps out t n v old result =
-  (grind only (old.0, length-append), λ i lt.
-    let cases : (i < n) ⊎ (i ≡ n) = omega in
-    elim cases [
-      inl before ↦ grind only (old.1 i before, before, old.0, get_or-append)
-    | inr last ↦ grind only (last, result, old.0, get_or-append_right out [ v ] 0 n (omega old.0))
-    ])
+  (grind only (old.0, length-append),
+   append_checked (λ i x. x ≡ count (get_or spells i 0) t ps) 0 out n v old.0 old.1 result)
 
 abbrev Win : List ℕ → ℕ → ℕ → ℕ → Type 0
 Win ps s t i = t ≤ s * get_or ps i 0

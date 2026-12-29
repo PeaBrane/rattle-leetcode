@@ -1,7 +1,7 @@
 from RattleGenerated.Prelude use
     Bool, true, false, List, inl, inr, max, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
 from native.List use get_or
-from Rattle.exercises.specs.Common use IsMaximum
+from Algorithms.Common use IsMaximum
 
 -- Index by prefix, ownership, total paid and total received. Each trade
 -- names its day i. Earlier actions use only days strictly before i.

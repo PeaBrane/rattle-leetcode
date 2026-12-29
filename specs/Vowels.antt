@@ -2,8 +2,8 @@ from Rattle.exercises.specs.Bytes use lower_vowel
 from Prim.Native.Nat use zero, suc
 from RattleGenerated.Prelude use
     List, cond, eqb, inl, inr, pos, length, ℕ, ◌+◌, ◌-◌, ◌+ℤ◌, ◌≡◌, ◌≤◌, ◌<◌, ◌⊎◌, ◌||◌
-from Rattle.exercises.specs.Fixed use BestSpan, score
-from Rattle.exercises.specs.Common use IsMaximum
+from AlgorithmsSigned.Fixed use BestSpan, score
+from Algorithms.Common use IsMaximum
 from RattleIntegers.Proofs.Integer use integers
 from native.List use get_or
 from std.Path use ap

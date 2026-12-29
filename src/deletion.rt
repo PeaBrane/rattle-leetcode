@@ -1,5 +1,5 @@
 //! #1493. The longest window with at most one zero loses exactly one position, even on all ones.
-ghost { from Rattle.exercises.specs.Common use IsMaximum };
+ghost { from Algorithms.Common use IsMaximum };
 ghost { from Rattle.exercises.specs.Deletion use Run };
 
 #[total]

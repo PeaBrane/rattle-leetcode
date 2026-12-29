@@ -5,8 +5,8 @@ from RattleOwnership.References use RefValue, MutValue
 from Rattle.exercises.crate.given use
     division-known-given, division-visit-given, check_division-small-given, check_division-run-given
 from Rattle.exercises.specs.Division use Scan, Equation, edge, Legal
-from Rattle.exercises.specs.Common use Absent
-from Rattle.exercises.specs.Marks use marked
+from Algorithms.Common use Absent
+from Traversal.Marks use marked
 from RattleGenerated.Prelude use ℕ, List, ⊤, ◌-◌
 
 abbrev pub division-known {𝓁} : division-known-given {𝓁, _}

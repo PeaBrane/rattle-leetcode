@@ -1,5 +1,5 @@
 //! #1732. Include the starting altitude and keep the earliest highest point.
-ghost { from Rattle.exercises.specs.Common use First, IsMaximum };
+ghost { from Algorithms.Common use First, IsMaximum };
 ghost { from Rattle.exercises.specs.Altitude use AtHeight, Reached };
 
 #[total]

@@ -1,4 +1,4 @@
-from Rattle.exercises.specs.Common use IsMaximum, choose_feasible
+from Algorithms.Common use IsMaximum, choose_feasible
 from Prim.Native.Nat use zero, suc
 from RattleGenerated.Prelude use
     List, inl, inr, max, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌

@@ -4,7 +4,7 @@ from RattleGenerated.Prelude use
 from native.List use get_or, get_or-eq_default, get_or-set_same, get_or-set-ne, set,
     length-set, length-append, get_or-append, get_or-append_right
 from Rattle.exercises.specs.Tree use Tree, node, empty
-from Rattle.exercises.specs.Prefix use Fits
+from AlgorithmsSigned.Prefix use Fits
 from RattleIntegers.Proofs.Integer use integers
 
 -- Read one horizontal slice. The entire left subtree precedes the right.

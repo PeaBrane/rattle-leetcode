@@ -1,6 +1,6 @@
 //! #1926. In the flat row-major maze, mark the entrance 2 and open
 //! squares 1. An entrance never counts as an exit, even on the border.
-ghost { from Rattle.exercises.specs.Common use IsMinimum };
+ghost { from Algorithms.Common use IsMinimum };
 ghost { from Rattle.exercises.specs.Maze use Escape };
 
 #[total]

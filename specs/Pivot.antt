@@ -1,6 +1,6 @@
 from RattleGenerated.Prelude use List, length, ℕ, ℤ, ◌+◌, ◌-ℤ◌, ◌<◌, ◌≡◌
-from Rattle.exercises.specs.Common use Absent
-from Rattle.exercises.specs.Prefix use prefix
+from Algorithms.Common use Absent
+from AlgorithmsSigned.Prefix use prefix
 
 abbrev pub Balanced : List ℤ → ℕ → Type 0
 Balanced xs i = (i < length xs)

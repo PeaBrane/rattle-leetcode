@@ -1,7 +1,7 @@
 from RattleGenerated.Prelude use
     List, max, ℕ, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌, ◌≢◌, ◌⊎◌, inl, inr
 from native.List use get_or
-from Rattle.exercises.specs.Common use IsMaximum
+from Algorithms.Common use IsMaximum
 from Rattle.exercises.specs.Subseq use
     Alignment, empty_chain, pair_at, chain_length, extend_chain
 

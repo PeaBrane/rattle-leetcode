@@ -1,7 +1,7 @@
 from Prim.Native.Nat use zero, suc
 from RattleGenerated.Prelude use List, cond, eqb, max, min, ℕ, ◌+◌, ◌≤◌, ◌≡◌
 from native.List use get_or
-from Rattle.exercises.specs.Common use IsMinimum, choose_feasible
+from Algorithms.Common use IsMinimum, choose_feasible
 
 abbrev pub charge : ℕ → ℕ → ℕ
 charge x y = cond (eqb x y) 0 1

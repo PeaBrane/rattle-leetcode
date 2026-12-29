@@ -3,7 +3,7 @@
 //! Return an exact factored ratio in reverse path order. The empty
 //! product is one. None means unknown or disconnected.
 ghost { from Rattle.exercises.specs.Division use orient, Known, Route, Answer, Failed, Impossible };
-ghost { from Rattle.exercises.specs.Marks use cell };
+ghost { from Traversal.Marks use cell };
 
 #[total]
 fn turn(x: usize, e: (usize, usize, u64, u64)) -> (usize, u64, u64)

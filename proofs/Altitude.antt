@@ -3,7 +3,7 @@ mod Altitude ⦃this_target : ThisTarget⦄ where
 
 use Rattle.exercises.crate.needs as needs
 from Rattle.exercises.specs.Altitude use raise_summit, keep_summit
-from Rattle.exercises.specs.Prefix use prefix_next
+from AlgorithmsSigned.Prefix use prefix_next
 from RattleIntegers.Proofs.Integer use integers
 from native.List use get_elem?-eq-get_or
 from RattleGenerated.Prelude use inl, inr

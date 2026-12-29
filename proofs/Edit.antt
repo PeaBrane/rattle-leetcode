@@ -5,7 +5,7 @@ from native.List use get_elem?-eq-get_or
 
 from RattleGenerated.Prelude use length, ◌+◌
 from Rattle.exercises.specs.Edit use Cell, insert_all, erase_all, edit_cell
-from Rattle.exercises.specs.Rows use push_cell, move_boundary
+from Algorithms.Rows use push_cell, move_boundary
 from native.List use length-append
 use Rattle.exercises.crate.needs as needs
 

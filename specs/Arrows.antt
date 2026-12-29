@@ -1,6 +1,6 @@
 from RattleGenerated.Prelude use
     List, [], ◌∷◌, length, pos, inl, inr, refl, ℕ, ℤ, ◌+◌, ◌<◌, ◌<ℤ◌, ◌≤◌, ◌≤ℤ◌, ◌≡◌, ◌⊎◌
-from Rattle.exercises.specs.Common use IsMinimum
+from Algorithms.Common use IsMinimum
 from Rattle.exercises.specs.Intervals use Interval, Ordered, least_finish, ordered_tail
 from Rattle.core.specs.Lemmas.Unsafe.Elements use still_member
 from RattleIntegers.Proofs.Integer use integers

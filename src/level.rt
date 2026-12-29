@@ -2,7 +2,7 @@
 use crate::tree::Tree;
 use crate::right::collect;
 ghost { from Rattle.exercises.specs.Tree use size };
-ghost { from Rattle.exercises.specs.Common use First };
+ghost { from Algorithms.Common use First };
 ghost { from Rattle.exercises.specs.Level use Wins, Best };
 
 #[total]

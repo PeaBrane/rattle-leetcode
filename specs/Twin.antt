@@ -4,7 +4,7 @@ from RattleGenerated.Prelude use
     List, ◌∷◌, length, inl, inr, pos, ℕ, ℤ, ◌+◌, ◌-◌, ◌+ℤ◌, ◌-ℤ◌, ◌/◌, ◌%◌, ◌<◌,
     ◌≤◌, ◌≤ℤ◌, ◌<ℤ◌, ◌≡◌, ◌⊎◌
 from native.List use get_or, get_or-reverse, get_or-take, get_or-drop, take, length-take
-from Rattle.exercises.specs.Common use Witness
+from Algorithms.Common use Witness
 from Rattle.exercises.specs.Middle use Half, cut
 from RattleIntegers.Proofs.Integer use integers
 

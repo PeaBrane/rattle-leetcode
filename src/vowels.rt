@@ -1,6 +1,6 @@
 //! #1456. Score each byte by membership in the five lowercase ASCII vowels.
 ghost { from Rattle.exercises.specs.Vowels use weight, Count };
-ghost { from Rattle.exercises.specs.Common use IsMaximum };
+ghost { from Algorithms.Common use IsMaximum };
 
 #[total]
 fn vowel(c: u8) -> usize

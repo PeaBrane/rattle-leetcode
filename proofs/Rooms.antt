@@ -4,7 +4,7 @@ mod Rooms ⦃this_target : ThisTarget⦄ where
 use Rattle.exercises.crate.needs as needs
 from Rattle.core.specs.Lemmas.Auto use with_elements
 from Rattle.exercises.specs.Rooms use keys, seed, skip_key, add_key, all_rooms, locked
-from Rattle.exercises.specs.Marks use cell, free_slot
+from Traversal.Marks use cell, free_slot
 from RattleGenerated.Prelude use inl, inr, length, ◌<◌, ◌≡◌
 
 pub rooms-can_visit_all_rooms-loop-c-init {𝓁} : needs.rooms-can_visit_all_rooms-loop-c-init-goal {𝓁}

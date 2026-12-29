@@ -77,7 +77,7 @@ from RattleIntegers.Proofs.Integer use integers
 from native.List use
     get_or-take, length-take, get_elem?-eq-get_or, get_or-set_same, get_or-set-ne, length-set
 from Rattle.exercises.specs.Altitude use summit_max
-from Rattle.exercises.specs.Prefix use prefix_next
+from AlgorithmsSigned.Prefix use prefix_next
 from Rattle.exercises.specs.Rob use base_best
 from Rattle.exercises.specs.Window use z_next, z_mono, z_span, width_next
 

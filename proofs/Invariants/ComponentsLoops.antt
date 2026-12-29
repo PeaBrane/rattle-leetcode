@@ -5,7 +5,7 @@ from Rattle.exercises.crate.given use routes-min_reorder-given, check_routes-run
 from Rattle.exercises.specs.Routes use Routing, Reading, roads
 from Rattle.exercises.crate.given use
     provinces-join-given, provinces-find_circle_num-given, check_provinces-run-given
-from Rattle.exercises.specs.Marks use cell
+from Traversal.Marks use cell
 from Rattle.exercises.specs.Provinces use Painting, Scanned, Tally
 from RattleGenerated.Prelude use ⊤, length, ℕ, ◌+◌, ◌*◌, ◌≡◌, ◌<◌, ◌≤◌, ◌-◌
 

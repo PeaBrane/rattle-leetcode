@@ -42,6 +42,22 @@ trap 'rm -rf -- "$package"' EXIT
 name=${package##*/}
 cp -R "$source_dir"/{BUILD.bazel,src,specs,proofs} "$package/"
 
+# Resolve each library inside this run's disposable Bazel package. Keep
+# concurrent shards independent even in a single upstream checkout.
+fetch_library() {
+    local lib=$1 rev=$2
+    local checkout="$package/deps/$lib"
+    git init -q "$checkout"
+    git -C "$checkout" fetch -q --depth=1 "https://github.com/PeaBrane/antt-$lib.git" "$rev"
+    git -C "$checkout" checkout -q --detach FETCH_HEAD
+    [[ $(git -C "$checkout" rev-parse HEAD) == "$rev" ]] || exit 1
+    echo "Using antt-$lib $rev"
+}
+fetch_library algorithms ff40853ebd02b951b1617f019ae90acf2bb0b366
+fetch_library traversal 27b5dc5fb00d5b41f72793785026336085cb6169
+fetch_library numerics 839d94f8278a719d8530728d326f4c45b42e13bd
+sed "s|//pilot/|//$name/deps/|g" "$source_dir/BUILD.bazel" > "$package/BUILD.bazel"
+
 build() {
     bazel build --//bazel:rattle=//:bootstrapped --nokeep_going --noshow_progress --color=no \
         --remote_download_regex='.*\.verdict$' "//$name:exercises"

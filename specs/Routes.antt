@@ -6,8 +6,8 @@ from std.List use map
 from native.List use get_or, set, get_or-set_same, get_or-set-ne, length-set
 from native.List use get_or-map, length-map, set-get_or
 from Rattle.exercises.specs.Rooms use keys, Search, Row, seed, add_key, skip_key
-from Rattle.exercises.specs.Marks use cell, marked, free_slot, mark_one, no_marks
-from Rattle.exercises.specs.Common use IsMinimum
+from Traversal.Marks use cell, marked, free_slot, mark_one, no_marks
+from Algorithms.Common use IsMinimum
 
 -- Each road occurs at both ends. A positive flag points away from this end.
 abbrev pub Graph : Type 0

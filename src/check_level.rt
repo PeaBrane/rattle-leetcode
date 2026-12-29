@@ -1,6 +1,6 @@
 use crate::check_right::{build, sample, valid};
 use crate::level::max_level_sum;
-ghost { from Rattle.exercises.specs.Prefix use Fits };
+ghost { from AlgorithmsSigned.Prefix use Fits };
 
 #[total]
 fn value(x: i32) -> i128

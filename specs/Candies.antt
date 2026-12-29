@@ -1,7 +1,8 @@
-from Rattle.exercises.specs.Common use IsMaximum, Witness, choose_feasible
+from Algorithms.Extension use append_checked
+from Algorithms.Common use IsMaximum, Witness, choose_feasible
 from RattleGenerated.Prelude use
     Bool, true, false, List, inl, inr, length, max, ℕ, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌, [], ◌∷◌, ◌++◌
-from native.List use get_or, get_or-append, get_or-append_right
+from native.List use get_or
 
 -- The sentinel zero makes an empty prefix meaningful. It cannot refute a win.
 abbrev Seen : List ℕ → ℕ → ℕ → Type 0
@@ -49,12 +50,5 @@ decide xs b total win best higher lower =
 pub add_answer : (xs : List ℕ) (extra : ℕ) (out : List Bool) (n : ℕ) (win : Bool)
     → length out ≡ n → Answers xs extra out n → Answer xs (get_or xs n 0 + extra) win
     → Answers xs extra (out ++ [ win ]) (n + 1)
-add_answer xs extra out n win len done current i hi =
-  let cases : (i < n) ⊎ (i ≡ n) = omega in
-  elim cases [
-    inl old ↦ grind only (done i old, get_or-append out [ win ] false i (omega))
-  | inr last ↦
-      let end : get_or (out ++ [ win ]) (length out) false ≡ win =
-            grind only (get_or-append_right out [ win ] false (length out) omega) in
-      grind only (end, len, last, current)
-  ]
+add_answer xs extra out n win len done current =
+  append_checked (λ i. Answer xs (get_or xs i 0 + extra)) false out n win len done current

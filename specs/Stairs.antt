@@ -1,7 +1,7 @@
 from RattleGenerated.Prelude use
     List, inl, inr, min, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
 from native.List use get_or
-from Rattle.exercises.specs.Common use IsMinimum, choose_feasible
+from Algorithms.Common use IsMinimum, choose_feasible
 
 -- A climb starts for free at 0 or 1. A jump pays only for its departure.
 pub data Climb (cost : List ℕ) : ℕ → ℕ → Type 0 where

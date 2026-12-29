@@ -6,7 +6,7 @@ from Rattle.exercises.crate.given use
     check_maze-reference-given, check_maze-run-given
 from Rattle.exercises.specs.Grid use Seeding, Search, Sound, Shortest, BestTime
 from Rattle.exercises.specs.Maze use Nearest
-from Rattle.exercises.specs.Marks use cell
+from Traversal.Marks use cell
 from RattleGenerated.Prelude use ℕ, ◌<◌, ◌≡◌, ⊤, length, ◌*◌, ◌≤◌, ◌-◌
 
 abbrev pub grid-distances {𝓁} : grid-distances-given {𝓁, _}

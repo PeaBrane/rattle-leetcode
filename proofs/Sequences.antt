@@ -6,7 +6,7 @@ use Rattle.exercises.crate.needs as needs
 from RattleGenerated.Prelude use inl, inr, length, ◌+◌
 from Rattle.exercises.specs.Subseq use start_greedy, take_match, skip_byte, extend_chain, chain_length
 from Rattle.exercises.specs.Lcs use Lcs, match_cell, skip_cell, empty_left, empty_right
-from Rattle.exercises.specs.Rows use push_cell, move_boundary
+from Algorithms.Rows use push_cell, move_boundary
 from native.List use length-append
 
 pub subseq-is_subsequence-loop-j-init {𝓁} : needs.subseq-is_subsequence-loop-j-init-goal {𝓁}

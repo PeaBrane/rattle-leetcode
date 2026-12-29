@@ -1,8 +1,9 @@
+from Algorithms.Extension use append_checked
 from RattleGenerated.Prelude use
-    List, [], ◌∷◌, length, ◌++◌, inl, inr, ℕ, ◌+◌, ◌/◌, ◌%◌, ◌^◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+    List, [], ◌∷◌, length, ◌++◌, ℕ, ◌+◌, ◌/◌, ◌%◌, ◌^◌, ◌<◌, ◌≤◌, ◌≡◌
 from Prim.Native.Nat use zero, suc
 from native.Nat use div-div-eq-div-mul, pow-succ'
-from native.List use get_or, get_or-append, get_or-append_right, length-append
+from native.List use get_or, length-append
 from Rattle.core.specs.Numbers.Bits use count_ones
 from std.Path use ap, sym, ◌∙◌
 
@@ -22,9 +23,6 @@ halve n bound = omega (shifted 31 n)
 
 pub extend : (xs : List ℕ) (i x : ℕ) → Counts xs i → x ≡ count_ones 32 i
     → Counts (xs ++ [ x ]) (i + 1)
-extend xs i x h last = (grind only (length-append, h.0), λ j bound.
-  let cases : (j < i) ⊎ (j ≡ i) = omega in
-  elim cases [
-    inl small ↦ grind only (h.0, small, get_or-append, h.1 j small)
-  | inr same ↦ grind only (h.0, same, last, get_or-append_right xs [ x ] 0 i (omega only h.0))
-  ])
+extend xs i x h last =
+  (grind only (length-append, h.0),
+   append_checked (λ j v. v ≡ count_ones 32 j) 0 xs i x h.0 h.1 last)

@@ -5,8 +5,8 @@ from Rattle.exercises.crate.given use
     average-find_max_average-given, vowels-max_vowels-given,
     check_average-check-given, check_average-run-given, check_vowels-check-given,
     check_vowels-run-given, check_deletion-check-given, check_deletion-run-given
-from Rattle.exercises.specs.Prefix use Fits, prefix
-from Rattle.exercises.specs.Fixed use score, BestSpan
+from AlgorithmsSigned.Prefix use Fits, prefix
+from AlgorithmsSigned.Fixed use score, BestSpan
 from Rattle.exercises.specs.Vowels use vowels
 from RattleGenerated.Prelude use ℕ, ⊤, length, pos, ◌*◌, ◌+◌, ◌-◌, ◌≡◌, ◌≤◌, ◌<◌
 

@@ -1,5 +1,5 @@
 //! #2336. A removed flag for each visited number, with the rest implicitly present.
-ghost { from Rattle.exercises.specs.Common use First };
+ghost { from Algorithms.Common use First };
 ghost { from Rattle.exercises.specs.Infinite use Present, Skipped, Popped, Restored };
 
 #[derive(Drop)]

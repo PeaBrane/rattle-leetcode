@@ -1,7 +1,7 @@
 from Prim.Native.Nat use ◌∣◌, ◌%◌
 from RattleGenerated.Prelude use
     List, length, refl, ℕ, inl, inr, ◌≡◌, ◌<◌, ◌≤◌, ◌⊎◌
-from Rattle.exercises.specs.Common use IsMaximum
+from Algorithms.Common use IsMaximum
 from native.Gcd use gcd, gcd-dvd_left, gcd-dvd_right, dvd-gcd
 from native.Nat use
     dvd_antisymm, dvd-mod_iff, dvd-zero, dvd_refl, pos_of_dvd_of_pos,

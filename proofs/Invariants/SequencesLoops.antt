@@ -8,7 +8,7 @@ from Rattle.exercises.crate.given use
     check_lcs-run-given, check_lcs-check-given, check_lcs-select-given
 from Rattle.exercises.specs.Subseq use Greedy
 from Rattle.exercises.specs.Lcs use Lcs
-from Rattle.exercises.specs.Rows use Cells
+from Algorithms.Rows use Cells
 
 abbrev pub subseq-is_subsequence {𝓁} : subseq-is_subsequence-given {𝓁, _}
 subseq-is_subsequence = record {

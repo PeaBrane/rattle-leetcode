@@ -1,4 +1,4 @@
-from Rattle.exercises.specs.Common use IsMaximum, Witness
+from Algorithms.Common use IsMaximum, Witness
 from Rattle.exercises.specs.Daily use read, read_end
 from RattleGenerated.Prelude use
     List, [], ◌∷◌, length, ◌++◌, ◌⊎◌, inl, inr, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌

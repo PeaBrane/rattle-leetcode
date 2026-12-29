@@ -168,7 +168,7 @@ Why is a locally unmatchable remainder enough for global optimality here? `[3,3,
 
 Roll a signed sum across all width-k windows and return the best sum over k as an exact fraction. Signed 32-bit values and 1 ≤ k ≤ length.
 
-**Claim**  The denominator is k and positive. A width-k window attains the numerator, and every width-k sum is at most that numerator.
+**Claim**  The denominator is k and positive. A width-k window attains the numerator, and every width-k sum is at most that numerator. `dominates` lifts this order to signed rational means. `truncation` proves a separate conversion bound of less than one unit at any positive integer scale.
 
 **Proof idea**  BestSpan stores a winning right endpoint. Since all denominators agree, `next_span` only compares the new sum with the prior winner. Starting with the first full window handles negative averages.
 
@@ -604,7 +604,7 @@ Breadth-first search from city zero counts outward roads on first discovery. Eac
 
 DFS scans equations in both directions and appends exact ratio factors on return. One query on variable IDs 0–39. Each equation supplies a positive u64 numerator and denominator. Invalid edges are ignored. The empty product is one.
 
-**Claim**  Some carries a path whose positive product equals the queried ratio for every consistent positive integer assignment. None rules out a path from a known source.
+**Claim**  Some carries a path whose positive product equals the queried ratio for every consistent positive integer assignment. None rules out a path from a known source. For a successful query, `scaled_answer` bounds the error of truncating the path product to any positive integer scale by less than one unit at that scale.
 
 **Proof idea**  Scan closes each newly marked vertex except the active one. On failure, blocked follows any proposed path through the closed set to a contradiction. On success, certify multiplies cross-product equalities along the path.
 

@@ -1,5 +1,5 @@
 //! #901. A later day at least as expensive makes an earlier blocker redundant.
-ghost { from Rattle.exercises.specs.Common use IsMaximum };
+ghost { from Algorithms.Common use IsMaximum };
 ghost { from Rattle.exercises.specs.Span use State, Suffix };
 
 #[derive(Drop)]

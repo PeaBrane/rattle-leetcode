@@ -1,17 +1,17 @@
+use Traversal.Reach as R
+from Traversal.Reach use follow, start
 from RattleGenerated.Prelude use
     List, [], inl, inr, length, ℕ, ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
 from native.List use get_or, get_or-set_same, get_or-set-ne, set
-from Rattle.exercises.specs.Common use Witness
-from Rattle.exercises.specs.Marks use cell, marked, free_slot, mark_one, no_marks, missing
+from Algorithms.Common use Witness
+from Traversal.Marks use cell, marked, free_slot, mark_one, no_marks, missing
 
 abbrev pub keys : List (List ℕ) → ℕ → List ℕ
 keys g i = get_or g i []
 
 -- A key is an edge only if its destination is an actual room.
-pub data Reach (g : List (List ℕ)) : ℕ → Type 0 where
-  start : 0 < length g → Reach g 0
-  follow : (i d : ℕ) → Reach g i → d < length (keys g i)
-      → cell (keys g i) d < length g → Reach g (cell (keys g i) d)
+abbrev pub Reach : List (List ℕ) → ℕ → Type 0
+Reach g = R.Reach 0 (λ i. i < length g) (λ i. cell (keys g i)) (λ i d. d < length (keys g i))
 
 abbrev pub AllReachable : List (List ℕ) → Type 0
 AllReachable g = (i : ℕ) → i < length g → Reach g i
@@ -38,20 +38,12 @@ Row g m q t c i d =
     Search g m q t c × (c < t) × (i ≡ cell q c) × (i < length g)
   × (d ≤ length (keys g i)) × Scanned g m i d
 
-inside : (g : List (List ℕ)) (i : ℕ) → Reach g i → i < length g
-inside g _ (start positive) = positive
-inside g _ (follow i d path edge target) = target
-
 -- Once the queue is exhausted the marked set contains every path from 0.
 complete : (g : List (List ℕ)) (m q : List ℕ) (t c : ℕ) → Search g m q t c → t ≤ c
     → (i : ℕ) → Reach g i → 0 < cell m i
-complete g m q t c done exit _ (start positive) = done.3
-complete g m q t c done exit _ (follow i d path edge target) =
-  let seen = complete g m q t c done exit i path in
-  let slot = done.5 i (inside g i path) seen in
-  let scan = done.7 slot.0 (omega slot.1) d
-       (grind only (edge, slot.2)) (grind only (target, slot.2)) in
-  grind only (scan, slot.2)
+complete g m q t c done exit =
+  R.exhausted 0 (λ i. i < length g) (λ i. cell (keys g i)) (λ i d. d < length (keys g i))
+    (λ i. 0 < cell m i) (cell q) t c (λ _. done.3) done.5 done.7 exit
 
 pub all_rooms : (g : List (List ℕ)) (m q : List ℕ) (t c : ℕ)
     → Search g m q t c → t ≡ length g → AllReachable g
@@ -69,12 +61,13 @@ pub seed : (g : List (List ℕ)) (m q : List ℕ)
     → ((i : ℕ) → i < length g → cell m i ≡ 0)
     → Search g (set m 0 1) q 1 0
 seed g m q pos room zeroed empty =
+  let base : Reach g 0 = start pos in
   let on : 0 < cell (set m 0 1) 0 = grind get_or-set_same in
   let only_zero : (i : ℕ) → i < length g → 0 < cell (set m 0 1) i → i ≡ 0 =
         λ i hi h. grind (empty i hi, get_or-set-ne) in
   (omega, omega, grind (mark_one m (length g) 0 1 room (empty 0 pos) omega, no_marks m _ empty),
    on, λ k hk. grind_qf, λ i hi h. (0, omega, grind (only_zero i hi h)),
-   λ i hi h. grind only (only_zero i hi h, start pos), λ k hk. absurd omega)
+   λ i hi h. grind only (only_zero i hi h, base), λ k hk. absurd omega)
 
 -- In both branches marks only grow and the current key becomes covered.
 scan_key : (g : List (List ℕ)) (m m′ : List ℕ) (i d j : ℕ)
@@ -108,7 +101,8 @@ add_key g m q t c i d j lm lq row nxt key ok free =
         λ x h. grind (get_or-set-ne, get_or-set_same) in
   let hit : 0 < cell (set m j 1) j = grind get_or-set_same in
   let here = before.6 i row.3 (grind only (row.2, (before.4 c row.1).1)) in
-  let path : Reach g j = grind only (key, follow i d here nxt (grind only (ok, key))) in
+  let step : Reach g (cell (keys g i) d) = follow i d here nxt (grind only (ok, key)) in
+  let path : Reach g j = grind only (key, step) in
   let fixed : (k : ℕ) → k < t → cell (set q t j) k ≡ cell q k =
         λ k h. grind get_or-set-ne in
   ((omega, omega, grind (mark_one m (length g) j 1 omega free omega), grow 0 before.3,

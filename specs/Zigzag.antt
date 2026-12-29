@@ -1,6 +1,6 @@
 from RattleGenerated.Prelude use
     Bool, false, true, ℕ, ℤ, max, ◌+◌, ◌-◌, ◌≤◌, ◌<◌, ◌≡◌, ◌⊎◌, inl, inr, refl
-from Rattle.exercises.specs.Common use IsMaximum, choose_feasible
+from Algorithms.Common use IsMaximum, choose_feasible
 from Rattle.exercises.specs.Tree use Tree, empty, node
 
 -- True means the next step must go left. Internally, lengths count nodes.

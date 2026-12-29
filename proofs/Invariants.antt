@@ -81,7 +81,7 @@ from Rattle.exercises.crate.given use
     triplet-given, checks-check_triplet-given, two_sum-given, move_zeroes-given, max_area-given
 from Rattle.exercises.specs.Altitude use Summit
 from Rattle.exercises.specs.Pivot use Excluded
-from Rattle.exercises.specs.Prefix use prefix, Fits
+from AlgorithmsSigned.Prefix use prefix, Fits
 from Rattle.exercises.specs.Rob use Best
 from Rattle.exercises.specs.Window use Window
 from Rattle.exercises.specs.Daily use Pending

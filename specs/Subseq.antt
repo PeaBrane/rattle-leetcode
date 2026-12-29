@@ -1,7 +1,7 @@
 from RattleGenerated.Prelude use
     List, refl, length, ℕ, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌, ◌≢◌, ◌⊎◌, inl, inr
 from native.List use get_or
-from Rattle.exercises.specs.Common use IsMaximum
+from Algorithms.Common use IsMaximum
 
 -- A witness is a chain of equal positions, strictly increasing in both strings.
 -- The indices m, n bound the two prefixes. The third index counts matched pairs.

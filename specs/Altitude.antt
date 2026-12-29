@@ -1,6 +1,6 @@
 from RattleGenerated.Prelude use List, inl, inr, ◌⊎◌, ◌+◌, pos, ℕ, ℤ, ◌≤◌, ◌≡◌, ◌≤ℤ◌, ◌<ℤ◌, ◌<◌
-from Rattle.exercises.specs.Common use First, IsMaximum, Witness
-from Rattle.exercises.specs.Prefix use prefix
+from Algorithms.Common use First, IsMaximum, Witness
+from AlgorithmsSigned.Prefix use prefix
 from RattleIntegers.Proofs.Integer use integers
 
 abbrev pub AtHeight : List ℤ → ℕ → ℕ → ℕ → Type 0

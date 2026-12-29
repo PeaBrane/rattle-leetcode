@@ -1,5 +1,5 @@
-from Rattle.exercises.specs.Common use IsMinimum, Witness
-from Rattle.exercises.specs.Marks use cell, marked, mark_one, no_marks, free_slot
+from Algorithms.Common use IsMinimum, Witness
+from Traversal.Marks use cell, marked, mark_one, no_marks, free_slot
 from Prim.Native.Nat use suc, zero
 from RattleGenerated.Prelude use
     List, cond, eqb, inl, inr, length, ltb, refl, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌,

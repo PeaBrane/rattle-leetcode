@@ -3,7 +3,7 @@
 use crate::tree::Tree;
 ghost { from Rattle.exercises.specs.Tree use size };
 ghost { from Rattle.exercises.specs.Right use Fold, row, View, Change, Bounded, Safe, at };
-ghost { from Rattle.exercises.specs.Prefix use Fits };
+ghost { from AlgorithmsSigned.Prefix use Fits };
 
 #[total]
 fn put(out: &mut Vec<i128>, d: usize, x: i32, sum: bool)

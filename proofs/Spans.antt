@@ -6,8 +6,8 @@ from native.List use get_or, get_elem?-eq-get_or
 
 use Rattle.exercises.crate.needs as needs
 from RattleGenerated.Prelude use ℕ, pos, refl, ◌+◌, ◌-◌, ◌≡◌
-from Rattle.exercises.specs.Fixed use first_span, next_span, slide
-from Rattle.exercises.specs.Prefix use prefix, prefix_next
+from AlgorithmsSigned.Fixed use first_span, next_span, slide
+from AlgorithmsSigned.Prefix use prefix, prefix_next
 from Rattle.exercises.specs.Vowels use vowels, weight, vowels_next, outgoing, most_vowels
 from Rattle.exercises.specs.Deletion use positive, delete_one
 

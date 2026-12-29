@@ -1,5 +1,5 @@
 //! #875. Search positive rates. A feasible rate is always kept at hi.
-ghost { from Rattle.exercises.specs.Common use IsMinimum };
+ghost { from Algorithms.Common use IsMinimum };
 ghost { from Rattle.exercises.specs.Koko use CanFinish, hours, Covers };
 
 #[total]
