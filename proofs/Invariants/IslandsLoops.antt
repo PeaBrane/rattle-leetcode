@@ -3,7 +3,7 @@ mod IslandsLoops ⦃this_target : ThisTarget⦄ where
 
 from Rattle.exercises.crate.given use
     islands-root-given, islands-partition-given, islands-num_islands-given,
-    check_islands-run-given, check_islands-exhaustive-given
+    check_islands-run-given, check_islands-exhaustive-given, check_islands-bridges-given
 from Rattle.exercises.specs.Islands use Splitting, Forest, Scanned, Flattening, Tally
 from Traversal.Marks use cell
 from RattleGenerated.Prelude use ⊤, length, ℕ, ◌+◌, ◌≡◌, ◌<◌, ◌≤◌
@@ -36,6 +36,19 @@ check_islands-exhaustive = record {
   loop-a = λ l. ⊤;
   loop-b = λ l. ⊤;
   loop-p = λ l. ⊤;
+}
+
+abbrev pub check_islands-bridges {𝓁} : check_islands-bridges-given {𝓁, _}
+check_islands-bridges = record {
+  loop-mask = λ l. ⊤;
+  loop-k = λ l. ⊤;
+  loop-a = λ l. ⊤;
+  loop-b = λ l. ⊤;
+  loop-x = λ l. ⊤;
+  loop-round = λ l. ⊤;
+  loop-i = λ l. ⊤;
+  loop-j = λ l. ⊤;
+  loop-y = λ l. ⊤;
 }
 
 abbrev pub check_islands-run {𝓁} : check_islands-run-given {𝓁, _}

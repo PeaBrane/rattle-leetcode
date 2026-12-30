@@ -6,7 +6,7 @@ from RattleGenerated.Prelude use inl, inr, length, ℕ, ◌≡◌, ◌<◌, ◌+
 from Rattle.core.specs.Lemmas.Auto use with_elements
 from Traversal.Marks use cell
 from native.List use set, length-set, length-append, get_or-append, get_or-append_right
-from Rattle.exercises.specs.Islands use Scanned, scan, closed, finish, combine, count_cell, here, link, begin
+from Rattle.exercises.specs.Islands use Scanned, scan, closed, finish, updates, combine, count_cell, here, link, begin
 
 pub islands-connect-returns-then-grid-ne1-clause-joined {𝓁}
     : needs.islands-connect-returns-then-grid-ne1-clause-joined-goal {𝓁}
@@ -57,6 +57,11 @@ pub islands-partition-returns-clause-partition {𝓁} : needs.islands-partition-
 islands-partition-returns-clause-partition k =
   finish k.args.grid.now k.args.cols k.loop-j.parent
       (grind only (k.loop-j.invariant, k.loop-j-test.is, k.loop-j.is-between, k.len-3.ensures.value))
+
+pub islands-partition-returns-clause-updates {𝓁} : needs.islands-partition-returns-clause-updates-goal {𝓁}
+islands-partition-returns-clause-updates k =
+  updates k.args.grid.now k.args.cols k.loop-j.parent k.loop-j.invariant.0
+      (islands-partition-returns-clause-partition k)
 
 pub islands-num_islands-loop-i-init {𝓁} : needs.islands-num_islands-loop-i-init-goal {𝓁}
 islands-num_islands-loop-i-init k = (omega, begin)

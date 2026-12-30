@@ -11,7 +11,7 @@ usage() {
 # The default runs every mutation. Shard indices start at one.
 shard=1
 shards=1
-total=101
+total=102
 if (( $# == 3 )) && [[ $2 == --shard && $3 =~ ^([1-9][0-9]{0,2})/([1-9][0-9]{0,2})$ ]]; then
     shard=${BASH_REMATCH[1]}
     shards=${BASH_REMATCH[2]}
@@ -54,7 +54,7 @@ fetch_library() {
     echo "Using antt-$lib $rev"
 }
 fetch_library algorithms ff40853ebd02b951b1617f019ae90acf2bb0b366
-fetch_library traversal 27b5dc5fb00d5b41f72793785026336085cb6169
+fetch_library traversal e5db2961afc6a1015cfbce545ab0b5f71bc3ee71
 fetch_library numerics 839d94f8278a719d8530728d326f4c45b42e13bd
 fetch_library probability 883a2930774f9a3db8743cde54d6f7af8008ad1a
 sed "s|//pilot/|//$name/deps/|g" "$source_dir/BUILD.bazel" > "$package/BUILD.bazel"
@@ -310,6 +310,8 @@ reject change-lru lru-impl-LruCache-get returns-clause-read \
     '/^        if code > 0 {$/,/^        }$/d' lru
 reject ignore-lru-update lru-impl-LruCache-put returns-clause-written \
     's|^        self.write(k, v + 1);$|        if self.codes[k] == 0 { self.write(k, v + 1); }|' lru
+reject islands-one-way islands-connected_after returns-clause-complete \
+    's/ || (from == right.*$//' islands
 if (( number != total )); then
     echo "Expected $total mutations, found $number" >&2
     exit 1

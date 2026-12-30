@@ -1,6 +1,7 @@
 //! #200. Row-major grid with numeric land tiles (1). Join left and above
 //! neighbors once. A missing neighbor is represented by the cell itself.
 ghost { from Rattle.exercises.specs.Islands use Forest, Found, Side, Joined, Exact, Tally };
+ghost { from Rattle.exercises.specs.Islands use Updates, After };
 
 #[total]
 fn root(parent: &mut [usize], x: usize) -> usize
@@ -46,6 +47,7 @@ pub fn partition(grid: &[u8], cols: usize) -> Vec<usize>
     requires width { 0 < cols }
     ensures size { length result ≡ length grid.now }
     ensures partition { Exact grid.now cols result }
+    ensures updates { Updates grid.now cols result }
 {
     let mut parent = Vec::new();
     for k in 0..grid.len() {
@@ -63,6 +65,22 @@ pub fn partition(grid: &[u8], cols: usize) -> Vec<usize>
         parent[j] = parent[p];
     }
     parent
+}
+
+/// Would x and y be connected after adding the undirected edge a--b?
+/// Pass labels returned by partition. The extra edge is unconditional.
+#[total]
+pub fn connected_after(labels: &[usize], a: usize, b: usize, x: usize, y: usize) -> bool
+    requires endpoints { (a < length labels.now) × (b < length labels.now) }
+    requires query { (x < length labels.now) × (y < length labels.now) }
+    ensures sound { result ≡ true → After labels.now a b x y }
+    ensures complete { After labels.now a b x y → result ≡ true }
+{
+    let left = labels[a];
+    let right = labels[b];
+    let from = labels[x];
+    let to = labels[y];
+    from == to || (from == left && right == to) || (from == right && left == to)
 }
 
 #[total]

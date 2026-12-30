@@ -89,6 +89,17 @@ The proof records each pair by one value x, with its partner determined by k −
 
 Pass a row-major slice of at most 100 cells and a width from 1 to 100. A 2 is a source, a 1 is fresh, and other cells block propagation. A partial last row is allowed. Labels store one plus the arrival time, leaving zero for unseen cells. Each positive label has a path from a source. Scanning all four directions from each queued cell gives the converse bound by induction on paths. Thus `Some(0)` includes the case of no fresh oranges, and `None` means some fresh orange is unreachable.
 
+### Number of Islands
+
+[The grid proof](proofs/Islands.antt) shows that the output labels agree
+exactly with connectivity. [A query](src/islands.rt) then uses only four
+label reads to decide whether two sites connect after one new undirected
+edge. It covers both crossing directions, including endpoints on water.
+[The test](src/check_islands.rt) checks all 4,096 choices of a 2×2 grid,
+a pair of endpoints and a query pair against a fresh reachability search.
+The [specification](specs/Islands.antt) also proves the corresponding
+snapshot law for arbitrary batches of added edges.
+
 ### Input conventions
 
 The two subsequence problems operate on byte slices. Each match uses one byte from each input. The altitude result includes the earliest point. Koko accepts a budget of at least the pile count, allows zero-size piles, and returns 1 for no piles. The stairs and stock functions accept empty input. Stair costs, prices and fees are unsigned 32-bit values.
@@ -109,7 +120,7 @@ git -C ../rattle checkout --detach 3237c1496bb7566637d2bacf51c67d8c984d4e56
 
 If you already have that revision with a trusted compiler at `rattle/build/rattle`, only the last command is needed. The initial checks used a [prebuilt compiler](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496) with SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`. The script explicitly selects `//:bootstrapped` and prints the digest of `build/rattle`.
 
-The proof sources use [antt-algorithms](https://github.com/PeaBrane/antt-algorithms/tree/v0.1.0) for witnesses, optimality, rows and signed windows, [antt-traversal](https://github.com/PeaBrane/antt-traversal/tree/v0.1.0) for worklists and reachability, [antt-numerics](https://github.com/PeaBrane/antt-numerics/tree/v0.1.0) for ratio comparisons and quantization, and [antt-probability](https://github.com/PeaBrane/antt-probability/tree/883a2930774f9a3db8743cde54d6f7af8008ad1a) for counting tickets and conditioning on success. The verifier needs Git access to GitHub to fetch all four by commit. The problem statements, witnesses and loop invariants stay here.
+The proof sources use [antt-algorithms](https://github.com/PeaBrane/antt-algorithms/tree/v0.1.0) for witnesses, optimality, rows and signed windows, [antt-traversal](https://github.com/PeaBrane/antt-traversal/tree/e5db2961afc6a1015cfbce545ab0b5f71bc3ee71) for worklists, reachability and incremental connectivity, [antt-numerics](https://github.com/PeaBrane/antt-numerics/tree/v0.1.0) for ratio comparisons and quantization, and [antt-probability](https://github.com/PeaBrane/antt-probability/tree/883a2930774f9a3db8743cde54d6f7af8008ad1a) for counting tickets and conditioning on success. The verifier needs Git access to GitHub to fetch all four by commit. The problem statements, witnesses and loop invariants stay here.
 
 [verify.sh](verify.sh) creates a temporary Bazel package in the upstream workspace and cleans it on exit. It builds the checked target, compares the executable to its verdict byte for byte and runs the [independent oracles](src/checks.rt). The [entry point](src/main.rt#L295) also calls the per-exercise test drivers. A passing run covers **428,236** cases across the original 76 exercises. The [ten additional suites](TRANSFER.md) count tickets, boards and operation histories separately. A case is one algorithm comparison or one stateful trace, as defined in the [index](STUDY.md). The first 20 account for 22,660.
 
@@ -130,7 +141,7 @@ The proof sources use [antt-algorithms](https://github.com/PeaBrane/antt-algorit
 
 For the foundational ternary arrays, signed inputs use {−1, 0, 1}, targets range from −2 to 2, and nonnegative inputs use {0, 1, 2}. The small oracles deliberately use different algorithms. For instance, House Robber checks subset masks and K-Sum Pairs enumerates disjoint index pairs.
 
-The 101 negative checks each change one implementation and require a diagnostic for the expected function and proof goal. These include mistaking equal temperatures for a warmer day, losing duplicate counts and letting a grid edge wrap to the next row. The script restores each file and reruns the original checked program at the end.
+The 102 negative checks each change one implementation and require a diagnostic for the expected function and proof goal. These include mistaking equal temperatures for a warmer day, losing duplicate counts and letting a grid edge wrap to the next row. The script restores each file and reruns the original checked program at the end.
 
 To divide the negative checks into independent jobs, pass `--shard I/N` to `verify.sh`. For example, `./verify.sh ../rattle --shard 1/8` runs checks 1, 9, 17 and so on. Run every index from 1 through 8 for the complete suite. Each job builds and runs the full original program before and after its own mutations.
 

@@ -66,6 +66,22 @@ avoid counting a cluster four times. For a spin simulation, change the edge
 predicate and boundary conditions first. Four-neighbor grid connectivity
 alone says nothing about which bonds open in a periodic lattice.
 
+**Add a bridge.** On the row `[1, 1, 0, 1, 1]`, the labels are
+`[0, 0, 2, 3, 3]`. A bridge from 1 to 3 connects 4 back to 0 by crossing
+the bridge in reverse. `connected_after` checks both orientations and the
+original labels in constant time. The extra edge is unconditional, even
+when one endpoint is water. It leaves every other water tile isolated.
+A separate flood fill checks all 4,096 choices of 2×2 board, ordered
+endpoints and ordered query cells.
+
+The `updates` clause of `partition` proves why this works.
+`Traversal.Connectivity.merge` reduces a path to zero or one crossing.
+For any batch of extra edges, `Traversal.Connectivity.batch` proves that
+paths using equal-label hops and those edges give exactly the same
+connectivity as paths using original grid edges and the extra edges.
+This lets a caller reuse labels without rescanning the grid. The batch
+result is a theorem. The executable query handles one extra edge.
+
 ## Ordered output and resource ownership
 
 1. [1656 · Design an Ordered Stream](src/ordered.rt) · [Contract](specs/Ordered.antt) · [Oracle](src/check_ordered.rt).

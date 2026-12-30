@@ -3,6 +3,10 @@ from RattleGenerated.Prelude use
     ◌%◌, ◌+◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
 from native.List use set, get_or-set_same, get_or-set-ne, length-set
 from Traversal.Marks use cell
+from Traversal.Reach use start
+use Traversal.Connectivity as C
+from std.Logic use Equivalence
+from std.List use Mem
 from Algorithms.Common use Witness, Absent
 
 -- The larger index comes first. Horizontal edges cannot cross a row boundary.
@@ -40,6 +44,51 @@ Exact g w m = Sound g w (cell m) ×
 
 abbrev pub Forest : List ℕ → Type 0
 Forest m = (i : ℕ) → i < length m → cell m i ≤ i
+
+-- Store each original land edge once. Connectivity supplies the reverse.
+abbrev pub Edge : List ℕ → ℕ → ℕ → ℕ → Type 0
+Edge g w i j = (i < length g) × (j < length g) × Side w i j × Land g i × Land g j
+
+-- Out-of-range indices are isolated. Reading cell's default zero there
+-- would instead identify every such index with tile zero.
+abbrev pub Same : List ℕ → ℕ → ℕ → Type 0
+Same m i j = (i ≡ j) ⊎ ((i < length m) × (j < length m) × (cell m i ≡ cell m j))
+
+same_equivalence : (m : List ℕ) → Equivalence (Same m)
+same_equivalence m = record {
+  refl = λ i. inl refl;
+  symm = λ i j p. grind_qf;
+  trans = λ i j k p q. grind_qf }
+
+lift_path : (g : List ℕ) (w i j : ℕ) → Connected g w i j → C.Connected (Edge g w) i j
+lift_path g w _ _ (here i) = start tt
+lift_path g w _ _ (link i j hi hj side li lj) = C.link (Edge g w) i j (hi, hj, side, li, lj)
+lift_path g w _ _ (back i j p) = C.back (Edge g w) i j (lift_path g w i j p)
+lift_path g w _ _ (chain i j k p q) = C.chain (Edge g w) i j k (lift_path g w i j p) (lift_path g w j k q)
+
+abbrev pub After : List ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+After m = C.Merge (Same m)
+
+abbrev pub Extra : List (ℕ × ℕ) → ℕ → ℕ → Type 0
+Extra edges i j = Mem (i, j) edges
+
+abbrev pub Updates : List ℕ → ℕ → List ℕ → Type 0
+Updates g w m =
+    ((edges : List (ℕ × ℕ)) → C.Snapshot (C.Together (Edge g w) (Extra edges))
+        (C.Connected (C.Together (Same m) (Extra edges))))
+  × ((a b : ℕ) → C.Snapshot (C.Insert (Edge g w) a b) (After m a b))
+
+pub updates : (g : List ℕ) (w : ℕ) (m : List ℕ) → length m ≡ length g → Exact g w m → Updates g w m
+updates g w m size exact =
+  let move : (i j : ℕ) → Edge g w i j → Same m i j =
+        λ i j e. inr (omega e.0, omega e.1, (exact.1 i j e.0 e.1).0 (link i j e.0 e.1 e.2 e.3 e.4)) in
+  let snapshot : C.Snapshot (Edge g w) (Same m) =
+        λ i j. (C.close (Edge g w) (Same m) (same_equivalence m) move i j,
+          λ p. elim p [
+            inl eq ↦ rw eq (start tt)
+          | inr q ↦ lift_path g w i j ((exact.1 i j (omega q.0) (omega q.1)).1 q.2)
+          ]) in
+  (λ edges. C.batch (Edge g w) (Same m) snapshot (Extra edges), C.merge (Edge g w) (Same m) snapshot)
 
 -- A ghost map gives every node its representative. Following a parent
 -- preserves it, and a root represents itself.
